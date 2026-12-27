@@ -1,4 +1,4 @@
-"""get-qldpc (`get_qldpc`): Fault-Tolerant QLDPC Encoding Circuit & Decoder Co-Design."""
+"""Getqldpc (`getqldpc`): Fault-Tolerant QLDPC Encoding Circuit & Decoder Co-Design."""
 
 from .codes import (
     AVAILABLE_PRESETS,

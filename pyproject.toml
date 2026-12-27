@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "get-qldpc"
+name = "getqldpc"
 version = "0.1.0"
-description = "get-qldpc: Joint Fault-Tolerant Encoding/Syndrome-Extraction Circuit Synthesis and Low-Complexity Degeneracy-Breaking Decoding for QLDPC Codes"
+description = "Getqldpc: Joint Fault-Tolerant Encoding/Syndrome-Extraction Circuit Synthesis and Low-Complexity Degeneracy-Breaking Decoding for QLDPC Codes"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11,<3.14"
@@ -26,11 +26,11 @@ dev = [
 ]
 
 [project.scripts]
-get-qldpc = "get_qldpc.cli:main"
+getqldpc = "getqldpc.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/GetlinDu/get-qldpc"
-Repository = "https://github.com/GetlinDu/get-qldpc"
+Homepage = "https://github.com/GetlinDu/Getqldpc"
+Repository = "https://github.com/GetlinDu/Getqldpc"
 
 [tool.setuptools.packages.find]
 where = ["src"]

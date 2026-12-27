@@ -1,11 +1,15 @@
-# get-qldpc · 容错 QLDPC 编码线路与低复杂度解码联合优化框架
+<p align="center">
+  <img src="docs/assets/logo.png" alt="getqldpc" width="880" />
+</p>
 
-**`get-qldpc`** 是一套面向学术算法创新（**降低逻辑错误率 LER / 消除有效码距塌缩 + 压低尾部线性代数解码复杂度**）的端到端 **量子低密度奇偶校验码（QLDPC）容错编码/测量线路综合与退化破缺消息传递解码联合优化（Circuit-Decoder Co-Design）** 算法程序。
+# Getqldpc · 容错 QLDPC 编码线路与低复杂度解码联合优化框架
 
-区别于传统将“容错线路调度”与“解码器设计”割裂开的做法，`get-qldpc` 在满足严格海森堡对易不变量的并行门调度流形与相干编码主元空间中，直接以**时空检测器错误模型（Detector Error Model, DEM）超图的低阶钩子逻辑陷阱谱（Zobrist $W_1\text{–}W_4$）**和**概率加权短 4-环分布**为桥梁，与**短环感知水平分层串行 `Cycle-Relay-LSD` 解码器**进行双阶段闭环协同寻优。
+**`Getqldpc`** 是一套面向学术算法创新（**降低逻辑错误率 LER / 消除有效码距塌缩 + 压低尾部线性代数解码复杂度**）的端到端 **量子低密度奇偶校验码（QLDPC）容错编码/测量线路综合与退化破缺消息传递解码联合优化（Circuit-Decoder Co-Design）** 算法程序。
+
+区别于传统将“容错线路调度”与“解码器设计”割裂开的做法，`Getqldpc` 在满足严格海森堡对易不变量的并行门调度流形与相干编码主元空间中，直接以**时空检测器错误模型（Detector Error Model, DEM）超图的低阶钩子逻辑陷阱谱（Zobrist $W_1\text{–}W_4$）**和**概率加权短 4-环分布**为桥梁，与**短环感知水平分层串行 `Cycle-Relay-LSD` 解码器**进行双阶段闭环协同寻优。
 
 <p align="center">
-  <img src="results/bb_36_projective_si1000.png" alt="get-qldpc 在 BB-[[36,4,6]] 上的线路-解码联合优化实测三联图" width="960" />
+  <img src="results/bb_36_projective_si1000.png" alt="Getqldpc 在 BB-[[36,4,6]] 上的线路-解码联合优化实测三联图" width="960" />
 </p>
 
 ---
@@ -128,12 +132,15 @@
 ## 2. 项目目录结构
 
 ```text
-get-qldpc/
-├── pyproject.toml                  # 包构建元数据、依赖声明与 get-qldpc CLI 入口定义
+Getqldpc/
+├── pyproject.toml                  # 包构建元数据、依赖声明与 getqldpc CLI 入口定义
 ├── LICENSE                         # Apache-2.0 开源许可证
 ├── README.md                       # 详细功能与数学原理说明文档
+├── docs/
+│   └── assets/
+│       └── logo.png                # Getqldpc 项目品牌 Logo
 ├── src/
-│   └── get_qldpc/
+│   └── getqldpc/
 │       ├── __init__.py             # 顶层公共 Python API 导出
 │       ├── gf2.py                  # Numba uint64 位打包 GF(2) 线性代数、辛逻辑基与余集减权
 │       ├── codes.py                # BB / HGP / GB 结构化 QLDPC 码族构造器与 7 组内置基准码
@@ -142,9 +149,9 @@ get-qldpc/
 │       ├── decoder.py              # 短环感知水平分层串行 Cycle-Relay-LSD 与全局 BP-OSD 解码器
 │       ├── codesign.py             # 双阶段闭环线路-解码联合优化引擎 (JointCircuitDecoderOptimizer)
 │       ├── benchmark.py            # 多噪声率蒙特卡洛采样、Wilson 置信区间、d_eff 拟合与三联图绘制
-│       └── cli.py                  # get-qldpc 命令行工具入口
+│       └── cli.py                  # getqldpc 命令行工具入口
 ├── tests/
-│   └── test_get_qldpc_suite.py     # 15 项涵盖辛代数、对易检验、无噪确定性与闭环优化的单元测试
+│   └── test_getqldpc_suite.py      # 15 项涵盖辛代数、对易检验、无噪确定性与闭环优化的单元测试
 └── results/                        # 预置实测实验报告、寻优轨迹 JSON 与三联对比图
     ├── bb_36_projective_si1000.md
     ├── bb_36_projective_si1000.json
@@ -159,8 +166,8 @@ get-qldpc/
 推荐使用 [`uv`](https://docs.astral.sh/uv/)（或标准 `pip` + Python 3.11~3.13 虚拟环境）一键安装：
 
 ```bash
-git clone https://github.com/GetlinDu/get-qldpc.git
-cd get-qldpc
+git clone https://github.com/GetlinDu/Getqldpc.git
+cd Getqldpc
 
 # 1. 创建 Python 3.12 虚拟环境并安装核心依赖与 pytest
 uv sync --python 3.12 --extra dev
@@ -169,7 +176,7 @@ uv sync --python 3.12 --extra dev
 uv run pytest -v
 
 # 3. 一键运行 BB-[[36,4,6]] 投影式容错编码与解码联合优化实验
-uv run get-qldpc --code bb_36 --encoding-mode projective --noise-model si1000 --rounds 3 --p-values 0.001 0.0015 0.002 0.003 --max-shots 3000 --output-dir results
+uv run getqldpc --code bb_36 --encoding-mode projective --noise-model si1000 --rounds 3 --p-values 0.001 0.0015 0.002 0.003 --max-shots 3000 --output-dir results
 ```
 
 若使用传统 `venv` + `pip`：
@@ -178,14 +185,14 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate  |  Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -v
-get-qldpc --help
+getqldpc --help
 ```
 
 ---
 
 ## 4. 命令行（CLI）完整参数说明
 
-安装后可通过 `uv run get-qldpc` 或激活环境后的 `get-qldpc` 调用完整流水线：
+安装后可通过 `uv run getqldpc` 或激活环境后的 `getqldpc` 调用完整流水线：
 
 | 参数 | 可选值 / 类型 | 默认值 | 功能说明 |
 | :--- | :--- | :---: | :--- |
@@ -207,24 +214,24 @@ get-qldpc --help
 
 ```bash
 # 配方 A：评测 IBM BB-[[72,12,6]] 高码率码在 SI1000 线路级噪声下的联合优化增益
-uv run get-qldpc --code bb_72 --encoding-mode projective --noise-model si1000 --rounds 3 --p-values 0.001 0.0015 0.002 0.003 --stage1-budget 48 --max-shots 4000 --output-dir results
+uv run getqldpc --code bb_72 --encoding-mode projective --noise-model si1000 --rounds 3 --p-values 0.001 0.0015 0.002 0.003 --stage1-budget 48 --max-shots 4000 --output-dir results
 
 # 配方 B：评测主元稀疏化相干幺正编码 + 容错验证模式 (coherent_verified)
-uv run get-qldpc --code bb_36 --encoding-mode coherent_verified --basis Z --rounds 2 --p-values 0.001 0.002 0.003 --max-shots 3000 --output-dir results
+uv run getqldpc --code bb_36 --encoding-mode coherent_verified --basis Z --rounds 2 --p-values 0.001 0.002 0.003 --max-shots 3000 --output-dir results
 
 # 配方 C：评测非循环超图乘积码 HGP-[[58,16,3]] 的边着色层排序与解码联合优化
-uv run get-qldpc --code hgp_58 --encoding-mode projective --noise-model uniform --rounds 3 --p-values 0.001 0.002 0.003 --output-dir results
+uv run getqldpc --code hgp_58 --encoding-mode projective --noise-model uniform --rounds 3 --p-values 0.001 0.002 0.003 --output-dir results
 ```
 
 ---
 
 ## 5. Python API 编程调用示例
 
-除了 CLI，你也可以在自己的科研脚本中直接导入 `get_qldpc` 自定义码多项式、编译 `Stim` 容错线路或单独调用 `Cycle-Relay-LSD` 解码器：
+除了 CLI，你也可以在自己的科研脚本中直接导入 `getqldpc` 自定义码多项式、编译 `Stim` 容错线路或单独调用 `Cycle-Relay-LSD` 解码器：
 
 ```python
 import numpy as np
-from get_qldpc import (
+from getqldpc import (
     CoDesignConfig,
     CoDesignedQLDPCDecoder,
     DEMHypergraph,

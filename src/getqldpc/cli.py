@@ -20,9 +20,9 @@ from .encoding import synthesize_coherent_encoder
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="get-qldpc",
+        prog="getqldpc",
         description=(
-            "get-qldpc: Fault-Tolerant QLDPC Encoding/Syndrome-Extraction Circuit & "
+            "Getqldpc: Fault-Tolerant QLDPC Encoding/Syndrome-Extraction Circuit & "
             "Low-Complexity Degeneracy-Breaking Decoder Joint Co-Design Suite"
         ),
     )

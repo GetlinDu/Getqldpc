@@ -1,4 +1,4 @@
-"""Comprehensive test suite for `get_qldpc` mathematical & algorithmic invariants."""
+"""Comprehensive test suite for `getqldpc` mathematical & algorithmic invariants."""
 
 from __future__ import annotations
 
@@ -6,12 +6,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from get_qldpc.benchmark import (
+from getqldpc.benchmark import (
     evaluate_pipeline_curve,
     plot_codesign_comparison,
     save_benchmark_artifacts,
 )
-from get_qldpc.codes import (
+from getqldpc.codes import (
     AVAILABLE_PRESETS,
     build_generalized_bicycle_code,
     preset_bb_18_4_4,
@@ -19,15 +19,15 @@ from get_qldpc.codes import (
     preset_bb_72_12_6,
     preset_hgp_hamming_58,
 )
-from get_qldpc.codesign import CoDesignConfig, JointCircuitDecoderOptimizer
-from get_qldpc.decoder import (
+from getqldpc.codesign import CoDesignConfig, JointCircuitDecoderOptimizer
+from getqldpc.decoder import (
     CoDesignedQLDPCDecoder,
     make_baseline_bplsd_config,
     make_baseline_bposd_config,
     make_codesigned_relay_lsd_config,
 )
-from get_qldpc.dem_analysis import DEMHypergraph, analyze_dem_topology
-from get_qldpc.encoding import (
+from getqldpc.dem_analysis import DEMHypergraph, analyze_dem_topology
+from getqldpc.encoding import (
     NoiseModelConfig,
     bipartite_edge_coloring,
     build_bb_algebraic_schedule,
@@ -38,7 +38,7 @@ from get_qldpc.encoding import (
     get_universal_bb_depth7_schedules,
     synthesize_coherent_encoder,
 )
-from get_qldpc.gf2 import (
+from getqldpc.gf2 import (
     invert_gf2,
     nullspace_gf2,
     rank_gf2,
