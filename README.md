@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/logo.png" alt="getqldpc" width="880" />
+  <img src="docs/assets/logo.png" alt="Getqldpc" width="880" />
 </p>
 
 # Getqldpc · 容错 QLDPC 编码线路与低复杂度解码联合优化框架
