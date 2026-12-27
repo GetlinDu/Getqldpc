@@ -64,7 +64,11 @@ Implemented in `encoding.py`. Fault-tolerant quantum state preparation and syndr
 1. **Exact Heisenberg Symplectic Commutativity Verifier (`SyndromeSchedule.verify`)**:
    - Verifies that every non-zero parity-check edge is scheduled once and each data/ancilla qubit participates in at most one two-qubit gate per tick;
    - Enforces the exact **ancilla non-entanglement necessary and sufficient condition** under Heisenberg operator propagation: for every X/Z check pair $(i, j) \in [m_X] \times [m_Z]$,
-     $$\#\bigl\{ q \in \mathrm{supp}(H_{X,i}) \cap \mathrm{supp}(H_{Z,j}) : t_X(i,q) < t_Z(j,q) \bigr\} \equiv 0 \pmod 2$$
+
+     $$
+     \lvert \lbrace q \in \mathrm{supp}(H_{X,i}) \cap \mathrm{supp}(H_{Z,j}) : t_X(i,q) < t_Z(j,q) \rbrace \rvert \equiv 0 \pmod{2}
+     $$
+
      Any invalid shallow schedule violating this parity invariant (such as naive depth-6 half-sector alternation) is deterministically rejected.
 2. **Schedule Manifold Generators**:
    - **Depth-7 Interleaved BB Schedule Manifold (`get_universal_bb_depth7_schedules`)**: Exhaustively enumerates all **8,496** valid depth-7 interleaved CNOT schedules satisfying qubit exclusivity and global commutativity for weight-6 Bivariate Bicycle codes (reducing CNOT depth and idle decoherence by 41.7% relative to un-interleaved depth-12 sequential schedules).
@@ -99,7 +103,11 @@ Implemented in `decoder.py`. To overcome both **symmetric degenerate split-belie
 
 1. **Cycle-Aware Edge-Adaptive Normalized Min-Sum**:
    Ingests the per-edge 4-cycle participation count $c_4(e)$ from `DEMHypergraph` to attenuate positive feedback selectively in short-cycle clusters:
-   $$\alpha_e = \frac{\alpha_{\mathrm{NMS}}}{1 + \beta_{C_4}\ln\bigl(1 + c_4(e)\bigr)}$$
+
+   $$
+   \alpha_e = \frac{\alpha_{\mathrm{NMS}}}{1 + \beta_{C_4}\ln\bigl(1 + c_4(e)\bigr)}
+   $$
+
    Locally tree-like regions ($c_4(e) = 0$) retain high message gain for rapid convergence, whereas dense 4-cycle neighborhoods ($c_4(e) \gg 1$) automatically damp overconfident loop amplification.
 2. **Strict `O(|E|)` Horizontally Check-Layered Serial Updates + Disordered Memory Relay**:
    - Processes check nodes in ascending degree order with immediate in-place `posterior[j]` updates in two linear passes per check (`2 * nnz` operations—identical work to parallel flooding BP, while breaking symmetric 4-cycle exchange degeneracy on the very first sweep);
@@ -123,8 +131,12 @@ Implemented in `codesign.py` and `benchmark.py`:
 - **Stage 1 — Topology & Logical-Trap Surrogate Simulated Annealing (SA)**:
   Explores valid commuting schedule manifolds (and coherent pivot spaces in `coherent_verified` mode) via algebraic neighborhood moves and global layer transitions, minimizing a composite surrogate of $W_1\text{–}W_4$ logical trap probabilities, weighted 4-cycle score, and circuit depth to retain topologically diverse Top-$K$ Pareto candidate circuits.
 - **Stage 2 — Common-Random-Number (CRN) Joint Circuit–Decoder Optimization**:
-  Evaluates Top-$K$ candidate circuits jointly with decoder hyperparameter tuples $(\alpha_{\mathrm{NMS}}, d_{\mathrm{BP}}, \beta_{C_4}, \text{relay\_legs})$ on variance-reduced common syndrome realizations under the joint objective:
-  $$\mathcal{L}_{\mathrm{joint}} = \mathrm{LER}_{\mathrm{val}} + \lambda_{\mathrm{conv}}(1 - R_{\mathrm{pure\_BP}}) + \lambda_{\mathrm{iter}}\frac{\bar{I}_{\mathrm{BP}}}{I_{\max}} + \lambda_{\mathrm{clust}}\frac{S_{p99}}{N_{\mathrm{DEM}}}$$
+  Evaluates Top-$K$ candidate circuits jointly with decoder hyperparameter tuples $(\alpha_{\mathrm{NMS}}, d_{\mathrm{BP}}, \beta_{C_4}, N_{\mathrm{relay}})$ on variance-reduced common syndrome realizations under the joint objective:
+
+  $$
+  \mathcal{L}_{\mathrm{joint}} = \mathrm{LER}_{\mathrm{val}} + \lambda_{\mathrm{conv}}(1 - R_{\text{pure-BP}}) + \lambda_{\mathrm{iter}}\frac{\bar{I}_{\mathrm{BP}}}{I_{\max}} + \lambda_{\mathrm{clust}}\frac{S_{p99}}{N_{\mathrm{DEM}}}
+  $$
+
   locking in the optimal `(circuit, decoder)` pair with minimal logical error rate and tail elimination cost.
 - **Publication-Grade Statistical & Complexity Benchmarking**:
   - Adaptive early-stopping Monte Carlo sampling with exact **Wilson 95% binomial confidence intervals**;
@@ -202,7 +214,7 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 | :--- | :--- | :---: | :--- |
 | `--code` | `bb_18`, `bb_36`, `bb_72`, `bb_90`, `bb_144`, `hgp_58`, `hgp_98` | `bb_36` | Target QLDPC benchmark code preset |
 | `--encoding-mode` | `projective`, `coherent_verified` | `projective` | Fault-tolerant state preparation paradigm (projective stabilizer init vs. sparse coherent unitary + verification) |
-| `--basis` | `Z`, `X` | `Z` | Logical state preparation and transversal readout basis (`Z` for $\|0\rangle_L^{\otimes k}$, `X` for $\|+\rangle_L^{\otimes k}$) |
+| `--basis` | `Z`, `X` | `Z` | Logical state preparation and transversal readout basis (`Z` for $\lvert 0\rangle_L^{\otimes k}$, `X` for $\lvert +\rangle_L^{\otimes k}$) |
 | `--rounds` | Positive integer | `3` | Number of fault-tolerant syndrome extraction (or post-encoding verification) rounds |
 | `--noise-model` | `si1000`, `uniform`, `phenomenological`, `code_capacity` | `si1000` | Circuit-level or abstract noise model |
 | `--p-values` | Float list | `0.001 0.0015 0.002 0.003 0.004` | Physical gate error-rate grid for LER curves and effective-distance $d_{\mathrm{eff}}$ regression |
