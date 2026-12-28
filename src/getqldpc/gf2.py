@@ -57,6 +57,49 @@ def row_hamming_weight_packed(row: np.ndarray) -> int:
 
 
 @njit(cache=True)
+def _local_coset_descent_packed(
+    cand_packed: np.ndarray,
+    packed_stabs: np.ndarray,
+    best_w: int,
+    enable_pair_search: bool = True,
+) -> int:
+    """Greedy 1- and 2-generator local Hamming-weight descent on bit-packed rows."""
+    m, n_words = packed_stabs.shape
+    improved = True
+    while improved:
+        improved = False
+        # 1-generator local search
+        for r in range(m):
+            w = 0
+            for k in range(n_words):
+                w += popcount_uint64(cand_packed[k] ^ packed_stabs[r, k])
+            if w < best_w:
+                for k in range(n_words):
+                    cand_packed[k] ^= packed_stabs[r, k]
+                best_w = w
+                improved = True
+
+        # 2-generator local search (when single-generator sweep reaches local minimum)
+        if not improved and enable_pair_search and m >= 2:
+            for r1 in range(m):
+                for r2 in range(r1 + 1, m):
+                    w = 0
+                    for k in range(n_words):
+                        w += popcount_uint64(
+                            cand_packed[k] ^ packed_stabs[r1, k] ^ packed_stabs[r2, k]
+                        )
+                    if w < best_w:
+                        for k in range(n_words):
+                            cand_packed[k] ^= packed_stabs[r1, k] ^ packed_stabs[r2, k]
+                        best_w = w
+                        improved = True
+                        break
+                if improved:
+                    break
+    return best_w
+
+
+@njit(cache=True)
 def rref_packed_ordered(
     packed: np.ndarray,
     n_cols: int,
@@ -323,17 +366,13 @@ def reduce_coset_weight_gf2(
             best_w = w
             best = unpack_bits_uint64(cand_packed[None, :], n)[0]
 
-    # Greedy single-generator local descent over raw (sparse) stabilizer generators
-    improved = True
-    while improved:
-        improved = False
-        for r in range(m):
-            cand = best ^ stabs[r]
-            w = int(np.sum(cand))
-            if w < best_w:
-                best = cand
-                best_w = w
-                improved = True
+    # Greedy 1- and 2-generator bit-packed local descent over raw stabilizer generators
+    best_packed = pack_bits_uint64(best[None, :])[0]
+    new_w = _local_coset_descent_packed(
+        best_packed, packed_stabs, best_w, enable_pair_search=(m <= 512)
+    )
+    if new_w < best_w:
+        best = unpack_bits_uint64(best_packed[None, :], n)[0]
 
     return best
 

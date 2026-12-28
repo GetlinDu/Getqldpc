@@ -243,6 +243,11 @@ def test_end_to_end_codesign_optimizer_and_reporting(tmp_path: Path) -> None:
     assert res_bb.optimized_schedule.depth == 7
     assert res_bb.baseline_schedule.depth == 12
     assert res_bb.optimized_schedule.verify(code_bb)[0]
+    assert res_bb.baseline_coherent_encoder is None
+    assert res_bb.baseline_topology.w4_logical_count > 0
+    assert not res_bb.baseline_topology.w4_truncated
+    assert not res_bb.optimized_topology.w4_truncated
+    assert all(row["w4_truncated"] for row in res_bb.stage1_history)
 
     rep = evaluate_pipeline_curve(
         label="Co-Designed BB-18",
@@ -256,6 +261,7 @@ def test_end_to_end_codesign_optimizer_and_reporting(tmp_path: Path) -> None:
         batch_size=150,
     )
     jp, mp = save_benchmark_artifacts([rep], tmp_path, stem="test_bb18")
+    assert rep.topology_at_ref_p == res_bb.optimized_topology
     fp = plot_codesign_comparison([rep], tmp_path / "test_bb18.png")
     assert jp.exists() and mp.exists() and fp.exists()
 

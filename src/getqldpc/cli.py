@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import sys
 
+import numpy as np
+
 from .benchmark import (
     evaluate_pipeline_curve,
     plot_codesign_comparison,
@@ -15,7 +17,6 @@ from .benchmark import (
 from .codes import AVAILABLE_PRESETS
 from .codesign import CoDesignConfig, JointCircuitDecoderOptimizer
 from .decoder import make_baseline_bplsd_config, make_baseline_bposd_config
-from .encoding import synthesize_coherent_encoder
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -76,6 +77,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="Number of Stage-2 decoder hyperparameter trials (default: 6).",
     )
     parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="CPU workers for batch decoding in validation and benchmarking (default: 1).",
+    )
+    parser.add_argument(
         "--val-shots",
         type=int,
         default=1000,
@@ -109,7 +116,24 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
+    if args.rounds < 1:
+        parser.error("--rounds must be at least 1")
+    if args.stage1_budget < 1:
+        parser.error("--stage1-budget must be at least 1")
+    if args.stage2_trials < 1:
+        parser.error("--stage2-trials must be at least 1")
+    if args.val_shots < 1:
+        parser.error("--val-shots must be at least 1")
+    if args.max_shots < 1:
+        parser.error("--max-shots must be at least 1")
+    if args.target_errors < 1:
+        parser.error("--target-errors must be at least 1")
+    if any(not (0.0 < p < 0.5) for p in args.p_values):
+        parser.error("--p-values entries must lie strictly in (0, 0.5)")
     code = AVAILABLE_PRESETS[args.code]()
     print("=" * 78)
     print(f"[1/3] Loaded QLDPC Code: {code.summary()}")
@@ -119,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print("=" * 78, flush=True)
 
-    ref_p = float(sorted(args.p_values)[len(args.p_values) // 2])
+    ref_p = float(np.median(args.p_values))
     cd_cfg = CoDesignConfig(
         encoding_mode=args.encoding_mode,
         basis=args.basis,
@@ -129,6 +153,7 @@ def main(argv: list[str] | None = None) -> int:
         stage1_budget=args.stage1_budget,
         stage2_decoder_trials=args.stage2_trials,
         validation_shots=args.val_shots,
+        workers=args.workers,
         seed=args.seed,
     )
 
@@ -140,24 +165,18 @@ def main(argv: list[str] | None = None) -> int:
     print("      Co-Design Optimization Summary:")
     print(json.dumps(cd_res.summary_dict(), indent=2))
 
-    base_coh = None
-    if args.encoding_mode == "coherent_verified":
-        base_coh = synthesize_coherent_encoder(
-            code, basis=args.basis, n_pivot_trials=16, seed=args.seed
-        )
-
     print(f"[3/3] Benchmarking 3 Pipelines across p = {args.p_values} (max_shots={args.max_shots})...")
     pipelines = [
         (
             "Baseline Circuit + Flooding BP-OSD",
             cd_res.baseline_schedule,
-            base_coh,
+            cd_res.baseline_coherent_encoder,
             make_baseline_bposd_config(),
         ),
         (
             "Baseline Circuit + Flooding BP-LSD",
             cd_res.baseline_schedule,
-            base_coh,
+            cd_res.baseline_coherent_encoder,
             make_baseline_bplsd_config(),
         ),
         (
@@ -184,6 +203,7 @@ def main(argv: list[str] | None = None) -> int:
             coherent_encoder=coh_enc,
             max_shots=args.max_shots,
             target_errors=args.target_errors,
+            workers=args.workers,
             seed=args.seed,
         )
         reports.append(rep)

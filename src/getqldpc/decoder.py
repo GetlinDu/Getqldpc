@@ -13,8 +13,10 @@ Implements:
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Literal
+import weakref
 import numpy as np
 from numba import njit
 
@@ -56,6 +58,8 @@ class DecodingTelemetry:
     total_bp_iterations: int = 0
     cluster_sizes: list[int] = field(default_factory=list)
     num_clusters_total: int = 0
+    # One value per shot, including zero for shots that needed no elimination.
+    shot_max_cluster_sizes: list[int] = field(default_factory=list)
 
     @property
     def pure_bp_convergence_rate(self) -> float:
@@ -80,13 +84,24 @@ class DecodingTelemetry:
             "max": float(np.max(arr)),
         }
 
+    def shot_cluster_percentiles(self) -> dict[str, float]:
+        if not self.shot_max_cluster_sizes:
+            return {"mean": 0.0, "p95": 0.0, "p99": 0.0, "max": 0.0}
+        arr = np.asarray(self.shot_max_cluster_sizes, dtype=np.float64)
+        return {
+            "mean": float(np.mean(arr)),
+            "p95": float(np.percentile(arr, 95)),
+            "p99": float(np.percentile(arr, 99)),
+            "max": float(np.max(arr)),
+        }
+
 
 # ---------------------------------------------------------------------------
 # Numba-Accelerated Message-Passing Kernels (Parallel & Serial Layered NMS-BP)
 # ---------------------------------------------------------------------------
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _check_syndrome_satisfied(
     num_det: int,
     chk_ptr: np.ndarray,
@@ -103,7 +118,25 @@ def _check_syndrome_satisfied(
     return True
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
+def _count_unsatisfied_checks(
+    num_det: int,
+    chk_ptr: np.ndarray,
+    chk_edges: np.ndarray,
+    hard_est: np.ndarray,
+    syndrome: np.ndarray,
+) -> int:
+    unsat = 0
+    for d in range(num_det):
+        parity = np.uint8(0)
+        for idx in range(chk_ptr[d], chk_ptr[d + 1]):
+            parity ^= hard_est[chk_edges[idx]]
+        if parity != syndrome[d]:
+            unsat += 1
+    return unsat
+
+
+@njit(cache=True, nogil=True)
 def _bp_parallel_nms_leg(
     num_det: int,
     num_faults: int,
@@ -194,15 +227,13 @@ def _bp_parallel_nms_leg(
     return False, max_iter
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _bp_serial_nms_leg(
     num_det: int,
     num_faults: int,
     chk_ptr: np.ndarray,
     chk_edges: np.ndarray,
-    chk_msg_idx: np.ndarray,
     chk_order: np.ndarray,
-    anchor_llrs: np.ndarray,
     var_alphas: np.ndarray,
     syndrome: np.ndarray,
     max_iter: int,
@@ -216,17 +247,9 @@ def _bp_serial_nms_leg(
     """Run one leg of O(|E|) Horizontal Check-Layered Serial Normalized Min-Sum BP.
 
     Processes check layers sequentially in `chk_order`, updating `posterior[j]` in-place
-    immediately after each check layer finishes. Achieves exact O(nnz) complexity per
-    iteration (100x faster than variable-centric re-scanning on high-degree DEM checks)
-    while breaking symmetric 4-cycle degeneracy traps on the very first sweep.
+    immediately after each check layer finishes while strictly preserving the exact
+    extrinsic accumulator invariant `posterior[j] == anchor[j] + sum_{d in N(j)} c2v[d->j]`.
     """
-    # Sync posterior with current anchor_llrs + sum(c2v_msgs) at start of leg
-    for j in range(num_faults):
-        posterior[j] = anchor_llrs[j]
-    for d in range(num_det):
-        for idx in range(chk_ptr[d], chk_ptr[d + 1]):
-            posterior[chk_edges[idx]] += c2v_msgs[chk_msg_idx[idx]]
-
     for it in range(1, max_iter + 1):
         for ord_d in range(num_det):
             d = chk_order[ord_d]
@@ -243,13 +266,12 @@ def _bp_serial_nms_leg(
             # Pass 1: compute up-to-date extrinsic v2c messages and find two minima
             for idx in range(start, end):
                 j = chk_edges[idx]
-                m_id = chk_msg_idx[idx]
-                val = posterior[j] - c2v_msgs[m_id]
+                val = posterior[j] - c2v_msgs[idx]
                 if val > llr_clip:
                     val = llr_clip
                 elif val < -llr_clip:
                     val = -llr_clip
-                v2c_scratch[idx] = val
+                v2c_scratch[idx - start] = val
 
                 if val < 0.0:
                     sign_prod = -sign_prod
@@ -266,9 +288,8 @@ def _bp_serial_nms_leg(
             # Pass 2: emit new c2v messages and immediately update posterior[j] in-place
             for idx in range(start, end):
                 j = chk_edges[idx]
-                m_id = chk_msg_idx[idx]
-                old_c2v = c2v_msgs[m_id]
-                val = v2c_scratch[idx]
+                old_c2v = c2v_msgs[idx]
+                val = v2c_scratch[idx - start]
                 s_edge = sign_prod if val >= 0.0 else -sign_prod
                 mag = min2 if idx == min1_pos else min1
 
@@ -278,16 +299,13 @@ def _bp_serial_nms_leg(
                 elif raw_c2v < -llr_clip:
                     raw_c2v = -llr_clip
                 new_c2v = (1.0 - damping) * raw_c2v + damping * old_c2v
-                c2v_msgs[m_id] = new_c2v
+                c2v_msgs[idx] = new_c2v
                 posterior[j] += new_c2v - old_c2v
 
+        # Do NOT clamp `posterior` in-place here: `posterior` is a running incremental sum
+        # over `c2v_msgs`; mutating it in-place breaks `posterior[j] - c2v_msgs[idx]` in it+1.
         for j in range(num_faults):
-            p_val = posterior[j]
-            if p_val > llr_clip * 2.5:
-                posterior[j] = llr_clip * 2.5
-            elif p_val < -llr_clip * 2.5:
-                posterior[j] = -llr_clip * 2.5
-            hard_est[j] = np.uint8(1) if p_val < 0.0 else np.uint8(0)
+            hard_est[j] = np.uint8(1) if posterior[j] < 0.0 else np.uint8(0)
 
         if _check_syndrome_satisfied(num_det, chk_ptr, chk_edges, hard_est, syndrome):
             return True, it
@@ -295,15 +313,14 @@ def _bp_serial_nms_leg(
     return False, max_iter
 
 
-@njit(cache=True)
-def _run_relay_bp_single_shot(
+@njit(cache=True, nogil=True)
+def _run_relay_bp_shot_inplace(
     num_det: int,
     num_faults: int,
     chk_ptr: np.ndarray,
     chk_edges: np.ndarray,
     chk_msg_idx: np.ndarray,
     var_ptr: np.ndarray,
-    var_chks: np.ndarray,
     var_msg_idx: np.ndarray,
     chk_order: np.ndarray,
     prior_llrs: np.ndarray,
@@ -315,29 +332,30 @@ def _run_relay_bp_single_shot(
     llr_clip: float,
     relay_legs: int,
     relay_iter_per_leg: int,
-    relay_gammas: np.ndarray,  # (relay_legs, num_faults) pre-sampled disordered weights
-) -> tuple[np.ndarray, np.ndarray, bool, int, int]:
-    """Execute Leg-0 Cycle-Aware BP followed by Disordered Memory Relay-BP legs."""
-    nnz = chk_edges.shape[0]
-    c2v_msgs = np.zeros(nnz, dtype=np.float64)
-    v2c_msgs = np.empty(nnz, dtype=np.float64)
-    if not use_serial:
-        for j in range(num_faults):
-            p_llr = prior_llrs[j]
-            for idx in range(var_ptr[j], var_ptr[j + 1]):
-                v2c_msgs[var_msg_idx[idx]] = p_llr
-
-    posterior = prior_llrs.copy()
-    hard_est = np.zeros(num_faults, dtype=np.uint8)
-
-    # Trivial zero-syndrome fast exit
+    relay_gammas: np.ndarray,
+    c2v_msgs: np.ndarray,
+    v2c_msgs: np.ndarray,
+    posterior: np.ndarray,
+    hard_est: np.ndarray,
+    anchor: np.ndarray,
+    prev_hard: np.ndarray,
+    best_posterior: np.ndarray,
+) -> tuple[bool, int, int]:
+    """Execute Leg-0 Cycle-Aware BP + Disordered Memory Relay-BP reusing preallocated buffers."""
     any_syn = False
     for d in range(num_det):
         if syndrome[d] != 0:
             any_syn = True
             break
     if not any_syn:
-        return hard_est, posterior, True, 0, 0
+        posterior[:] = prior_llrs
+        hard_est[:] = 0
+        return True, 0, 0
+
+    nnz = chk_edges.shape[0]
+    posterior[:] = prior_llrs
+    hard_est[:] = 0
+    c2v_msgs[:] = 0.0
 
     if use_serial:
         conv, iters = _bp_serial_nms_leg(
@@ -345,9 +363,7 @@ def _run_relay_bp_single_shot(
             num_faults,
             chk_ptr,
             chk_edges,
-            chk_msg_idx,
             chk_order,
-            prior_llrs,
             var_alphas,
             syndrome,
             bp_max_iter,
@@ -359,6 +375,10 @@ def _run_relay_bp_single_shot(
             hard_est,
         )
     else:
+        for j in range(num_faults):
+            p_llr = prior_llrs[j]
+            for idx in range(var_ptr[j], var_ptr[j + 1]):
+                v2c_msgs[var_msg_idx[idx]] = p_llr
         conv, iters = _bp_parallel_nms_leg(
             num_det,
             num_faults,
@@ -381,34 +401,44 @@ def _run_relay_bp_single_shot(
 
     total_iters = iters
     if conv:
-        return hard_est, posterior, True, 0, total_iters
+        return True, 0, total_iters
 
     if relay_legs <= 0:
-        return hard_est, posterior, False, 2, total_iters
+        return False, 2, total_iters
 
-    anchor = prior_llrs.copy()
-    prev_hard = hard_est.copy()
-    best_posterior = posterior.copy()
-    best_unsat = num_det + 1
+    # Seed best-effort tracker with Leg-0 solution so relay perturbations cannot degrade it
+    best_unsat = _count_unsatisfied_checks(num_det, chk_ptr, chk_edges, hard_est, syndrome)
+    best_posterior[:] = posterior
+    prev_hard[:] = hard_est
+    post_bound = llr_clip * 2.5
 
     for leg in range(relay_legs):
         for j in range(num_faults):
             g = relay_gammas[leg, j]
-            anchor[j] = (1.0 - g) * prior_llrs[j] + g * posterior[j]
-            if anchor[j] > llr_clip:
-                anchor[j] = llr_clip
-            elif anchor[j] < -llr_clip:
-                anchor[j] = -llr_clip
+            p_ref = posterior[j]
+            if p_ref > post_bound:
+                p_ref = post_bound
+            elif p_ref < -post_bound:
+                p_ref = -post_bound
+            a_val = (1.0 - g) * prior_llrs[j] + g * p_ref
+            if a_val > llr_clip:
+                a_val = llr_clip
+            elif a_val < -llr_clip:
+                a_val = -llr_clip
+            anchor[j] = a_val
 
         # Reset c2v slightly damped so relay leg explores fresh basin around new anchor
         for m_i in range(nnz):
             c2v_msgs[m_i] *= 0.25
-        if not use_serial:
+        if use_serial:
+            posterior[:] = anchor
+            for idx in range(nnz):
+                posterior[chk_edges[idx]] += c2v_msgs[idx]
+        else:
             for j in range(num_faults):
                 a_llr = anchor[j]
                 for idx in range(var_ptr[j], var_ptr[j + 1]):
-                    m_id = var_msg_idx[idx]
-                    v2c_msgs[m_id] = a_llr
+                    v2c_msgs[var_msg_idx[idx]] = a_llr
 
         if use_serial:
             conv_r, it_r = _bp_serial_nms_leg(
@@ -416,9 +446,7 @@ def _run_relay_bp_single_shot(
                 num_faults,
                 chk_ptr,
                 chk_edges,
-                chk_msg_idx,
                 chk_order,
-                anchor,
                 var_alphas,
                 syndrome,
                 relay_iter_per_leg,
@@ -451,24 +479,92 @@ def _run_relay_bp_single_shot(
             )
         total_iters += it_r
         if conv_r:
-            return hard_est, posterior, True, 1, total_iters
+            return True, 1, total_iters
 
-        unsat = 0
-        for d in range(num_det):
-            parity = np.uint8(0)
-            for idx in range(chk_ptr[d], chk_ptr[d + 1]):
-                parity ^= hard_est[chk_edges[idx]]
-            if parity != syndrome[d]:
-                unsat += 1
+        unsat = _count_unsatisfied_checks(num_det, chk_ptr, chk_edges, hard_est, syndrome)
         if unsat < best_unsat:
             best_unsat = unsat
-            best_posterior = posterior.copy()
-            prev_hard = hard_est.copy()
+            best_posterior[:] = posterior
+            prev_hard[:] = hard_est
 
-    return prev_hard, best_posterior, False, 2, total_iters
+    hard_est[:] = prev_hard
+    posterior[:] = best_posterior
+    return False, 2, total_iters
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
+def _run_relay_bp_single_shot(
+    num_det: int,
+    num_faults: int,
+    chk_ptr: np.ndarray,
+    chk_edges: np.ndarray,
+    chk_msg_idx: np.ndarray,
+    var_ptr: np.ndarray,
+    var_msg_idx: np.ndarray,
+    chk_order: np.ndarray,
+    max_check_degree: int,
+    prior_llrs: np.ndarray,
+    var_alphas: np.ndarray,
+    syndrome: np.ndarray,
+    use_serial: bool,
+    bp_max_iter: int,
+    damping: float,
+    llr_clip: float,
+    relay_legs: int,
+    relay_iter_per_leg: int,
+    relay_gammas: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, bool, int, int]:
+    """Single-shot convenience wrapper around `_run_relay_bp_shot_inplace`."""
+    nnz = chk_edges.shape[0]
+    c2v_msgs = np.empty(nnz, dtype=np.float64)
+    v2c_len = max(max_check_degree, 1) if use_serial else nnz
+    v2c_msgs = np.empty(v2c_len, dtype=np.float64)
+    posterior = np.empty(num_faults, dtype=np.float64)
+    hard_est = np.empty(num_faults, dtype=np.uint8)
+    anchor = np.empty(num_faults, dtype=np.float64)
+    prev_hard = np.empty(num_faults, dtype=np.uint8)
+    best_posterior = np.empty(num_faults, dtype=np.float64)
+
+    conv, stage, total_iters = _run_relay_bp_shot_inplace(
+        num_det,
+        num_faults,
+        chk_ptr,
+        chk_edges,
+        chk_msg_idx,
+        var_ptr,
+        var_msg_idx,
+        chk_order,
+        prior_llrs,
+        var_alphas,
+        syndrome,
+        use_serial,
+        bp_max_iter,
+        damping,
+        llr_clip,
+        relay_legs,
+        relay_iter_per_leg,
+        relay_gammas,
+        c2v_msgs,
+        v2c_msgs,
+        posterior,
+        hard_est,
+        anchor,
+        prev_hard,
+        best_posterior,
+    )
+    return hard_est, posterior, conv, stage, total_iters
+
+
+@njit(cache=True, nogil=True)
+def _predict_observables(obs_matrix: np.ndarray, hard: np.ndarray, out: np.ndarray) -> None:
+    """Accumulate only active fault columns into a zero-initialized output."""
+    for j in range(hard.size):
+        if hard[j]:
+            for i in range(out.size):
+                out[i] ^= obs_matrix[i, j]
+
+
+@njit(cache=True, nogil=True)
 def _run_relay_bp_batch_numba(
     syndromes: np.ndarray,
     num_det: int,
@@ -477,9 +573,9 @@ def _run_relay_bp_batch_numba(
     chk_edges: np.ndarray,
     chk_msg_idx: np.ndarray,
     var_ptr: np.ndarray,
-    var_chks: np.ndarray,
     var_msg_idx: np.ndarray,
     chk_order: np.ndarray,
+    max_check_degree: int,
     prior_llrs: np.ndarray,
     var_alphas: np.ndarray,
     obs_matrix: np.ndarray,
@@ -490,40 +586,35 @@ def _run_relay_bp_batch_numba(
     relay_legs: int,
     relay_iter_per_leg: int,
     relay_gammas: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Execute batch BP + Relay-BP across all shots in pure compiled machine code.
-
-    Only unconverged shots (typically < 1-3%) are returned for post-processing!
-    """
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[int, np.ndarray]]]:
+    """Decode a block reusing BP scratch arrays and retaining posteriors only for pending shots."""
     n_shots = syndromes.shape[0]
     n_obs = obs_matrix.shape[0]
     obs_preds = np.zeros((n_shots, n_obs), dtype=np.uint8)
     stages = np.zeros(n_shots, dtype=np.int32)
     iters_arr = np.zeros(n_shots, dtype=np.int32)
 
-    # First pass: run BP/Relay-BP and collect unconverged shot buffers lazily
-    unconv_indices = np.empty(n_shots, dtype=np.int64)
-    n_unconv = 0
-    # Store hard_est and posterior only for unconverged shots via second compact table or full?
-    # Better: allocate compact lists? In nopython mode, store last hard/post only when unconverged
-    unconv_hard = np.empty((0, num_faults), dtype=np.uint8)
-    unconv_post = np.empty((0, num_faults), dtype=np.float64)
+    nnz = chk_edges.shape[0]
+    c2v_msgs = np.empty(nnz, dtype=np.float64)
+    v2c_len = max(max_check_degree, 1) if use_serial else nnz
+    v2c_msgs = np.empty(v2c_len, dtype=np.float64)
+    posterior = np.empty(num_faults, dtype=np.float64)
+    hard_est = np.empty(num_faults, dtype=np.uint8)
+    anchor = np.empty(num_faults, dtype=np.float64)
+    prev_hard = np.empty(num_faults, dtype=np.uint8)
+    best_posterior = np.empty(num_faults, dtype=np.float64)
 
-    # Pre-allocate temporary arrays of size min(n_shots, ...) -> simpler: run and if unconverged,
-    # store in preallocated arrays only if needed, or allocate (max_unconv, num_faults) dynamically
-    # Actually n_shots <= 2000 (batch_size=1000), 1000 * 3500 * 8 bytes = 28 MB! Totally trivial!
-    all_unconv_hard = np.empty((n_shots, num_faults), dtype=np.uint8)
-    all_unconv_post = np.empty((n_shots, num_faults), dtype=np.float64)
-
+    pending = []
     for s in range(n_shots):
-        h_est, post, conv, stg, it_used = _run_relay_bp_single_shot(
+        if not syndromes[s].any():
+            continue
+        conv, stg, it_used = _run_relay_bp_shot_inplace(
             num_det,
             num_faults,
             chk_ptr,
             chk_edges,
             chk_msg_idx,
             var_ptr,
-            var_chks,
             var_msg_idx,
             chk_order,
             prior_llrs,
@@ -536,29 +627,22 @@ def _run_relay_bp_batch_numba(
             relay_legs,
             relay_iter_per_leg,
             relay_gammas,
+            c2v_msgs,
+            v2c_msgs,
+            posterior,
+            hard_est,
+            anchor,
+            prev_hard,
+            best_posterior,
         )
         stages[s] = stg
         iters_arr[s] = it_used
         if conv:
-            for l_i in range(n_obs):
-                p_bit = np.uint8(0)
-                for j in range(num_faults):
-                    if h_est[j] and obs_matrix[l_i, j]:
-                        p_bit ^= np.uint8(1)
-                obs_preds[s, l_i] = p_bit
+            _predict_observables(obs_matrix, hard_est, obs_preds[s])
         else:
-            unconv_indices[n_unconv] = s
-            all_unconv_hard[n_unconv] = h_est
-            all_unconv_post[n_unconv] = post
-            n_unconv += 1
+            pending.append((s, posterior.copy()))
 
-    return (
-        obs_preds,
-        stages,
-        iters_arr,
-        unconv_indices[:n_unconv],
-        all_unconv_post[:n_unconv],
-    )
+    return obs_preds, stages, iters_arr, pending
 
 
 # ---------------------------------------------------------------------------
@@ -566,56 +650,48 @@ def _run_relay_bp_batch_numba(
 # ---------------------------------------------------------------------------
 
 
-@njit(cache=True)
-def _osd_cs_solve_submatrix(
-    h_sub: np.ndarray,
+@njit(cache=True, nogil=True)
+def _osd_cs_solve_packed(
+    packed_h: np.ndarray,
+    m_loc: int,
+    n_loc: int,
     target_syn: np.ndarray,
     soft_posterior: np.ndarray,
     prior_costs: np.ndarray,
     osd_order: int,
 ) -> tuple[np.ndarray, bool]:
-    """Solve H_sub @ e = target_syn (mod 2) via Bit-Packed Ordered Statistics Decoding (OSD-CS).
-
-    Args:
-        h_sub: (m_loc, n_loc) uint8 binary parity-check submatrix.
-        target_syn: (m_loc,) uint8 target syndrome vector.
-        soft_posterior: (n_loc,) float64 signed BP posterior LLRs (smaller/more negative -> pivot first).
-        prior_costs: (n_loc,) float64 positive physical channel LLRs log((1-p)/p) for exact MAP scoring.
-        osd_order: combination-sweep window size lambda on least-reliable non-pivot columns.
-
-    Returns:
-        best_e: (n_loc,) uint8 minimum-cost solution.
-        is_valid: True iff target_syn lies in colspan(h_sub).
-    """
-    m_loc, n_loc = h_sub.shape
+    """Solve H_sub @ e = target_syn (mod 2) on pre-packed uint64 matrix via OSD-CS."""
     if n_loc == 0:
-        ok = True
         for r in range(m_loc):
             if target_syn[r] != 0:
-                ok = False
-                break
-        return np.zeros(0, dtype=np.uint8), ok
+                return np.zeros(0, dtype=np.uint8), False
+        return np.zeros(0, dtype=np.uint8), True
 
-    # Sort columns ascending by BP soft LLR (most likely to have erred become pivots first!)
+    # Sort columns ascending by BP soft LLR (most likely to have erred become pivots first)
     col_order = np.argsort(soft_posterior).astype(np.int64)
-    packed_h = pack_bits_uint64(h_sub)
-    packed_s = pack_bits_uint64(target_syn.reshape(m_loc, 1))
+    packed_s = np.empty((m_loc, 1), dtype=np.uint64)
+    for r in range(m_loc):
+        packed_s[r, 0] = np.uint64(target_syn[r] & 1)
 
     rref_p, rhs_p, pivots, rank = rref_packed_ordered(
         packed_h, n_loc, col_order, packed_s
     )
-    s_red = unpack_bits_uint64(rhs_p, 1)[:, 0]
 
     for r in range(rank, m_loc):
-        if s_red[r] != 0:
+        if (rhs_p[r, 0] & np.uint64(1)) != np.uint64(0):
             return np.zeros(n_loc, dtype=np.uint8), False
 
-    rref_u = unpack_bits_uint64(rref_p[:rank], n_loc)
-
-    # Identify non-pivot (free) columns in reliability-sorted order (least reliable free cols first)
+    # Identify non-pivot (free) columns in reliability-sorted order
     is_piv = np.zeros(n_loc, dtype=np.bool_)
+    piv_costs = np.empty(rank, dtype=np.float64)
+    nonneg_costs = True
     for r in range(rank):
-        is_piv[pivots[r]] = True
+        p_col = pivots[r]
+        is_piv[p_col] = True
+        pc = prior_costs[p_col]
+        piv_costs[r] = pc
+        if pc < 0.0:
+            nonneg_costs = False
 
     n_free = n_loc - rank
     free_cols = np.empty(n_free, dtype=np.int64)
@@ -627,59 +703,476 @@ def _osd_cs_solve_submatrix(
             f_idx += 1
 
     # OSD-0 baseline solution (e_free = 0, e_piv[r] = s_red[r])
-    e0_piv = s_red[:rank].copy()
+    e0_piv = np.empty(rank, dtype=np.uint8)
     best_e = np.zeros(n_loc, dtype=np.uint8)
     best_cost = 0.0
     for r in range(rank):
-        if e0_piv[r]:
-            p_col = pivots[r]
-            best_e[p_col] = 1
-            best_cost += prior_costs[p_col]
+        bit0 = np.uint8(rhs_p[r, 0] & np.uint64(1))
+        e0_piv[r] = bit0
+        if bit0:
+            best_e[pivots[r]] = 1
+            best_cost += piv_costs[r]
 
     if osd_order <= 0 or n_free == 0:
         return best_e, True
 
-    # Pre-extract dense column slices rref_u[:, f] for fast XOR combination sweep
+    # Unpack only the columns inside the OSD sweep window
     lam1 = min(n_free, max(osd_order * 3, 24))
     lam2 = min(n_free, osd_order)
+    window = np.empty((lam1, rank), dtype=np.uint8)
+    for a in range(lam1):
+        col = free_cols[a]
+        word = col >> 6
+        shift = np.uint64(col & 63)
+        for r in range(rank):
+            window[a, r] = np.uint8((rref_p[r, word] >> shift) & np.uint64(1))
 
     # Weight-1 sweep over top lam1 least-reliable non-pivot columns
     for a in range(lam1):
         fa = free_cols[a]
         cost = prior_costs[fa]
+        if nonneg_costs and cost >= best_cost:
+            continue
         for r in range(rank):
-            bit = e0_piv[r] ^ rref_u[r, fa]
-            if bit:
-                cost += prior_costs[pivots[r]]
+            if e0_piv[r] ^ window[a, r]:
+                cost += piv_costs[r]
+                if nonneg_costs and cost >= best_cost:
+                    break
         if cost < best_cost:
             best_cost = cost
             best_e[:] = 0
             best_e[fa] = 1
             for r in range(rank):
-                if e0_piv[r] ^ rref_u[r, fa]:
+                if e0_piv[r] ^ window[a, r]:
                     best_e[pivots[r]] = 1
 
     # Weight-2 Combination Sweep over top lam2 least-reliable non-pivot columns
     for a in range(lam2):
         fa = free_cols[a]
         ca = prior_costs[fa]
+        if nonneg_costs and ca >= best_cost:
+            continue
         for b in range(a + 1, lam2):
             fb = free_cols[b]
             cost = ca + prior_costs[fb]
+            if nonneg_costs and cost >= best_cost:
+                continue
             for r in range(rank):
-                bit = e0_piv[r] ^ rref_u[r, fa] ^ rref_u[r, fb]
-                if bit:
-                    cost += prior_costs[pivots[r]]
+                if e0_piv[r] ^ window[a, r] ^ window[b, r]:
+                    cost += piv_costs[r]
+                    if nonneg_costs and cost >= best_cost:
+                        break
             if cost < best_cost:
                 best_cost = cost
                 best_e[:] = 0
                 best_e[fa] = 1
                 best_e[fb] = 1
                 for r in range(rank):
-                    if e0_piv[r] ^ rref_u[r, fa] ^ rref_u[r, fb]:
+                    if e0_piv[r] ^ window[a, r] ^ window[b, r]:
                         best_e[pivots[r]] = 1
 
     return best_e, True
+
+
+@njit(cache=True, nogil=True)
+def _osd_cs_solve_submatrix(
+    h_sub: np.ndarray,
+    target_syn: np.ndarray,
+    soft_posterior: np.ndarray,
+    prior_costs: np.ndarray,
+    osd_order: int,
+) -> tuple[np.ndarray, bool]:
+    """Solve H_sub @ e = target_syn (mod 2) via Bit-Packed Ordered Statistics Decoding (OSD-CS)."""
+    m_loc, n_loc = h_sub.shape
+    if n_loc == 0:
+        for r in range(m_loc):
+            if target_syn[r] != 0:
+                return np.zeros(0, dtype=np.uint8), False
+        return np.zeros(0, dtype=np.uint8), True
+    packed_h = pack_bits_uint64(h_sub)
+    return _osd_cs_solve_packed(
+        packed_h, m_loc, n_loc, target_syn, soft_posterior, prior_costs, osd_order
+    )
+
+
+# ---------------------------------------------------------------------------
+# GIL-Free Native Localized Cluster Growth & OSD-CS Post-Processor (LSD / AC)
+# ---------------------------------------------------------------------------
+
+
+@njit(cache=True, nogil=True)
+def _residual_syndrome(
+    syndrome: np.ndarray, hard: np.ndarray, var_ptr: np.ndarray, var_chks: np.ndarray
+) -> np.ndarray:
+    """XOR only the checks incident to active faults into a copy of the syndrome."""
+    residual = syndrome.copy()
+    for v in range(hard.size):
+        if hard[v]:
+            for i in range(var_ptr[v], var_ptr[v + 1]):
+                residual[var_chks[i]] ^= 1
+    return residual
+
+
+@njit(cache=True, nogil=True)
+def _cluster_frontier(
+    detectors: np.ndarray,
+    chk_ptr: np.ndarray,
+    chk_edges: np.ndarray,
+    owners: np.ndarray,
+    cid: int,
+    seen: np.ndarray,
+    buffer: np.ndarray,
+) -> np.ndarray:
+    """Collect distinct boundary variables in first-visit order using per-shot scratch."""
+    size = 0
+    for d in detectors:
+        for i in range(chk_ptr[d], chk_ptr[d + 1]):
+            v = chk_edges[i]
+            if owners[v] != cid and not seen[v]:
+                seen[v] = True
+                buffer[size] = v
+                size += 1
+    for i in range(size):
+        seen[buffer[i]] = False
+    return buffer[:size]
+
+
+def _select_frontier(frontier: np.ndarray, posterior: np.ndarray, count: int) -> list[int]:
+    """Select the lowest LLRs, preserving ascending variable-index order for ties."""
+    scores = posterior[frontier]
+    if count < frontier.size:
+        idx = np.argpartition(scores, count)[: count + 1]
+        idx = idx[np.argsort(scores[idx])]
+    else:
+        idx = np.argsort(scores)
+    ranked = scores[idx]
+    if np.any(ranked[1:] == ranked[:-1]):
+        return sorted(set(frontier.tolist()), key=posterior.__getitem__)[:count]
+    return frontier[idx[:count]].tolist()
+
+
+@njit(cache=True, nogil=True)
+def _select_frontier_numba(
+    frontier: np.ndarray, posterior: np.ndarray, count: int, out_buf: np.ndarray
+) -> np.ndarray:
+    """Deterministic tie-preserving frontier selection in native Numba (ascending var index on ties)."""
+    n_f = frontier.shape[0]
+    if n_f <= count:
+        for i in range(n_f):
+            out_buf[i] = frontier[i]
+        return out_buf[:n_f]
+
+    # Determine the exact cutoff score at rank `count - 1`
+    scores = np.empty(n_f, dtype=np.float64)
+    for i in range(n_f):
+        scores[i] = posterior[frontier[i]]
+    ord_idx = np.argsort(scores)
+    cutoff = scores[ord_idx[count - 1]]
+
+    # Check if tie crosses or touches cutoff; if no tie around cutoff, ord_idx[:count] is exact
+    has_tie = (scores[ord_idx[count]] == cutoff)
+    if not has_tie and count >= 2:
+        has_tie = (scores[ord_idx[count - 2]] == cutoff)
+
+    if not has_tie:
+        for i in range(count):
+            out_buf[i] = frontier[ord_idx[i]]
+        return out_buf[:count]
+
+    # Exact deterministic tie break: take all strictly `< cutoff`, then `== cutoff` in ascending var id
+    sorted_vars = np.sort(frontier)
+    w_pos = 0
+    for i in range(n_f):
+        v = sorted_vars[i]
+        if posterior[v] < cutoff:
+            out_buf[w_pos] = v
+            w_pos += 1
+    for i in range(n_f):
+        if w_pos >= count:
+            break
+        v = sorted_vars[i]
+        if posterior[v] == cutoff:
+            out_buf[w_pos] = v
+            w_pos += 1
+    return out_buf[:count]
+
+
+@njit(cache=True, nogil=True)
+def _solve_localized_clusters_numba(
+    syndrome: np.ndarray,
+    bp_hard: np.ndarray,
+    posterior: np.ndarray,
+    num_det: int,
+    num_vars: int,
+    chk_ptr: np.ndarray,
+    chk_edges: np.ndarray,
+    var_ptr: np.ndarray,
+    var_chks: np.ndarray,
+    packed_h_dem: np.ndarray,
+    prior_llrs: np.ndarray,
+    osd_order: int,
+    cluster_growth_step: int,
+    max_cluster_vars: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """GIL-free Numba Localized Cluster OSD-CS (LSD / Ambiguity Clustering) solver."""
+    fault_est = bp_hard.copy()
+    s_res = _residual_syndrome(syndrome, fault_est, var_ptr, var_chks)
+
+    unsat_dets = np.empty(num_det, dtype=np.int32)
+    k_init = 0
+    for d in range(num_det):
+        if s_res[d] != 0:
+            unsat_dets[k_init] = d
+            k_init += 1
+    if k_init == 0:
+        return fault_est, np.empty(0, dtype=np.int64)
+
+    # Intrusive singly-linked lists for O(1) cluster union over disjoint detector/variable sets
+    det_owner = np.full(num_det, -1, dtype=np.int32)
+    var_in_cluster = np.full(num_vars, -1, dtype=np.int32)
+    det_next = np.full(num_det, -1, dtype=np.int32)
+    var_next = np.full(num_vars, -1, dtype=np.int32)
+
+    det_head = np.full(k_init, -1, dtype=np.int32)
+    det_tail = np.full(k_init, -1, dtype=np.int32)
+    var_head = np.full(k_init, -1, dtype=np.int32)
+    var_tail = np.full(k_init, -1, dtype=np.int32)
+    det_count = np.zeros(k_init, dtype=np.int32)
+    var_count = np.zeros(k_init, dtype=np.int32)
+
+    cluster_active = np.ones(k_init, dtype=np.bool_)
+    clusters_solved = np.zeros(k_init, dtype=np.bool_)
+    cluster_has_sol = np.zeros(k_init, dtype=np.bool_)
+    cand_sol = np.zeros(num_vars, dtype=np.uint8)
+
+    for cid in range(k_init):
+        d = unsat_dets[cid]
+        det_owner[d] = cid
+        det_head[cid] = d
+        det_tail[cid] = d
+        det_count[cid] = 1
+
+    frontier_seen = np.zeros(num_vars, dtype=np.bool_)
+    frontier_buffer = np.empty(num_vars, dtype=np.int64)
+    take_buffer = np.empty(num_vars, dtype=np.int64)
+    det_local_row = np.full(num_det, -1, dtype=np.int32)
+
+    step_k = cluster_growth_step if cluster_growth_step > 1 else 1
+    safety_guard = 0
+
+    while True:
+        safety_guard += 1
+        cid = -1
+        for c_i in range(k_init):
+            if cluster_active[c_i] and not clusters_solved[c_i]:
+                cid = c_i
+                break
+        if cid == -1:
+            break
+
+        if var_count[cid] > max_cluster_vars or safety_guard > num_vars + 32:
+            global_sol, ok = _osd_cs_solve_packed(
+                packed_h_dem,
+                num_det,
+                num_vars,
+                syndrome,
+                posterior,
+                prior_llrs,
+                osd_order,
+            )
+            fallback_sizes = np.empty(1, dtype=np.int64)
+            fallback_sizes[0] = num_vars
+            if ok:
+                return global_sol, fallback_sizes
+            return fault_est, fallback_sizes
+
+        # Collect current detectors of `cid`
+        n_d_cur = det_count[cid]
+        cur_dets = np.empty(n_d_cur, dtype=np.int64)
+        ptr_d = det_head[cid]
+        idx_d = 0
+        while ptr_d != -1:
+            cur_dets[idx_d] = ptr_d
+            idx_d += 1
+            ptr_d = det_next[ptr_d]
+
+        frontier = _cluster_frontier(
+            cur_dets,
+            chk_ptr,
+            chk_edges,
+            var_in_cluster,
+            cid,
+            frontier_seen,
+            frontier_buffer,
+        )
+        if frontier.shape[0] == 0:
+            clusters_solved[cid] = True
+            continue
+
+        take_k = step_k if step_k >= n_d_cur else n_d_cur
+        take = _select_frontier_numba(frontier, posterior, take_k, take_buffer)
+
+        # Absorb selected variables and merge touching clusters via intrusive linked lists
+        for t_i in range(take.shape[0]):
+            v_add = int(take[t_i])
+            existing_c = var_in_cluster[v_add]
+            if existing_c != -1:
+                if existing_c != cid and cluster_active[existing_c]:
+                    # Merge `existing_c` into `cid`
+                    pv = var_head[existing_c]
+                    while pv != -1:
+                        var_in_cluster[pv] = cid
+                        pv = var_next[pv]
+                    if var_head[existing_c] != -1:
+                        if var_head[cid] == -1:
+                            var_head[cid] = var_head[existing_c]
+                            var_tail[cid] = var_tail[existing_c]
+                        else:
+                            var_next[var_tail[cid]] = var_head[existing_c]
+                            var_tail[cid] = var_tail[existing_c]
+                        var_count[cid] += var_count[existing_c]
+
+                    pd = det_head[existing_c]
+                    while pd != -1:
+                        det_owner[pd] = cid
+                        pd = det_next[pd]
+                    if det_head[existing_c] != -1:
+                        det_next[det_tail[cid]] = det_head[existing_c]
+                        det_tail[cid] = det_tail[existing_c]
+                        det_count[cid] += det_count[existing_c]
+
+                    clusters_solved[cid] = False
+                    cluster_has_sol[cid] = False
+                    cluster_active[existing_c] = False
+                    cluster_has_sol[existing_c] = False
+            else:
+                var_in_cluster[v_add] = cid
+                var_next[v_add] = -1
+                if var_head[cid] == -1:
+                    var_head[cid] = v_add
+                    var_tail[cid] = v_add
+                else:
+                    var_next[var_tail[cid]] = v_add
+                    var_tail[cid] = v_add
+                var_count[cid] += 1
+
+                for e_i in range(var_ptr[v_add], var_ptr[v_add + 1]):
+                    d_inc = int(var_chks[e_i])
+                    owner = det_owner[d_inc]
+                    if owner == -1:
+                        det_owner[d_inc] = cid
+                        det_next[d_inc] = -1
+                        det_next[det_tail[cid]] = d_inc
+                        det_tail[cid] = d_inc
+                        det_count[cid] += 1
+                    elif owner != cid and cluster_active[owner]:
+                        pv = var_head[owner]
+                        while pv != -1:
+                            var_in_cluster[pv] = cid
+                            pv = var_next[pv]
+                        if var_head[owner] != -1:
+                            if var_head[cid] == -1:
+                                var_head[cid] = var_head[owner]
+                                var_tail[cid] = var_tail[owner]
+                            else:
+                                var_next[var_tail[cid]] = var_head[owner]
+                                var_tail[cid] = var_tail[owner]
+                            var_count[cid] += var_count[owner]
+
+                        pd = det_head[owner]
+                        while pd != -1:
+                            det_owner[pd] = cid
+                            pd = det_next[pd]
+                        if det_head[owner] != -1:
+                            det_next[det_tail[cid]] = det_head[owner]
+                            det_tail[cid] = det_tail[owner]
+                            det_count[cid] += det_count[owner]
+
+                        clusters_solved[cid] = False
+                        cluster_has_sol[cid] = False
+                        cluster_active[owner] = False
+                        cluster_has_sol[owner] = False
+
+        # Assemble bit-packed local submatrix directly from sparse CSC (zero dense slicing!)
+        n_loc = int(var_count[cid])
+        m_loc = int(det_count[cid])
+        v_arr = np.empty(n_loc, dtype=np.int64)
+        pv = var_head[cid]
+        iv = 0
+        while pv != -1:
+            v_arr[iv] = pv
+            iv += 1
+            pv = var_next[pv]
+        v_arr = np.sort(v_arr)
+
+        d_arr = np.empty(m_loc, dtype=np.int64)
+        pd = det_head[cid]
+        id_ = 0
+        while pd != -1:
+            d_arr[id_] = pd
+            id_ += 1
+            pd = det_next[pd]
+        d_arr = np.sort(d_arr)
+
+        target_local = np.empty(m_loc, dtype=np.uint8)
+        for r in range(m_loc):
+            d_id = d_arr[r]
+            det_local_row[d_id] = r
+            target_local[r] = s_res[d_id]
+
+        n_words = (n_loc + 63) >> 6
+        packed_sub = np.zeros((m_loc, n_words), dtype=np.uint64)
+        post_sub = np.empty(n_loc, dtype=np.float64)
+        cost_sub = np.empty(n_loc, dtype=np.float64)
+
+        for c_i in range(n_loc):
+            v_id = v_arr[c_i]
+            post_sub[c_i] = posterior[v_id]
+            cost_sub[c_i] = prior_llrs[v_id]
+            word = c_i >> 6
+            bit = np.uint64(1) << np.uint64(c_i & 63)
+            est_bit = fault_est[v_id]
+            for e_i in range(var_ptr[v_id], var_ptr[v_id + 1]):
+                r_loc = det_local_row[var_chks[e_i]]
+                packed_sub[r_loc, word] |= bit
+                if est_bit:
+                    target_local[r_loc] ^= np.uint8(1)
+
+        for r in range(m_loc):
+            det_local_row[d_arr[r]] = -1
+
+        e_loc, is_solvable = _osd_cs_solve_packed(
+            packed_sub,
+            m_loc,
+            n_loc,
+            target_local,
+            post_sub,
+            cost_sub,
+            osd_order,
+        )
+        if is_solvable:
+            clusters_solved[cid] = True
+            cluster_has_sol[cid] = True
+            for c_i in range(n_loc):
+                cand_sol[v_arr[c_i]] = e_loc[c_i]
+
+    n_solved = 0
+    for c_i in range(k_init):
+        if cluster_active[c_i] and cluster_has_sol[c_i]:
+            n_solved += 1
+
+    recorded_sizes = np.empty(n_solved, dtype=np.int64)
+    w_s = 0
+    for c_i in range(k_init):
+        if cluster_active[c_i] and cluster_has_sol[c_i]:
+            recorded_sizes[w_s] = var_count[c_i]
+            w_s += 1
+            pv = var_head[c_i]
+            while pv != -1:
+                fault_est[pv] = cand_sol[pv]
+                pv = var_next[pv]
+
+    return fault_est, recorded_sizes
 
 
 # ---------------------------------------------------------------------------
@@ -706,10 +1199,17 @@ class CoDesignedQLDPCDecoder:
             self.config.nms_alpha / (1.0 + self.config.cycle4_damping * np.log1p(c4))
         ).astype(np.float64)
 
-        # Order check layers by increasing degree (lowest-degree checks propagate sharpest
-        # constraints first in Horizontal Check-Layered Serial NMS-BP)
+        # Order check layers by increasing degree
         chk_degs = self.dem.chk_ptr[1:] - self.dem.chk_ptr[:-1]
         self.chk_order = np.argsort(chk_degs, kind="stable").astype(np.int64)
+        self._max_check_degree = int(chk_degs.max(initial=0))
+
+        # Pre-pack H_DEM once for zero-repacking global OSD-CS and fallback solves
+        self._packed_h_dem = (
+            pack_bits_uint64(self.dem.h_dem)
+            if self.dem.num_detectors > 0 and self.dem.num_faults > 0
+            else np.zeros((self.dem.num_detectors, 0), dtype=np.uint64)
+        )
 
         # Pre-sample disordered memory matrix for Relay-BP legs
         legs = max(self.config.relay_legs, 1)
@@ -718,6 +1218,28 @@ class CoDesignedQLDPCDecoder:
             self.config.relay_gamma_max,
             size=(legs, max(self.dem.num_faults, 1)),
         ).astype(np.float64)
+
+        # Reusable worker pool across repeated `decode_batch` invocations
+        self._pool: ThreadPoolExecutor | None = None
+        self._pool_workers: int = 0
+        self._pool_finalizer: weakref.finalize | None = None
+
+    def _get_executor(self, workers: int) -> ThreadPoolExecutor:
+        if self._pool is None or self._pool_workers != workers:
+            self.close()
+            pool = ThreadPoolExecutor(max_workers=workers)
+            self._pool = pool
+            self._pool_workers = workers
+            self._pool_finalizer = weakref.finalize(self, pool.shutdown, wait=False)
+        return self._pool
+
+    def close(self) -> None:
+        """Shut down any cached worker thread pool owned by this decoder."""
+        if self._pool_finalizer is not None and self._pool_finalizer.alive:
+            self._pool_finalizer()
+        self._pool = None
+        self._pool_workers = 0
+        self._pool_finalizer = None
 
     def decode_detailed(
         self, syndrome: np.ndarray
@@ -732,6 +1254,8 @@ class CoDesignedQLDPCDecoder:
             cluster_sizes: list of variable counts in solved local clusters (if any).
         """
         syn = np.asarray(syndrome, dtype=np.uint8) & 1
+        if syn.shape != (self.dem.num_detectors,):
+            raise ValueError(f"Expected syndrome with shape ({self.dem.num_detectors},)")
         if self.dem.num_faults == 0:
             return (
                 np.zeros(self.dem.num_observables, dtype=np.uint8),
@@ -748,9 +1272,9 @@ class CoDesignedQLDPCDecoder:
             self.dem.chk_edges,
             self.dem.chk_msg_idx,
             self.dem.var_ptr,
-            self.dem.var_chks,
             self.dem.var_msg_idx,
             self.chk_order,
+            self._max_check_degree,
             self.dem.prior_llrs,
             self.var_alphas,
             syn,
@@ -766,27 +1290,23 @@ class CoDesignedQLDPCDecoder:
         cluster_sizes: list[int] = []
         if not conv:
             if self.config.post_mode == "global_osd":
-                hard_est, ok = _osd_cs_solve_submatrix(
-                    self.dem.h_dem,
+                hard_est, _ = _osd_cs_solve_packed(
+                    self._packed_h_dem,
+                    self.dem.num_detectors,
+                    self.dem.num_faults,
                     syn,
                     posterior,
                     self.dem.prior_llrs,
                     self.config.osd_order,
                 )
                 cluster_sizes.append(int(self.dem.num_faults))
-                if not ok:
-                    pass
             elif self.config.post_mode == "localized_cluster":
                 hard_est, cluster_sizes = self._solve_localized_clusters(
                     syn, hard_est, posterior
                 )
 
-        if self.dem.num_observables > 0:
-            obs_pred = (
-                (self.dem.obs_matrix.astype(np.int32) @ hard_est.astype(np.int32)) & 1
-            ).astype(np.uint8)
-        else:
-            obs_pred = np.zeros(0, dtype=np.uint8)
+        obs_pred = np.zeros(self.dem.num_observables, dtype=np.uint8)
+        _predict_observables(self.dem.obs_matrix, hard_est, obs_pred)
 
         return obs_pred, hard_est, stage, int(iters), cluster_sizes
 
@@ -796,168 +1316,66 @@ class CoDesignedQLDPCDecoder:
         bp_hard: np.ndarray,
         posterior: np.ndarray,
     ) -> tuple[np.ndarray, list[int]]:
-        """Divide-and-Conquer Localized Cluster OSD-CS (BP-LSD / Ambiguity Clustering).
-
-        Starts from residual unsatisfied checks s_res = s XOR (H @ bp_hard), grows disjoint
-        connected clusters by absorbing the least-reliable frontier fault variables first,
-        merges clusters whenever their detector neighborhoods touch, and solves each
-        independent local subproblem via bit-packed OSD-CS.
-        """
-        fault_est = bp_hard.copy()
-        s_cur = ((self.dem.h_dem.astype(np.int32) @ fault_est.astype(np.int32)) & 1).astype(
-            np.uint8
+        """Divide-and-Conquer Localized Cluster OSD-CS (BP-LSD / Ambiguity Clustering)."""
+        fault_est, sizes_arr = _solve_localized_clusters_numba(
+            syndrome,
+            bp_hard,
+            posterior,
+            self.dem.num_detectors,
+            self.dem.num_faults,
+            self.dem.chk_ptr,
+            self.dem.chk_edges,
+            self.dem.var_ptr,
+            self.dem.var_chks,
+            self._packed_h_dem,
+            self.dem.prior_llrs,
+            self.config.osd_order,
+            self.config.cluster_growth_step,
+            self.config.max_cluster_vars,
         )
-        s_res = syndrome ^ s_cur
-        unsat_dets = np.flatnonzero(s_res).tolist()
-        if not unsat_dets:
-            return fault_est, []
-
-        num_det = self.dem.num_detectors
-        num_vars = self.dem.num_faults
-
-        # Union-Find over active cluster IDs
-        det_owner = np.full(num_det, -1, dtype=np.int32)
-        var_in_cluster = np.full(num_vars, -1, dtype=np.int32)
-
-        clusters_vars: dict[int, set[int]] = {}
-        clusters_dets: dict[int, set[int]] = {}
-        clusters_solved: dict[int, bool] = {}
-
-        for cid, d in enumerate(unsat_dets):
-            det_owner[d] = cid
-            clusters_vars[cid] = set()
-            clusters_dets[cid] = {int(d)}
-            clusters_solved[cid] = False
-
-        def _merge_clusters(c_keep: int, c_drop: int) -> int:
-            if c_keep == c_drop:
-                return c_keep
-            for v in clusters_vars[c_drop]:
-                var_in_cluster[v] = c_keep
-                clusters_vars[c_keep].add(v)
-            for d in clusters_dets[c_drop]:
-                det_owner[d] = c_keep
-                clusters_dets[c_keep].add(d)
-            clusters_solved[c_keep] = False
-            del clusters_vars[c_drop]
-            del clusters_dets[c_drop]
-            del clusters_solved[c_drop]
-            return c_keep
-
-        def _add_variable_to_cluster(cid: int, v: int) -> int:
-            existing_c = int(var_in_cluster[v])
-            if existing_c != -1:
-                if existing_c != cid and existing_c in clusters_vars:
-                    cid = _merge_clusters(cid, existing_c)
-                return cid
-
-            var_in_cluster[v] = cid
-            clusters_vars[cid].add(v)
-            # Every detector incident to v MUST belong to D(V_C) to preserve boundary isolation!
-            for idx in range(self.dem.var_ptr[v], self.dem.var_ptr[v + 1]):
-                d = int(self.dem.var_chks[idx])
-                owner = int(det_owner[d])
-                if owner == -1:
-                    det_owner[d] = cid
-                    clusters_dets[cid].add(d)
-                elif owner != cid and owner in clusters_vars:
-                    cid = _merge_clusters(cid, owner)
-            return cid
-
-        step_k = max(self.config.cluster_growth_step, 1)
-        cluster_solutions: dict[int, tuple[list[int], np.ndarray]] = {}
-
-        # Iteratively grow any unsolved cluster until locally solvable
-        safety_guard = 0
-        while True:
-            safety_guard += 1
-            unsolved_ids = [cid for cid, ok in clusters_solved.items() if not ok]
-            if not unsolved_ids:
-                break
-
-            cid = unsolved_ids[0]
-            if cid not in clusters_vars:
-                continue
-
-            # If cluster grew past fallback threshold, fall back cleanly to global OSD
-            if len(clusters_vars[cid]) > self.config.max_cluster_vars or safety_guard > num_vars + 32:
-                global_sol, ok = _osd_cs_solve_submatrix(
-                    self.dem.h_dem,
-                    syndrome,
-                    posterior,
-                    self.dem.prior_llrs,
-                    self.config.osd_order,
-                )
-                if ok:
-                    return global_sol, [int(num_vars)]
-                return fault_est, [int(num_vars)]
-
-            # Gather frontier variables incident to D(V_cid) that are not yet in V_cid
-            frontier: set[int] = set()
-            v_set = clusters_vars[cid]
-            for d in clusters_dets[cid]:
-                for idx in range(self.dem.chk_ptr[d], self.dem.chk_ptr[d + 1]):
-                    v_cand = int(self.dem.chk_edges[idx])
-                    if v_cand not in v_set:
-                        frontier.add(v_cand)
-
-            if not frontier:
-                # Disconnected unsolvable component (extremely rare); mark solved to exit loop
-                clusters_solved[cid] = True
-                continue
-
-            # Rank frontier by BP soft LLR ascending (most probable error / highest ambiguity first)
-            frontier_sorted = sorted(frontier, key=lambda v_idx: float(posterior[v_idx]))
-            take = frontier_sorted[: max(step_k, min(len(frontier_sorted), len(clusters_dets[cid])))]
-            for v_add in take:
-                cid = _add_variable_to_cluster(cid, v_add)
-
-            # Test local solvability of cluster `cid`
-            v_list = sorted(clusters_vars[cid])
-            d_list = sorted(clusters_dets[cid])
-            v_arr = np.asarray(v_list, dtype=np.int64)
-            d_arr = np.asarray(d_list, dtype=np.int64)
-
-            h_sub = self.dem.h_dem[np.ix_(d_arr, v_arr)]
-            # Target local syndrome accounting for fixed exterior BP assignments outside V_cid:
-            # t_C = s_res[D_C] XOR (H_sub @ fault_est[V_C])
-            ext_offset = ((h_sub.astype(np.int32) @ fault_est[v_arr].astype(np.int32)) & 1).astype(
-                np.uint8
-            )
-            target_local = s_res[d_arr] ^ ext_offset
-
-            e_loc, is_solvable = _osd_cs_solve_submatrix(
-                h_sub,
-                target_local,
-                posterior[v_arr],
-                self.dem.prior_llrs[v_arr],
-                self.config.osd_order,
-            )
-            if is_solvable:
-                clusters_solved[cid] = True
-                cluster_solutions[cid] = (v_list, e_loc)
-
-        recorded_sizes: list[int] = []
-        for cid in list(clusters_vars.keys()):
-            if cid in cluster_solutions:
-                v_list, e_loc = cluster_solutions[cid]
-                v_arr = np.asarray(v_list, dtype=np.int64)
-                fault_est[v_arr] = e_loc
-                recorded_sizes.append(len(v_list))
-
-        return fault_est, recorded_sizes
+        return fault_est, sizes_arr.tolist()
 
     def decode_batch(
-        self, syndromes: np.ndarray
+        self, syndromes: np.ndarray, *, workers: int = 1
     ) -> tuple[np.ndarray, DecodingTelemetry]:
-        """Decode a 2D batch of syndromes `(num_shots, num_detectors)` with compiled batch BP."""
+        """Decode (shots, detectors) in bounded blocks, optionally on multiple CPU workers.
+
+        Workers share read-only decoder parameters. Results and telemetry follow input order.
+        """
+        if workers < 1:
+            raise ValueError("workers must be at least 1")
         syn_batch = np.ascontiguousarray(np.asarray(syndromes, dtype=np.uint8) & 1)
+        if syn_batch.ndim != 2 or syn_batch.shape[1] != self.dem.num_detectors:
+            raise ValueError(f"Expected syndromes with shape (shots, {self.dem.num_detectors})")
+        n_shots = syn_batch.shape[0]
+        block_size = 64
+        if n_shots <= block_size or not self.dem.num_faults:
+            return self._decode_block(syn_batch)
+
+        blocks = (syn_batch[i : i + block_size] for i in range(0, n_shots, block_size))
+        out = np.empty((n_shots, self.dem.num_observables), dtype=np.uint8)
+        total = DecodingTelemetry(num_shots=n_shots)
+        run = self._get_executor(workers).map if workers > 1 else map
+        for i, (pred, stats) in enumerate(run(self._decode_block, blocks)):
+            start = i * block_size
+            out[start : start + len(pred)] = pred
+            total.bp_leg0_converged += stats.bp_leg0_converged
+            total.relay_converged += stats.relay_converged
+            total.post_invocations += stats.post_invocations
+            total.total_bp_iterations += stats.total_bp_iterations
+            total.num_clusters_total += stats.num_clusters_total
+            total.cluster_sizes.extend(stats.cluster_sizes)
+            total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
+        return out, total
+
+    def _decode_block(self, syn_batch: np.ndarray) -> tuple[np.ndarray, DecodingTelemetry]:
         n_shots = syn_batch.shape[0]
         telemetry = DecodingTelemetry(num_shots=n_shots)
+        telemetry.shot_max_cluster_sizes = [0] * n_shots
         if self.dem.num_faults == 0 or n_shots == 0:
             return np.zeros((n_shots, self.dem.num_observables), dtype=np.uint8), telemetry
 
-        obs_out, stages, iters_arr, unconv_idx, unconv_post = _run_relay_bp_batch_numba(
+        obs_out, stages, iters_arr, pending = _run_relay_bp_batch_numba(
             syn_batch,
             self.dem.num_detectors,
             self.dem.num_faults,
@@ -965,9 +1383,9 @@ class CoDesignedQLDPCDecoder:
             self.dem.chk_edges,
             self.dem.chk_msg_idx,
             self.dem.var_ptr,
-            self.dem.var_chks,
             self.dem.var_msg_idx,
             self.chk_order,
+            self._max_check_degree,
             self.dem.prior_llrs,
             self.var_alphas,
             self.dem.obs_matrix,
@@ -983,34 +1401,46 @@ class CoDesignedQLDPCDecoder:
         telemetry.total_bp_iterations = int(np.sum(iters_arr))
         telemetry.bp_leg0_converged = int(np.sum(stages == 0))
         telemetry.relay_converged = int(np.sum(stages == 1))
-        telemetry.post_invocations = int(unconv_idx.shape[0])
+        telemetry.post_invocations = len(pending)
 
-        # Only run post-processor (Localized Clusters or Global OSD) on unconverged shots!
-        for u_i in range(unconv_idx.shape[0]):
-            s_idx = int(unconv_idx[u_i])
+        for s_idx, post in pending:
             syn = syn_batch[s_idx]
-            post = unconv_post[u_i]
-            bp_hard = (post < 0.0).astype(np.uint8)
 
             if self.config.post_mode == "global_osd":
-                fault_est, _ = _osd_cs_solve_submatrix(
-                    self.dem.h_dem,
+                fault_est, _ = _osd_cs_solve_packed(
+                    self._packed_h_dem,
+                    self.dem.num_detectors,
+                    self.dem.num_faults,
                     syn,
                     post,
                     self.dem.prior_llrs,
                     self.config.osd_order,
                 )
                 c_sizes = [int(self.dem.num_faults)]
-            elif self.config.post_mode == "localized_cluster":
-                fault_est, c_sizes = self._solve_localized_clusters(syn, bp_hard, post)
             else:
-                fault_est = bp_hard
+                fault_est = (post < 0.0).astype(np.uint8)
                 c_sizes = []
+                if self.config.post_mode == "localized_cluster":
+                    fault_est, sizes_arr = _solve_localized_clusters_numba(
+                        syn,
+                        fault_est,
+                        post,
+                        self.dem.num_detectors,
+                        self.dem.num_faults,
+                        self.dem.chk_ptr,
+                        self.dem.chk_edges,
+                        self.dem.var_ptr,
+                        self.dem.var_chks,
+                        self._packed_h_dem,
+                        self.dem.prior_llrs,
+                        self.config.osd_order,
+                        self.config.cluster_growth_step,
+                        self.config.max_cluster_vars,
+                    )
+                    c_sizes = sizes_arr.tolist()
 
-            if self.dem.num_observables > 0:
-                obs_out[s_idx] = (
-                    (self.dem.obs_matrix.astype(np.int32) @ fault_est.astype(np.int32)) & 1
-                ).astype(np.uint8)
+            _predict_observables(self.dem.obs_matrix, fault_est, obs_out[s_idx])
+            telemetry.shot_max_cluster_sizes[s_idx] = max(c_sizes, default=0)
             telemetry.num_clusters_total += len(c_sizes)
             telemetry.cluster_sizes.extend(c_sizes)
 

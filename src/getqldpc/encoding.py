@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 import itertools
 from typing import Literal
 import numpy as np
+from numba import njit
 import stim
 
 from .codes import CSSCode
@@ -305,6 +306,58 @@ def bipartite_edge_coloring(
 _CACHED_BB_DEPTH7_SCHEDULES: list[tuple[tuple[int, ...], tuple[int, ...]]] | None = None
 
 
+@njit(cache=True)
+def _enumerate_bb_depth7_indices_numba(perms: np.ndarray) -> np.ndarray:
+    """Bitmask-accelerated exact filter over all 720 x 720 depth-7 BB schedule pairs."""
+    n_p = perms.shape[0]
+    mask_first = np.empty(n_p, dtype=np.uint8)
+    mask_second = np.empty(n_p, dtype=np.uint8)
+    for i in range(n_p):
+        mask_first[i] = np.uint8(
+            (1 << perms[i, 0]) | (1 << perms[i, 1]) | (1 << perms[i, 2])
+        )
+        mask_second[i] = np.uint8(
+            (1 << perms[i, 3]) | (1 << perms[i, 4]) | (1 << perms[i, 5])
+        )
+
+    out = np.empty((16384, 2), dtype=np.int32)
+    count = 0
+    for i in range(n_p):
+        ma_x = mask_first[i]
+        mb_x = mask_second[i]
+        tx0, tx1, tx2 = perms[i, 0], perms[i, 1], perms[i, 2]
+        tx3, tx4, tx5 = perms[i, 3], perms[i, 4], perms[i, 5]
+        for j in range(n_p):
+            if (ma_x & mask_first[j]) != 0:
+                continue
+            if (mb_x & mask_second[j]) != 0:
+                continue
+            tz0, tz1, tz2 = perms[j, 0], perms[j, 1], perms[j, 2]
+            tz3, tz4, tz5 = perms[j, 3], perms[j, 4], perms[j, 5]
+            if (tx0 < tz0) != (tx3 < tz3):
+                continue
+            if (tx0 < tz1) != (tx4 < tz3):
+                continue
+            if (tx0 < tz2) != (tx5 < tz3):
+                continue
+            if (tx1 < tz0) != (tx3 < tz4):
+                continue
+            if (tx1 < tz1) != (tx4 < tz4):
+                continue
+            if (tx1 < tz2) != (tx5 < tz4):
+                continue
+            if (tx2 < tz0) != (tx3 < tz5):
+                continue
+            if (tx2 < tz1) != (tx4 < tz5):
+                continue
+            if (tx2 < tz2) != (tx5 < tz5):
+                continue
+            out[count, 0] = i
+            out[count, 1] = j
+            count += 1
+    return out[:count]
+
+
 def get_universal_bb_depth7_schedules() -> list[tuple[tuple[int, ...], tuple[int, ...]]]:
     """Return all 8,496 universal depth-7 interleaved CNOT schedules for weight-6 BB codes.
 
@@ -316,26 +369,10 @@ def get_universal_bb_depth7_schedules() -> list[tuple[tuple[int, ...], tuple[int
     if _CACHED_BB_DEPTH7_SCHEDULES is not None:
         return _CACHED_BB_DEPTH7_SCHEDULES
 
-    valid: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
-    for tx in itertools.permutations(range(7), 6):
-        tx_a, tx_b = tx[:3], tx[3:]
-        set_tx_a, set_tx_b = set(tx_a), set(tx_b)
-        for tz in itertools.permutations(range(7), 6):
-            tz_b, tz_a = tz[:3], tz[3:]
-            if set_tx_a & set(tz_b):
-                continue
-            if set_tx_b & set(tz_a):
-                continue
-            ok = True
-            for u in range(3):
-                for v in range(3):
-                    if (tx_a[u] < tz_b[v]) != (tx_b[v] < tz_a[u]):
-                        ok = False
-                        break
-                if not ok:
-                    break
-            if ok:
-                valid.append((tx, tz))
+    perm_tuples = list(itertools.permutations(range(7), 6))
+    perms_arr = np.asarray(perm_tuples, dtype=np.int8)
+    pair_idx = _enumerate_bb_depth7_indices_numba(perms_arr)
+    valid = [(perm_tuples[int(i)], perm_tuples[int(j)]) for i, j in pair_idx]
 
     _CACHED_BB_DEPTH7_SCHEDULES = valid
     return valid
@@ -472,7 +509,6 @@ def compile_projective_encoding_circuit(
     all_qubits = set(range(n + mx + mz))
 
     p_g2 = noise.gate2_error()
-    p_g1 = noise.gate1_error()
     p_idle = noise.idle_error()
     p_rst = noise.reset_error()
     p_meas = noise.meas_error()
@@ -712,12 +748,16 @@ def synthesize_coherent_encoder(
         max_targ_deg = int(np.max(np.sum(b_inc, axis=0))) if n > 0 else 0
         konig_depth = max(max_ctrl_deg, max_targ_deg)
 
-        # Evaluate maximum logical spread of a single fault on any pivot row
-        # Row r of g_mat is a full stabilizer (pivot + non-pivots), which commutes with dual_logicals!
-        # A mid-layer fault propagates to a partial subset of row r; worst-case logical weight bound:
-        max_spread = int(np.max(np.sum(b_inc, axis=1))) + 1 if rank > 0 else 0
+        # Evaluate potential mid-layer hook logical spread against dual_logicals:
+        # Full stabilizer row g_mat[r] has even intersection with every dual logical operator;
+        # any dual logical sharing >= 2 qubits with g_mat[r] can be flipped by a partial hook split.
+        if rank > 0 and dual_logicals.size > 0:
+            overlaps = g_mat.astype(np.int32) @ dual_logicals.astype(np.int32).T
+            max_log_overlap = int(np.max(np.sum(overlaps >= 2, axis=1)))
+        else:
+            max_log_overlap = 0
 
-        score = (konig_depth, cnot_count, max_spread)
+        score = (konig_depth, max_log_overlap, cnot_count, max_ctrl_deg)
         if best_score is None or score < best_score:
             best_score = score
             best_echelon = g_mat
@@ -730,17 +770,60 @@ def synthesize_coherent_encoder(
         b_inc[r_idx, p_col] = 0
 
     color_mat, depth = bipartite_edge_coloring(b_inc, rng=rng)
-    cnot_layers: list[list[tuple[int, int]]] = [[] for _ in range(depth)]
-    for r_idx, q in zip(*np.nonzero(b_inc)):
-        c_tick = int(color_mat[r_idx, q])
-        ctrl_q = int(best_pivots[r_idx])
-        targ_q = int(q)
-        if basis == "Z":
-            cnot_layers[c_tick].append((ctrl_q, targ_q))
-        else:
-            # Dual for |+>_L: start in |+>^n, put |0> on pivots, CNOT(targ -> pivot)
-            cnot_layers[c_tick].append((targ_q, ctrl_q))
 
+    # Optimize parallel layer permutation to minimize actual mid-layer hook logical spread
+    dual_t = dual_logicals.astype(np.int32).T if dual_logicals.size > 0 else None
+    row_targets: list[list[tuple[int, int]]] = [[] for _ in range(rank)]
+    for r_idx, q in zip(*np.nonzero(b_inc)):
+        row_targets[int(r_idx)].append((int(color_mat[r_idx, q]), int(q)))
+
+    best_perm = np.arange(depth, dtype=np.int32)
+    best_hook_metric: tuple[int, int] | None = None
+    n_layer_trials = 1 if depth <= 1 else min(8, 2 + depth)
+    for l_trial in range(n_layer_trials):
+        if l_trial == 0:
+            perm = np.arange(depth, dtype=np.int32)
+        elif l_trial == 1:
+            perm = np.arange(depth - 1, -1, -1, dtype=np.int32)
+        else:
+            perm = rng.permutation(depth).astype(np.int32)
+
+        max_flips = 0
+        max_res_wt = 0
+        for r_idx in range(rank):
+            entries = sorted(row_targets[r_idx], key=lambda item: int(perm[item[0]]))
+            seq = [q for _, q in entries]
+            w_row = len(seq)
+            piv_q = int(best_pivots[r_idx])
+            for split in range(1, w_row):
+                # Residual error modulo full stabilizer row {piv_q} U seq
+                prefix = seq[:split]
+                suffix_with_piv = [piv_q, *seq[split:]]
+                chosen = prefix if len(prefix) <= len(suffix_with_piv) else suffix_with_piv
+                if len(chosen) > max_res_wt:
+                    max_res_wt = len(chosen)
+                if dual_t is not None and len(chosen) >= 2:
+                    flips = int(np.sum(np.sum(dual_t[chosen], axis=0) & 1))
+                    if flips > max_flips:
+                        max_flips = flips
+
+        metric = (max_flips, max_res_wt)
+        if best_hook_metric is None or metric < best_hook_metric:
+            best_hook_metric = metric
+            best_perm = perm.copy()
+
+    cnot_layers: list[list[tuple[int, int]]] = [[] for _ in range(depth)]
+    for r_idx, entries in enumerate(row_targets):
+        ctrl_q = int(best_pivots[r_idx])
+        for raw_c, targ_q in entries:
+            c_tick = int(best_perm[raw_c])
+            if basis == "Z":
+                cnot_layers[c_tick].append((ctrl_q, targ_q))
+            else:
+                # Dual for |+>_L: start in |+>^n, put |0> on pivots, CNOT(targ -> pivot)
+                cnot_layers[c_tick].append((targ_q, ctrl_q))
+
+    hook_spread = int(best_hook_metric[1]) if best_hook_metric is not None else 0
     return CoherentEncoderSynthesis(
         basis=basis,
         pivot_qubits=best_pivots,
@@ -748,7 +831,7 @@ def synthesize_coherent_encoder(
         cnot_layers=cnot_layers,
         total_cnots=int(np.sum(b_inc)),
         depth=depth,
-        max_hook_logical_spread=int(best_score[2]) if best_score else 0,
+        max_hook_logical_spread=hook_spread,
     )
 
 
@@ -781,7 +864,6 @@ def compile_coherent_verified_circuit(
     data_set = set(data_qubits)
 
     p_g2 = noise.gate2_error()
-    p_g1 = noise.gate1_error()
     p_idle = noise.idle_error()
     p_rst = noise.reset_error()
     p_meas = noise.meas_error()
@@ -830,30 +912,27 @@ def compile_coherent_verified_circuit(
             circuit.append("DEPOLARIZE1", idle_data, p_idle)
         circuit.append("TICK")
 
-    if p_g1 > 0 and False:
-        pass
-
     # 2. Fault-tolerant syndrome verification & error-correction rounds
     # Because BOTH X and Z stabilizers are +1 eigenstates after coherent encoding,
     # Round 0 already yields deterministic detectors for ALL (mx + mz) checks!
     m_per_round = mx + mz
-    for r in range(verification_rounds):
-        if noise.model in ("phenomenological", "code_capacity") and noise.p > 0 and r == 0:
-            circuit.append("DEPOLARIZE1", data_qubits, noise.p)
-        elif noise.model == "phenomenological" and noise.p > 0 and r > 0:
-            circuit.append("DEPOLARIZE1", data_qubits, noise.p)
+
+    def _build_verification_round(apply_phenom_data_noise: bool) -> stim.Circuit:
+        rc = stim.Circuit()
+        if apply_phenom_data_noise and noise.p > 0:
+            rc.append("DEPOLARIZE1", data_qubits, noise.p)
 
         if mx > 0:
-            circuit.append("RX", x_anc)
+            rc.append("RX", x_anc)
             if p_rst > 0:
-                circuit.append("Z_ERROR", x_anc, p_rst)
+                rc.append("Z_ERROR", x_anc, p_rst)
         if mz > 0:
-            circuit.append("R", z_anc)
+            rc.append("R", z_anc)
             if p_rst > 0:
-                circuit.append("X_ERROR", z_anc, p_rst)
+                rc.append("X_ERROR", z_anc, p_rst)
         if p_res_idle > 0:
-            circuit.append("DEPOLARIZE1", data_qubits, p_res_idle)
-        circuit.append("TICK")
+            rc.append("DEPOLARIZE1", data_qubits, p_res_idle)
+        rc.append("TICK")
 
         for layer in schedule.layers:
             cnot_pairs = []
@@ -867,54 +946,63 @@ def compile_coherent_verified_circuit(
                 active.add(ctrl)
                 active.add(targ)
             if cnot_pairs:
-                circuit.append("CX", cnot_pairs)
+                rc.append("CX", cnot_pairs)
                 if p_g2 > 0:
-                    circuit.append("DEPOLARIZE2", cnot_pairs, p_g2)
+                    rc.append("DEPOLARIZE2", cnot_pairs, p_g2)
             idle = sorted(all_qubits - active)
             if idle and p_idle > 0:
-                circuit.append("DEPOLARIZE1", idle, p_idle)
-            circuit.append("TICK")
+                rc.append("DEPOLARIZE1", idle, p_idle)
+            rc.append("TICK")
 
         if mx > 0:
             if p_meas > 0:
-                circuit.append("Z_ERROR", x_anc, p_meas)
-            circuit.append("MX", x_anc)
+                rc.append("Z_ERROR", x_anc, p_meas)
+            rc.append("MX", x_anc)
         if mz > 0:
             if p_meas > 0:
-                circuit.append("X_ERROR", z_anc, p_meas)
-            circuit.append("M", z_anc)
+                rc.append("X_ERROR", z_anc, p_meas)
+            rc.append("M", z_anc)
         if p_res_idle > 0:
-            circuit.append("DEPOLARIZE1", data_qubits, p_res_idle)
-        circuit.append("TICK")
+            rc.append("DEPOLARIZE1", data_qubits, p_res_idle)
+        rc.append("TICK")
+        return rc
 
-        if r == 0:
-            for i in range(mx):
-                circuit.append(
-                    "DETECTOR",
-                    [stim.target_rec(-m_per_round + i)],
-                    [float(i), 0.0, 0.0],
-                )
-            for j in range(mz):
-                circuit.append(
-                    "DETECTOR",
-                    [stim.target_rec(-mz + j)],
-                    [float(j), 0.0, 1.0],
-                )
-        else:
-            for i in range(mx):
-                cur = -m_per_round + i
-                circuit.append(
-                    "DETECTOR",
-                    [stim.target_rec(cur), stim.target_rec(cur - m_per_round)],
-                    [float(i), float(r), 0.0],
-                )
-            for j in range(mz):
-                cur = -mz + j
-                circuit.append(
-                    "DETECTOR",
-                    [stim.target_rec(cur), stim.target_rec(cur - m_per_round)],
-                    [float(j), float(r), 1.0],
-                )
+    circuit += _build_verification_round(
+        apply_phenom_data_noise=(noise.model in ("phenomenological", "code_capacity"))
+    )
+    for i in range(mx):
+        circuit.append(
+            "DETECTOR",
+            [stim.target_rec(-m_per_round + i)],
+            [float(i), 0.0, 0.0],
+        )
+    for j in range(mz):
+        circuit.append(
+            "DETECTOR",
+            [stim.target_rec(-mz + j)],
+            [float(j), 0.0, 1.0],
+        )
+
+    if verification_rounds > 1:
+        loop_body = _build_verification_round(
+            apply_phenom_data_noise=(noise.model == "phenomenological")
+        )
+        loop_body.append("SHIFT_COORDS", [], [0.0, 1.0, 0.0])
+        for i in range(mx):
+            cur = -m_per_round + i
+            loop_body.append(
+                "DETECTOR",
+                [stim.target_rec(cur), stim.target_rec(cur - m_per_round)],
+                [float(i), 0.0, 0.0],
+            )
+        for j in range(mz):
+            cur = -mz + j
+            loop_body.append(
+                "DETECTOR",
+                [stim.target_rec(cur), stim.target_rec(cur - m_per_round)],
+                [float(j), 0.0, 1.0],
+            )
+        circuit.append(stim.CircuitRepeatBlock(verification_rounds - 1, loop_body))
 
     # 3. Terminal transversal readout
     if basis == "Z":

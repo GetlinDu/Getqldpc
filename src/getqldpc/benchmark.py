@@ -16,9 +16,7 @@ import json
 from pathlib import Path
 import time
 from typing import Literal
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 import numpy as np
 
 from .codes import CSSCode
@@ -56,6 +54,8 @@ class PointEvaluationResult:
     dem_num_faults: int
     wall_time_sec: float
     us_per_shot: float
+    decode_us_per_shot: float = 0.0
+    shot_max_cluster_p99: float = 0.0
 
 
 @dataclass
@@ -72,6 +72,8 @@ class PipelineBenchmarkReport:
     points: list[PointEvaluationResult]
     fitted_power_law_slope: float | None
     fitted_effective_distance: float | None
+    reference_p: float | None = None
+    workers: int = 1
 
 
 def wilson_ci95(failures: int, shots: int) -> tuple[float, float]:
@@ -88,12 +90,15 @@ def wilson_ci95(failures: int, shots: int) -> tuple[float, float]:
 
 
 def fit_effective_distance(
-    points: list[PointEvaluationResult], min_failures: int = 3
+    points: list[PointEvaluationResult],
+    min_failures: int = 3,
+    nominal_distance: int | None = None,
 ) -> tuple[float | None, float | None]:
     """Fit low-noise power-law exponent LER(p) ~ A * p^{slope} via weighted log-log regression.
 
-    For even-distance codes (e.g. BB codes), theoretical ML slope approaches d / 2,
-    so d_eff = 2 * slope. Uses the lowest-noise points with >= `min_failures` events.
+    For even-distance codes, minimum uncorrectable fault weight approaches d / 2 (d_eff = 2 * slope).
+    For odd-distance codes d = 2t + 1, minimum uncorrectable weight is t + 1 = (d + 1) / 2
+    (d_eff = 2 * slope - 1). Uses the lowest-noise points with >= `min_failures` events.
     """
     valid = [
         pt
@@ -121,7 +126,11 @@ def fit_effective_distance(
         return None, None
 
     slope = float(np.sum(weights * (xs - x_bar) * (ys - y_bar)) / denom)
-    return slope, 2.0 * slope
+    if nominal_distance is not None and (nominal_distance % 2 == 1):
+        d_eff = max(0.0, 2.0 * slope - 1.0)
+    else:
+        d_eff = 2.0 * slope
+    return slope, d_eff
 
 
 def evaluate_pipeline_curve(
@@ -139,6 +148,7 @@ def evaluate_pipeline_curve(
     target_errors: int = 120,
     batch_size: int = 1000,
     seed: int = 2026,
+    workers: int = 1,
 ) -> PipelineBenchmarkReport:
     """Run adaptive multi-rate Monte Carlo benchmark for a circuit + decoder pipeline."""
     ref_p = float(np.median(p_values))
@@ -186,36 +196,61 @@ def evaluate_pipeline_curve(
         )
         sampler = circuit.compile_detector_sampler(seed=seed + 1000 + idx_p * 97)
 
-        # Warm-up 2 shots to exclude any one-time JIT overhead from timing
-        if idx_p == 0:
-            w_d, _ = sampler.sample(shots=2, separate_observables=True)
-            decoder.decode_batch(w_d.astype(np.uint8))
+        try:
+            # Warm up both pure-BP and post-processing JIT kernels without advancing `sampler`
+            if idx_p == 0 and dem_graph.num_detectors > 0 and dem_graph.num_faults > 0:
+                warm_syn = np.zeros((2, dem_graph.num_detectors), dtype=np.uint8)
+                warm_syn[1] = dem_graph.h_dem[:, 0]
+                decoder.decode_batch(warm_syn, workers=workers)
+                if decoder_config.post_mode == "localized_cluster":
+                    decoder._solve_localized_clusters(
+                        warm_syn[1],
+                        np.zeros(dem_graph.num_faults, dtype=np.uint8),
+                        dem_graph.prior_llrs,
+                    )
+                elif decoder_config.post_mode == "global_osd":
+                    warm_osd_cfg = DecoderConfig(
+                        bp_max_iter=0,
+                        relay_legs=0,
+                        post_mode="global_osd",
+                        osd_order=decoder_config.osd_order,
+                    )
+                    warm_dec = CoDesignedQLDPCDecoder(dem_graph, config=warm_osd_cfg, seed=seed)
+                    warm_dec.decode_detailed(warm_syn[1])
 
-        shots_done = 0
-        failures = 0
-        leg0_conv = 0
-        relay_conv = 0
-        total_iters = 0
-        all_cluster_sizes: list[int] = []
+            shots_done = 0
+            failures = 0
+            leg0_conv = 0
+            relay_conv = 0
+            total_iters = 0
+            all_cluster_sizes: list[int] = []
+            shot_maxima: list[int] = []
+            decode_seconds = 0.0
 
-        t_start = time.perf_counter()
-        while shots_done < max_shots:
-            cur_batch = min(batch_size, max_shots - shots_done)
-            dets, obs = sampler.sample(shots=cur_batch, separate_observables=True)
-            preds, tel = decoder.decode_batch(dets.astype(np.uint8))
+            t_start = time.perf_counter()
+            while shots_done < max_shots:
+                cur_batch = min(batch_size, max_shots - shots_done)
+                dets, obs = sampler.sample(shots=cur_batch, separate_observables=True)
+                syndromes = dets.astype(np.uint8)
+                decode_start = time.perf_counter()
+                preds, tel = decoder.decode_batch(syndromes, workers=workers)
+                decode_seconds += time.perf_counter() - decode_start
 
-            batch_fails = int(np.sum(np.any(preds != obs.astype(np.uint8), axis=1)))
-            shots_done += cur_batch
-            failures += batch_fails
-            leg0_conv += tel.bp_leg0_converged
-            relay_conv += tel.relay_converged
-            total_iters += tel.total_bp_iterations
-            all_cluster_sizes.extend(tel.cluster_sizes)
+                batch_fails = int(np.sum(np.any(preds != obs.astype(np.uint8), axis=1)))
+                shots_done += cur_batch
+                failures += batch_fails
+                leg0_conv += tel.bp_leg0_converged
+                relay_conv += tel.relay_converged
+                total_iters += tel.total_bp_iterations
+                all_cluster_sizes.extend(tel.cluster_sizes)
+                shot_maxima.extend(tel.shot_max_cluster_sizes)
 
-            if failures >= target_errors and shots_done >= min(batch_size, max_shots):
-                break
+                if failures >= target_errors and shots_done >= min(batch_size, max_shots):
+                    break
 
-        elapsed = max(time.perf_counter() - t_start, 1e-9)
+            elapsed = max(time.perf_counter() - t_start, 1e-9)
+        finally:
+            decoder.close()
         block_ler = failures / shots_done
         ci_lo, ci_hi = wilson_ci95(failures, shots_done)
         if block_ler >= 1.0:
@@ -252,10 +287,14 @@ def evaluate_pipeline_curve(
                 dem_num_faults=dem_graph.num_faults,
                 wall_time_sec=elapsed,
                 us_per_shot=(elapsed * 1e6) / shots_done,
+                decode_us_per_shot=decode_seconds * 1e6 / shots_done,
+                shot_max_cluster_p99=float(np.percentile(shot_maxima, 99)),
             )
         )
 
-    slope, d_eff = fit_effective_distance(point_results)
+    slope, d_eff = fit_effective_distance(
+        point_results, nominal_distance=code.nominal_distance
+    )
     return PipelineBenchmarkReport(
         label=label,
         code_name=code.name,
@@ -263,6 +302,8 @@ def evaluate_pipeline_curve(
         rounds=rounds,
         noise_model=noise_model,
         schedule_depth=total_depth,
+        reference_p=ref_p,
+        workers=workers,
         topology_at_ref_p=topo_report,
         points=point_results,
         fitted_power_law_slope=slope,
@@ -279,7 +320,8 @@ def plot_codesign_comparison(
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.2), dpi=160)
+    fig = Figure(figsize=(16.5, 5.2), dpi=160)
+    axes = fig.subplots(1, 3)
     colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a"]
     markers = ["s", "^", "o", "D"]
 
@@ -384,7 +426,6 @@ def plot_codesign_comparison(
         fig.suptitle(title, fontsize=12.5, fontweight="bold", y=1.01)
     fig.tight_layout()
     fig.savefig(out, bbox_inches="tight")
-    plt.close(fig)
     return out
 
 
@@ -431,16 +472,17 @@ def save_benchmark_artifacts(
         lines.append("## 2. Monte Carlo Logical Error Rate & Tail Complexity Telemetry")
         lines.append("")
         lines.append(
-            "| Pipeline | $p$ | Shots | Failures | Block LER (95% CI) | Pure BP Conv. | Mean Iters | p99 / Max Cluster | Latency ($\\mu$s/shot) |"
+            "| Pipeline | $p$ | Shots | Failures | Block LER (95% CI) | Pure BP Conv. | Mean Iters | p99 / Max Cluster | p99 Shot Max | Decode / Total ($\\mu$s/shot) |"
         )
-        lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+        lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
         for r in reports:
             for pt in r.points:
                 lines.append(
                     f"| {r.label} | {pt.p:.4f} | {pt.shots} | {pt.logical_failures} | "
                     f"{pt.block_ler:.4e} ([{pt.ler_ci95_low:.2e}, {pt.ler_ci95_high:.2e}]) | "
                     f"{100.0 * pt.pure_bp_conv_rate:.2f}% | {pt.mean_bp_iters:.2f} | "
-                    f"{pt.cluster_p99_size:.0f} / {pt.cluster_max_size:.0f} | {pt.us_per_shot:.1f} |"
+                    f"{pt.cluster_p99_size:.0f} / {pt.cluster_max_size:.0f} | "
+                    f"{pt.shot_max_cluster_p99:.0f} | {pt.decode_us_per_shot:.1f} / {pt.us_per_shot:.1f} |"
                 )
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

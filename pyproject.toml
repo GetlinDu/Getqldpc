@@ -1,13 +1,13 @@
 [build-system]
-requires = ["setuptools>=68.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "getqldpc"
-version = "0.1.0"
+version = "0.2.0"
 description = "Getqldpc: Joint Fault-Tolerant Encoding/Syndrome-Extraction Circuit Synthesis and Low-Complexity Degeneracy-Breaking Decoding for QLDPC Codes"
 readme = "README.md"
-license = { text = "Apache-2.0" }
+license = "Apache-2.0"
 requires-python = ">=3.11,<3.14"
 authors = [
     { name = "GetlinDu" },

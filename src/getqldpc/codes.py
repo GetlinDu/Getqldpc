@@ -15,14 +15,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import numpy as np
+from numba import njit
 
 from .gf2 import (
     compute_css_logicals,
     pack_bits_uint64,
-    rank_gf2,
-    row_hamming_weight_packed,
+    popcount_uint64,
     rref_packed_ordered,
-    unpack_bits_uint64,
 )
 
 
@@ -105,6 +104,58 @@ class CSSCode:
         )
 
 
+@njit(cache=True)
+def _scan_kernel_basis_weights_packed(
+    rref_p: np.ndarray,
+    pivots: np.ndarray,
+    rank: int,
+    n: int,
+    packed_dual: np.ndarray,
+    best_w: int,
+) -> int:
+    """Scan bit-packed RREF free-column kernel vectors for minimal non-trivial logical weight."""
+    n_words = rref_p.shape[1]
+    n_log = packed_dual.shape[0]
+    piv_mask = np.zeros(n, dtype=np.bool_)
+    for r in range(rank):
+        piv_mask[pivots[r]] = True
+
+    vec_packed = np.empty(n_words, dtype=np.uint64)
+    for f in range(n):
+        if piv_mask[f]:
+            continue
+        f_word = f >> 6
+        f_bit = np.uint64(1) << np.uint64(f & 63)
+        w = 1
+        for r in range(rank):
+            if rref_p[r, f_word] & f_bit:
+                w += 1
+        if w >= best_w:
+            continue
+
+        for kw in range(n_words):
+            vec_packed[kw] = np.uint64(0)
+        vec_packed[f_word] |= f_bit
+        for r in range(rank):
+            if rref_p[r, f_word] & f_bit:
+                p = pivots[r]
+                vec_packed[p >> 6] |= np.uint64(1) << np.uint64(p & 63)
+
+        nontrivial = False
+        for l_idx in range(n_log):
+            parity = 0
+            for kw in range(n_words):
+                parity ^= popcount_uint64(vec_packed[kw] & packed_dual[l_idx, kw]) & 1
+            if parity:
+                nontrivial = True
+                break
+        if nontrivial:
+            best_w = w
+            if best_w <= 2:
+                return best_w
+    return best_w
+
+
 def _min_nontrivial_kernel_weight(
     h_check: np.ndarray,
     dual_logicals: np.ndarray,
@@ -116,30 +167,19 @@ def _min_nontrivial_kernel_weight(
     n = h_check.shape[1]
     best_w = int(np.min(np.sum(seed_logicals, axis=1)))
     packed_h = pack_bits_uint64(h_check)
+    packed_dual = pack_bits_uint64(dual_logicals)
     empty_rhs = np.zeros((h_check.shape[0], 0), dtype=np.uint64)
-    dual_t = dual_logicals.astype(np.int32).T
 
     for _ in range(n_trials):
         perm = rng.permutation(n).astype(np.int64)
         rref_p, _, pivots, rank = rref_packed_ordered(packed_h, n, perm, empty_rhs)
-        rref_u = unpack_bits_uint64(rref_p[:rank], n)
-        piv_arr = pivots[:rank]
-        piv_mask = np.zeros(n, dtype=np.bool_)
-        piv_mask[piv_arr] = True
-        free_cols = np.flatnonzero(~piv_mask)
-
-        # Each free column f defines a sparse kernel basis vector v_f with weight 1 on free_cols
-        for f in free_cols:
-            vec = np.zeros(n, dtype=np.uint8)
-            vec[f] = 1
-            col_slice = rref_u[:, f]
-            vec[piv_arr[col_slice == 1]] = 1
-            w = int(np.sum(vec))
-            if w < best_w:
-                if np.any((vec.astype(np.int32) @ dual_t) & 1):
-                    best_w = w
-                    if best_w <= 2:
-                        return best_w
+        best_w = int(
+            _scan_kernel_basis_weights_packed(
+                rref_p, pivots, int(rank), n, packed_dual, best_w
+            )
+        )
+        if best_w <= 2:
+            return best_w
     return best_w
 
 

@@ -9,8 +9,10 @@
 Rather than treating fault-tolerant gate scheduling and belief-propagation decoding as isolated stages, `Getqldpc` searches over parallel CNOT schedule manifolds and sparse coherent encoding pivot spaces that strictly satisfy Heisenberg ancilla non-entanglement invariants. Using the **low-weight hook logical trap spectrum (64-bit Zobrist $W_1\text{–}W_4$ census)** and **probability-weighted 4-cycle distribution** of the spacetime Detector Error Model (DEM) hypergraph as an analytical bridge, it performs two-stage closed-loop joint optimization together with a **cycle-aware horizontally layered serial `Cycle-Relay-LSD` decoder**.
 
 <p align="center">
-  <img src="results/bb_36_projective_si1000.png" alt="Getqldpc Circuit-Decoder Co-Design Benchmark on BB-[[36,4,6]]" width="960" />
+  <img src="results/decoder_v020.png" alt="BB-36 decoder time and peak traced allocations for v0.1.1 and v0.2.0 with one and four workers" width="960" />
 </p>
+
+See the [v0.2.0 decoder comparison](#7-decoder-performance-in-v020) for the CPU, workload and raw timings.
 
 ---
 
@@ -27,6 +29,7 @@ Rather than treating fault-tolerant gate scheduling and belief-propagation decod
 4. [Command-Line Interface Reference](#4-command-line-interface-reference)
 5. [Python API Usage Example](#5-python-api-usage-example)
 6. [Benchmark Results on BB-36 under SI1000 Circuit-Level Noise](#6-benchmark-results-on-bb-36-under-si1000-circuit-level-noise)
+7. [Decoder Performance in v0.2.0](#7-decoder-performance-in-v020)
 
 ---
 
@@ -93,7 +96,7 @@ Implemented in `dem_analysis.py`. Acting as the structural bridge between Stim q
 
 - **Exact Bernoulli-XOR Fault Merging & Irreducible Ambiguity Floor**: Merges microscopic gate faults sharing identical detector and observable signatures via $p_1(1-p_2) + p_2(1-p_1)$, while classifying conflicting observable flips under MAP rule and recording irreducible same-syndrome ambiguity (`w2_ambiguity_prob`) and silent weight-1 logical error probability (`w1_logical_prob`).
 - **`O(N w^2)` Probability-Weighted 4-Cycle Spectrum (`_compute_cycle4_spectrum_numba`)**: Computes global 4-cycle counts, prior-weighted 4-cycle score $\sum p_{e_1} p_{e_2}$, and **per-hyperedge local 4-cycle participation vector $c_4(e)$** in sub-millisecond runtime.
-- **Hook-Aware 64-Bit Zobrist Syndrome XOR-Hash Census (`_zobrist_low_weight_logical_census_numba`)**: Assigns a 64-bit random Zobrist hash $Z_d$ to each detector so every fault hyperedge maps to signature $S(e) = \bigoplus_{d \in D(e)} Z_d$. Prioritized sorted binary search and pairwise collision scanning identify low-weight undetected logical fault combinations $S(e_1) \oplus S(e_2) = S(e_3)$ ($W_3$) and $S(e_1) \oplus S(e_2) = S(e_3) \oplus S(e_4)$ ($W_4$) in milliseconds, directly quantifying hook-induced circuit-distance degradation.
+- **Low-weight logical fault census** uses 64-bit Zobrist signatures to find candidate triples and quartets, then verifies the full detector and observable vectors. `analyze_dem_topology` counts all $W_3$ and $W_4$ combinations in the merged DEM by default. Stage 1 limits $W_4$ screening to 380 columns and records `w4_faults_considered` and `w4_truncated`. The baseline and shortlisted circuits receive a full count before Stage 2. A truncated search with no hits returns `None` for the distance estimate. A full search with no hits reports 5 as a lower bound in the merged DEM.
 
 ---
 
@@ -120,7 +123,7 @@ Implemented in `decoder.py`. To overcome both **symmetric degenerate split-belie
 | :--- | :---: | :---: | :---: | :---: | :--- |
 | `make_baseline_bposd_config()` | Parallel Flooding | Disabled (`0.0`) | Disabled (`0` legs) | Global matrix `O(N^3)` | High-latency global OSD baseline |
 | `make_baseline_bplsd_config()` | Parallel Flooding | Disabled (`0.0`) | Disabled (`0` legs) | Local clusters `O(Σ \|V_c\|^3)` | Standard localized statistics baseline |
-| `make_codesigned_relay_lsd_config()` | **Horizontal Serial** | **Enabled (Co-Designed)** | **Enabled (Multi-Leg)** | **Ultra-rare micro-clusters** | **Co-designed low-complexity decoder** |
+| `make_codesigned_relay_lsd_config()` | **Horizontal Serial** | **Tuned, including zero** | **Enabled (Multi-Leg)** | **Local clusters** | **Co-designed low-complexity decoder** |
 
 ---
 
@@ -134,13 +137,13 @@ Implemented in `codesign.py` and `benchmark.py`:
   Evaluates Top-$K$ candidate circuits jointly with decoder hyperparameter tuples $(\alpha_{\mathrm{NMS}}, d_{\mathrm{BP}}, \beta_{C_4}, N_{\mathrm{relay}})$ on variance-reduced common syndrome realizations under the joint objective:
 
   $$
-  \mathcal{L}_{\mathrm{joint}} = \mathrm{LER}_{\mathrm{val}} + \lambda_{\mathrm{conv}}(1 - R_{\text{pure-BP}}) + \lambda_{\mathrm{iter}}\frac{\bar{I}_{\mathrm{BP}}}{I_{\max}} + \lambda_{\mathrm{clust}}\frac{S_{p99}}{N_{\mathrm{DEM}}}
+  \mathcal{L}_{\mathrm{joint}} = \mathrm{LER}_{\mathrm{val}} + \lambda_{\mathrm{conv}}(1 - R_{\text{pure-BP}}) + \lambda_{\mathrm{iter}}\frac{\bar{I}_{\mathrm{BP}}}{I_{\max}} + \lambda_{\mathrm{clust}}\frac{S^{\mathrm{shot}}_{p99}}{N_{\mathrm{DEM}}}
   $$
 
-  locking in the optimal `(circuit, decoder)` pair with minimal logical error rate and tail elimination cost.
+  where $S^{\mathrm{shot}}_{p99}$ is the 99th-percentile per-shot elimination cluster size across all validation shots (recording `0` for shots resolved in pure `O(|E|)` message passing). The optimizer selects the pair with the lowest validation loss. With at least two trials per circuit, it compares four-cycle damping values of 0.12 and 0 using identical syndromes, relay weights and other parameters. This comparison fits within the existing trial budget. A single trial retains the previous preset.
 - **Publication-Grade Statistical & Complexity Benchmarking**:
   - Adaptive early-stopping Monte Carlo sampling with exact **Wilson 95% binomial confidence intervals**;
-  - Inverse-variance weighted log–log regression of **effective error-correction distance $d_{\mathrm{eff}} = 2 \cdot \frac{d \ln \mathrm{LER}}{d \ln p}$** in the low-noise regime to diagnose error floors or distance collapse;
+  - Inverse-variance weighted log–log regression of **effective error-correction distance** ($d_{\mathrm{eff}} = 2 \cdot \frac{d \ln \mathrm{LER}}{d \ln p}$ for even-distance codes, and $d_{\mathrm{eff}} = 2 \cdot \frac{d \ln \mathrm{LER}}{d \ln p} - 1$ for odd-distance codes) in the low-noise regime to diagnose error floors or distance collapse;
   - Full **tail-complexity telemetry** (pure-BP convergence rate, mean iterations, `mean / p95 / p99 / max` cluster column counts, and per-shot microsecond latency), exporting JSON reports, Markdown tables, and 300-DPI three-panel figures.
 
 ---
@@ -167,8 +170,16 @@ Getqldpc/
 │       ├── benchmark.py            # Multi-rate Monte Carlo evaluation, Wilson CIs, d_eff fitting & plotting
 │       └── cli.py                  # getqldpc command-line interface entry point
 ├── tests/
-│   └── test_getqldpc_suite.py      # 15 unit tests covering symplectic algebra, commutativity & co-design pipeline
+│   ├── test_getqldpc_suite.py      # Algebra, commutativity and end-to-end co-design
+│   ├── test_decoder_batch.py       # Batch, worker and single-shot equivalence
+│   ├── test_local_postprocessing.py  # Sparse residuals, cluster selection and OSD windows
+│   ├── test_dem_census.py          # W3/W4 counts, probabilities and screening limits
+│   ├── test_optimizer_regressions.py  # Decoder trial budgets and coherent baseline consistency
+│   └── test_v020_optimizations.py  # Serial BP invariance, native LSD, census & CLI regressions
+├── benchmarks/                     # Version comparison and README plotting scripts
 └── results/                        # Pre-computed benchmark reports, optimization traces & comparison figures
+    ├── decoder_v020.json
+    ├── decoder_v020.png
     ├── bb_36_projective_si1000.md
     ├── bb_36_projective_si1000.json
     ├── bb_36_projective_si1000_optimization_trace.json
@@ -188,11 +199,11 @@ cd Getqldpc
 # 1. Create a Python 3.12 virtual environment and install dependencies + pytest
 uv sync --python 3.12 --extra dev
 
-# 2. Run all 15 mathematical invariant and end-to-end co-design unit tests
+# 2. Run the full test suite
 uv run pytest -v
 
 # 3. Run the BB-[[36,4,6]] projective circuit-decoder co-design benchmark
-uv run getqldpc --code bb_36 --encoding-mode projective --noise-model si1000 --rounds 3 --p-values 0.001 0.0015 0.002 0.003 --max-shots 3000 --output-dir results
+uv run getqldpc --code bb_36 --encoding-mode projective --noise-model si1000 --rounds 3 --p-values 0.001 0.0015 0.002 0.003 --max-shots 3000 --output-dir results/my_run
 ```
 
 Using standard `venv` + `pip`:
@@ -220,6 +231,7 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 | `--p-values` | Float list | `0.001 0.0015 0.002 0.003 0.004` | Physical gate error-rate grid for LER curves and effective-distance $d_{\mathrm{eff}}$ regression |
 | `--stage1-budget` | Positive integer | `48` | Number of Stage-1 topological short-cycle & Zobrist trap SA evaluations |
 | `--stage2-trials` | Positive integer | `6` | Number of Stage-2 candidate decoder hyperparameter trials |
+| `--workers` | Positive integer | `1` | CPU workers for batch decoding in validation and benchmarking. Batches of 64 shots or fewer run on one worker. |
 | `--val-shots` | Positive integer | `1000` | Common-random-number validation shots per Stage-2 candidate |
 | `--max-shots` | Positive integer | `4000` | Maximum Monte Carlo shots per physical error-rate point in final evaluation |
 | `--target-errors` | Positive integer | `100` | Adaptive early-stopping threshold (stops a high-noise point early once target logical errors are collected) |
@@ -300,7 +312,7 @@ decoder = CoDesignedQLDPCDecoder(dem_graph, config=result.optimized_decoder_conf
 
 sampler = circuit.compile_detector_sampler(seed=42)
 dets, obs = sampler.sample(shots=2000, separate_observables=True)
-preds, telemetry = decoder.decode_batch(dets.astype(np.uint8))
+preds, telemetry = decoder.decode_batch(dets.astype(np.uint8), workers=4)
 
 block_ler = float(np.mean(np.any(preds != obs.astype(np.uint8), axis=1)))
 print(f"Block LER = {block_ler:.4e}")
@@ -312,7 +324,11 @@ print(f"Localized cluster size percentiles = {telemetry.cluster_percentiles()}")
 
 ## 6. Benchmark Results on BB-36 under SI1000 Circuit-Level Noise
 
-Data below is summarized from [`results/bb_36_projective_si1000.md`](results/bb_36_projective_si1000.md) (3 rounds of projective fault-tolerant state preparation and syndrome extraction under `SI1000` superconducting circuit-level noise):
+<p align="center">
+  <img src="results/bb_36_projective_si1000.png" alt="Getqldpc Circuit-Decoder Co-Design Benchmark on BB-[[36,4,6]]" width="960" />
+</p>
+
+The tables below summarize the [v0.1.0 benchmark](results/bb_36_projective_si1000.md) with three rounds of projective preparation and syndrome extraction under `SI1000` noise. The archived report undercounted $W_4$. Recounting the same merged DEMs with v0.1.1 gives **1,512 baseline quartets and 0 optimized quartets** at $p=0.00175$. The Monte Carlo data below come from the original run.
 
 ### 6.1 Spacetime DEM Topology and Fitted Effective Distance Comparison
 
@@ -332,3 +348,32 @@ Data below is summarized from [`results/bb_36_projective_si1000.md`](results/bb_
 | Baseline + Flooding `BP-OSD` | `0.0020` | `7.90e-02` (`[6.80e-02, 9.16e-02]`) | 56.25% | 15.90 | `3492 / 3492` |
 | Baseline + Flooding `BP-LSD` | `0.0020` | `8.55e-02` (`[7.40e-02, 9.86e-02]`) | 56.25% | 15.90 | `196 / 255` |
 | **Co-Designed + `Cycle-Relay-LSD`** | **`0.0020`** | **`8.67e-03`** (`[5.92e-03, 1.27e-02]`) | **95.53%** | **9.45** | **`140 / 204`** |
+
+---
+
+## 7. Decoder Performance in v0.2.0
+
+On BB-36 at `p = 0.002`, v0.2.0 delivered **1.24× the throughput with one worker** and **4.34× with four workers** compared with v0.1.1. All three configurations produced identical logical predictions on all 9,216 sampled shots. BP iteration totals, convergence counts and cluster sizes also matched. The last column counts logical failures against Stim's simulated observables for each configuration.
+
+| Physical error rate | v0.1.1, 1 worker (µs/shot) | v0.2.0, 1 worker (µs/shot) | Speedup | v0.2.0, 4 workers (µs/shot) | Speedup | Block failures |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.001 | 392.3 | 326.6 | 1.20× | 91.0 | 4.31× | 0 / 3,072 |
+| 0.002 | 953.1 | 768.9 | 1.24× | 219.7 | 4.34× | 30 / 3,072 |
+| 0.003 | 1806.7 | 1413.1 | 1.28× | 386.5 | 4.67× | 81 / 3,072 |
+
+The decoder processes 64 shots per block and retains posterior vectors only for shots that need post-processing. It reuses BP scratch space, updates the residual syndrome through sparse adjacency lists and unpacks only the columns used in the OSD sweep. In a separate 1,024-shot run at `p = 0.002` with seed 25221, peak allocations tracked by `tracemalloc` fell from **33.25 MiB** to **0.54 MiB** with one worker and **1.49 MiB** with four. This measures allocations during decoding only. Total process memory also includes the input, graph, runtime and native allocations outside the tracer.
+
+The default is one worker. Use `--workers 4` or `decoder.decode_batch(syndromes, workers=4)` to run independent blocks concurrently. Reports separate decoding time (`decode_us_per_shot`) from the full sampling and evaluation loop (`us_per_shot`). The new `shot_max_cluster_p99` includes a zero for every shot that needed no elimination.
+
+### Measurement and reproduction
+
+- **Workload** — BB-36, projective Z preparation, three rounds, SI1000 noise. Both versions used the [archived schedule and decoder settings](results/bb_36_projective_si1000_optimization_trace.json), including four-cycle damping of 0.12. The timing comparison excludes tuning.
+- **Method** — Each noise point used three seeds and 1,024 shots per seed. Each decoder processed the same pre-sampled inputs three times per seed after warm-up. The table reports median wall time per shot over nine batch timings, including worker startup. The script rotates execution order and checks each timed result against v0.1.1.
+- **Machine** — Intel Core i9-14900KF on Windows 11, process restricted to logical CPUs 0, 2, 4 and 6 (mask `0x55`), Python 3.12.13, Numba 0.68.1, NumPy 2.5.5, Stim 1.16.0. Timing varies with hardware and system load.
+
+Run the [comparison](benchmarks/compare_decoder.py) from the v0.2.0 checkout with a trusted v0.1.1 wheel, then [render the figure](benchmarks/plot_decoder_comparison.py). These commands replace the [raw timings](results/decoder_v020.json) and [figure](results/decoder_v020.png) in your checkout.
+
+```bash
+uv run python benchmarks/compare_decoder.py --baseline /path/to/getqldpc-0.1.1-py3-none-any.whl
+uv run python benchmarks/plot_decoder_comparison.py
+```

@@ -15,7 +15,7 @@ Stage 2 (Empirical Joint Circuit-Decoder Co-Optimization):
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import time
 from typing import Literal
 import numpy as np
@@ -67,6 +67,7 @@ class CoDesignConfig:
     weight_iter_ratio: float = 0.004
     weight_cluster_ratio: float = 0.010
     seed: int = 2026
+    workers: int = 1
 
 
 @dataclass
@@ -94,6 +95,8 @@ class CoDesignResult:
     stage1_history: list[dict] = field(default_factory=list)
     stage2_history: list[dict] = field(default_factory=list)
     optimization_time_sec: float = 0.0
+    baseline_coherent_encoder: CoherentEncoderSynthesis | None = None
+    reference_p: float | None = None
 
     def summary_dict(self) -> dict:
         b_c4 = max(self.baseline_topology.total_4cycles, 1)
@@ -101,8 +104,9 @@ class CoDesignResult:
         return {
             "code": self.code_name,
             "encoding_mode": self.encoding_mode,
-            "baseline_depth": self.baseline_schedule.depth,
-            "optimized_depth": self.optimized_schedule.depth,
+            "reference_p": self.reference_p,
+            "baseline_depth": self.baseline_topology.circuit_depth,
+            "optimized_depth": self.optimized_topology.circuit_depth,
             "baseline_4cycles": self.baseline_topology.total_4cycles,
             "optimized_4cycles": self.optimized_topology.total_4cycles,
             "cycle4_reduction_pct": round(c4_red, 2),
@@ -137,6 +141,8 @@ class JointCircuitDecoderOptimizer:
         self,
         schedule: SyndromeSchedule,
         coherent_enc: CoherentEncoderSynthesis | None,
+        *,
+        top_k_w4: int | None = 380,
     ) -> tuple[stim.Circuit, DEMHypergraph, DEMTopologicalReport]:
         if self.config.encoding_mode == "coherent_verified":
             assert coherent_enc is not None
@@ -162,7 +168,7 @@ class JointCircuitDecoderOptimizer:
             decompose_errors=False, approximate_disjoint_errors=True
         )
         dem_graph = DEMHypergraph.from_stim_dem(dem)
-        report = analyze_dem_topology(dem_graph, circuit_depth=depth)
+        report = analyze_dem_topology(dem_graph, circuit_depth=depth, top_k_w4=top_k_w4)
         return circuit, dem_graph, report
 
     def _permute_general_css_layers(self, sched: SyndromeSchedule) -> SyndromeSchedule:
@@ -215,7 +221,9 @@ class JointCircuitDecoderOptimizer:
                 seed=self.config.seed,
             )
 
-        _, base_dem, base_topo = self._compile_and_analyze(baseline_sched, base_coherent)
+        _, base_dem, base_topo = self._compile_and_analyze(
+            baseline_sched, base_coherent, top_k_w4=None
+        )
 
         # 1. Stage 1: Surrogate-Guided Simulated Annealing + Stratified Exploration
         is_bb_3x3 = (
@@ -230,25 +238,27 @@ class JointCircuitDecoderOptimizer:
         if is_bb_3x3:
             d7_pool = get_universal_bb_depth7_schedules()
             n_pool = len(d7_pool)
-            # Build fast neighbor index by tx_A / tx_B Hamming proximity for local SA moves
             visited: set[int] = set()
+            eval_cache: dict[tuple[int, int], Stage1Candidate] = {}
+
             cur_idx = int(self.rng.integers(0, n_pool))
             cur_tx, cur_tz = d7_pool[cur_idx]
             cur_sched = build_bb_algebraic_schedule(self.code, cur_tx, cur_tz)
             cur_coh = base_coherent
             _, cur_dem, cur_topo = self._compile_and_analyze(cur_sched, cur_coh)
             visited.add(cur_idx)
-            candidates.append(Stage1Candidate(cur_sched, cur_coh, cur_topo, cur_dem))
+            init_cand = Stage1Candidate(cur_sched, cur_coh, cur_topo, cur_dem)
+            eval_cache[(cur_idx, id(cur_coh))] = init_cand
+            candidates.append(init_cand)
 
             temp = self.config.sa_initial_temp
             budget = max(self.config.stage1_budget, 4)
 
             for step in range(budget):
-                # Hybrid local-algebraic neighbor (65%) + global stratified jump (35%)
+                # Hybrid local-algebraic neighbor (67%) + global stratified jump (33%)
+                prop_idx = -1
                 if step % 3 != 0:
-                    # Local move: find unvisited schedule sharing >= 2 monomial tick assignments
-                    prop_idx = cur_idx
-                    for _ in range(40):
+                    for _ in range(64):
                         cand_i = int(self.rng.integers(0, n_pool))
                         if cand_i in visited:
                             continue
@@ -259,14 +269,17 @@ class JointCircuitDecoderOptimizer:
                         if shared >= 3:
                             prop_idx = cand_i
                             break
-                    if prop_idx in visited:
+                if prop_idx < 0:
+                    for _ in range(32):
+                        cand_i = int(self.rng.integers(0, n_pool))
+                        if cand_i not in visited:
+                            prop_idx = cand_i
+                            break
+                    if prop_idx < 0:
                         prop_idx = int(self.rng.integers(0, n_pool))
-                else:
-                    prop_idx = int(self.rng.integers(0, n_pool))
 
                 visited.add(prop_idx)
                 ptx, ptz = d7_pool[prop_idx]
-                prop_sched = build_bb_algebraic_schedule(self.code, ptx, ptz)
                 prop_coh = base_coherent
                 if self.config.encoding_mode == "coherent_verified" and step % 4 == 0:
                     prop_coh = synthesize_coherent_encoder(
@@ -276,8 +289,19 @@ class JointCircuitDecoderOptimizer:
                         seed=self.config.seed + step + 1,
                     )
 
-                _, prop_dem, prop_topo = self._compile_and_analyze(prop_sched, prop_coh)
-                candidates.append(Stage1Candidate(prop_sched, prop_coh, prop_topo, prop_dem))
+                cache_key = (prop_idx, id(prop_coh))
+                cached_cand = eval_cache.get(cache_key)
+                if cached_cand is not None:
+                    prop_sched = cached_cand.schedule
+                    prop_dem = cached_cand.dem_graph
+                    prop_topo = cached_cand.topology
+                    candidates.append(cached_cand)
+                else:
+                    prop_sched = build_bb_algebraic_schedule(self.code, ptx, ptz)
+                    _, prop_dem, prop_topo = self._compile_and_analyze(prop_sched, prop_coh)
+                    new_cand = Stage1Candidate(prop_sched, prop_coh, prop_topo, prop_dem)
+                    eval_cache[cache_key] = new_cand
+                    candidates.append(new_cand)
 
                 delta = prop_topo.composite_surrogate_cost - cur_topo.composite_surrogate_cost
                 scale = max(abs(cur_topo.composite_surrogate_cost), 1e-12)
@@ -300,6 +324,9 @@ class JointCircuitDecoderOptimizer:
                         "total_4cycles": prop_topo.total_4cycles,
                         "w3_logical_count": prop_topo.w3_logical_count,
                         "w4_logical_count": prop_topo.w4_logical_count,
+                        "num_faults": prop_topo.num_faults,
+                        "w4_faults_considered": prop_topo.w4_faults_considered,
+                        "w4_truncated": prop_topo.w4_truncated,
                         "surrogate_cost": prop_topo.composite_surrogate_cost,
                     }
                 )
@@ -355,25 +382,60 @@ class JointCircuitDecoderOptimizer:
                         "total_4cycles": prop_topo.total_4cycles,
                         "w3_logical_count": prop_topo.w3_logical_count,
                         "w4_logical_count": prop_topo.w4_logical_count,
+                        "num_faults": prop_topo.num_faults,
+                        "w4_faults_considered": prop_topo.w4_faults_considered,
+                        "w4_truncated": prop_topo.w4_truncated,
                         "surrogate_cost": prop_topo.composite_surrogate_cost,
                     }
                 )
 
-        # Sort Stage 1 candidates by composite topological surrogate cost and pick diverse top-K
+        # Sort Stage 1 candidates by composite topological surrogate cost and pick diverse top-K:
+        # Tier 1: distinct schedules with distinct topological signatures;
+        # Tier 2: distinct schedules sharing an existing topological signature;
+        # Tier 3: remaining candidates only if total unique schedules < top_k_circuits.
         candidates.sort(key=lambda c: c.topology.composite_surrogate_cost)
+        target_k = min(self.config.top_k_circuits, len(candidates))
         top_candidates: list[Stage1Candidate] = []
+        tier2_unique_scheds: list[Stage1Candidate] = []
+        tier3_exact_dups: list[Stage1Candidate] = []
         seen_sigs: set[tuple[int, int, int]] = set()
+        seen_sched_keys: set[tuple] = set()
+
         for cand in candidates:
+            sched_key = (
+                tuple(tuple(layer) for layer in cand.schedule.layers),
+                id(cand.coherent_encoder),
+            )
+            if sched_key in seen_sched_keys:
+                tier3_exact_dups.append(cand)
+                continue
+            seen_sched_keys.add(sched_key)
+
             sig = (
                 cand.topology.total_4cycles,
                 cand.topology.w3_logical_count,
                 cand.topology.w4_logical_count,
             )
-            if sig not in seen_sigs or len(top_candidates) < self.config.top_k_circuits:
+            if sig not in seen_sigs:
                 seen_sigs.add(sig)
                 top_candidates.append(cand)
-            if len(top_candidates) >= self.config.top_k_circuits:
-                break
+                if len(top_candidates) >= target_k:
+                    break
+            else:
+                tier2_unique_scheds.append(cand)
+
+        if len(top_candidates) < target_k:
+            top_candidates.extend(tier2_unique_scheds[: target_k - len(top_candidates)])
+        if len(top_candidates) < target_k:
+            top_candidates.extend(tier3_exact_dups[: target_k - len(top_candidates)])
+
+        # Recount the shortlist in full before ranking candidates for decoder trials.
+        for cand in top_candidates:
+            if cand.topology.w4_truncated:
+                cand.topology = analyze_dem_topology(
+                    cand.dem_graph, circuit_depth=cand.topology.circuit_depth
+                )
+        top_candidates.sort(key=lambda c: c.topology.composite_surrogate_cost)
 
         # 2. Stage 2: Joint Empirical Circuit + Cycle-Aware Relay-LSD Decoder Co-Optimization
         # Structured parameter portfolio covering cycle4_damping, NMS scaling, damping, and relay memory
@@ -382,15 +444,19 @@ class JointCircuitDecoderOptimizer:
                 nms_alpha=0.80, bp_damping=0.18, cycle4_damping=0.08, relay_legs=4
             ),
             make_codesigned_relay_lsd_config(
-                nms_alpha=0.85, bp_damping=0.20, cycle4_damping=0.12, relay_legs=4
-            ),
-            make_codesigned_relay_lsd_config(
                 nms_alpha=0.76, bp_damping=0.15, cycle4_damping=0.06, relay_legs=4
             ),
             make_codesigned_relay_lsd_config(
                 nms_alpha=0.88, bp_damping=0.22, cycle4_damping=0.16, relay_legs=5
             ),
         ]
+        # Keep the original single-trial choice. With two or more trials, compare
+        # the same decoder with and without cycle damping on every circuit.
+        if self.config.stage2_decoder_trials >= 2:
+            damped = make_codesigned_relay_lsd_config(
+                nms_alpha=0.85, bp_damping=0.20, cycle4_damping=0.12, relay_legs=4
+            )
+            decoder_grid = [damped, replace(damped, cycle4_damping=0.0), *decoder_grid]
         while len(decoder_grid) < self.config.stage2_decoder_trials:
             decoder_grid.append(
                 make_codesigned_relay_lsd_config(
@@ -434,18 +500,21 @@ class JointCircuitDecoderOptimizer:
             dets_u8 = dets_val.astype(np.uint8)
             obs_u8 = obs_val.astype(np.uint8)
 
-            # Screen top decoder configs on this candidate circuit
+            # Reuse relay randomness as well as syndromes across decoder trials.
             n_dec_eval = len(decoder_grid) if c_rank == 0 else max(2, len(decoder_grid) // 2)
-            for d_idx in range(n_dec_eval):
-                d_cfg = decoder_grid[d_idx]
+            for d_idx, d_cfg in enumerate(decoder_grid[:n_dec_eval]):
                 dec = CoDesignedQLDPCDecoder(
-                    cand.dem_graph, config=d_cfg, seed=self.config.seed + d_idx
+                    cand.dem_graph, config=d_cfg, seed=self.config.seed
                 )
-                preds, tel = dec.decode_batch(dets_u8)
+                try:
+                    preds, tel = dec.decode_batch(dets_u8, workers=self.config.workers)
+                finally:
+                    dec.close()
                 val_ler = float(np.mean(np.any(preds != obs_u8, axis=1)))
                 pure_bp = tel.pure_bp_convergence_rate
                 mean_it = tel.mean_iterations
                 p99_clust = tel.cluster_percentiles()["p99"]
+                shot_p99_clust = tel.shot_cluster_percentiles()["p99"]
 
                 max_possible_it = float(
                     d_cfg.bp_max_iter + d_cfg.relay_legs * d_cfg.relay_iter_per_leg
@@ -455,7 +524,7 @@ class JointCircuitDecoderOptimizer:
                     + self.config.weight_non_bp_rate * (1.0 - pure_bp)
                     + self.config.weight_iter_ratio * (mean_it / max(max_possible_it, 1.0))
                     + self.config.weight_cluster_ratio
-                    * (p99_clust / max(float(cand.dem_graph.num_faults), 1.0))
+                    * (shot_p99_clust / max(float(cand.dem_graph.num_faults), 1.0))
                 )
 
                 rec = {
@@ -465,9 +534,13 @@ class JointCircuitDecoderOptimizer:
                     "pure_bp_conv_rate": pure_bp,
                     "mean_iters": mean_it,
                     "p99_cluster_size": p99_clust,
+                    "shot_max_cluster_p99": shot_p99_clust,
                     "joint_loss": joint_loss,
                     "nms_alpha": d_cfg.nms_alpha,
+                    "bp_damping": d_cfg.bp_damping,
                     "cycle4_damping": d_cfg.cycle4_damping,
+                    "relay_legs": d_cfg.relay_legs,
+                    "decoder_seed": self.config.seed,
                     "total_4cycles": cand.topology.total_4cycles,
                 }
                 stage2_history.append(rec)
@@ -481,7 +554,9 @@ class JointCircuitDecoderOptimizer:
         return CoDesignResult(
             code_name=self.code.name,
             encoding_mode=self.config.encoding_mode,
+            reference_p=self.noise.p,
             baseline_schedule=baseline_sched,
+            baseline_coherent_encoder=base_coherent,
             baseline_topology=base_topo,
             optimized_schedule=best_cand.schedule,
             optimized_coherent_encoder=best_cand.coherent_encoder,
