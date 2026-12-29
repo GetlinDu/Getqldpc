@@ -9,14 +9,14 @@ from numba import njit
 
 
 @njit(cache=True, nogil=True)
-def needs_review(hard, groups):
-    """A component needs at least three active columns. Store only sparse hits."""
+def needs_review(hard, groups, minimum=3):
+    """Screen for a shared component before enumerating competing patterns."""
     seen = []
     for j in range(hard.size):
         if hard[j] and groups[j] >= 0:
             group = groups[j]
             seen.append(group)
-            if seen.count(group) == 3:
+            if seen.count(group) == minimum:
                 return True
     return False
 

@@ -122,6 +122,9 @@ def _trace_arrays(pred, t):
         trace["changed"] = np.asarray(t.shot_review_changed, dtype=np.bool_)
     if getattr(t, "shot_fast_review_ratio", None):
         trace["fast_ratio"] = np.asarray(t.shot_fast_review_ratio, dtype=float)
+    if getattr(t, "shot_fast_alternative", None):
+        trace["alternative"] = np.asarray(t.shot_fast_alternative, dtype=float)
+        trace["error_probability"] = np.asarray(t.shot_fast_error_probability, dtype=float)
     return trace
 
 
@@ -340,6 +343,8 @@ def replay(
                     keys.extend(("ambiguous", "changed"))
                 if report["configs"][name].get("fast_review_ratio", 1.) > 1.:
                     keys.append("fast_ratio")
+                if report["configs"][name].get("fast_posterior_threshold"):
+                    keys.extend(("alternative", "error_probability"))
                 stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
@@ -363,7 +368,7 @@ def replay(
                         raise ValueError(f"Replay trace shape mismatch at cell {cell['index']}, {name}, {key}")
                     expected = stored[key][ids]
                     diff = (~np.isclose(values, expected, rtol=1e-12, atol=0)
-                            if key == "fast_ratio" else values != expected)
+                            if key in ("fast_ratio", "alternative", "error_probability") else values != expected)
                     if np.any(diff):
                         bad = ids[np.nonzero(diff)[0][0]]
                         raise ValueError(
@@ -399,6 +404,11 @@ def replay(
                         ratio = float(actual["fast_ratio"][0])
                         result["decoders"][name]["fast_review_ratio"] = ratio
                         result["decoders"][name]["review_withheld"] = ratio > 0 and not bool(actual["changed"][0])
+                    if "alternative" in actual:
+                        prob = float(actual["alternative"][0])
+                        result["decoders"][name]["fast_alternative"] = prob
+                        result["decoders"][name]["fast_error_probability"] = float(actual["error_probability"][0])
+                        result["decoders"][name]["review_withheld"] = prob > .5 and not bool(actual["changed"][0])
     return result
 
 
@@ -439,7 +449,10 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "guarded":
+            if report.get("study") == "posterior":
+                from .posterior_plot import plot_report
+                plot_report(report, directory / "comparison.png")
+            elif report.get("study") == "guarded":
                 from .guarded_plot import plot_report
                 plot_report(report, directory / "comparison.png")
             elif report.get("study") == "accuracy":

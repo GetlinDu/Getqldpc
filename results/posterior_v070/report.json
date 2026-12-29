@@ -1,0 +1,2147 @@
+{
+  "study": "posterior",
+  "getqldpc": "0.7.0",
+  "wheels_sha256": {
+    "accuracy": "cc7c39c7f58730b3f0b5e49f7d6597bc51f962d7a6f3299ece5214c7a399339e",
+    "guarded": "7d80c93fc4da735ca1cf4b4742b62aed331a990fde747f8f312f633d38e87eae"
+  },
+  "versions": {
+    "accuracy": "0.5.0",
+    "guarded": "0.6.0"
+  },
+  "python": "3.12.13",
+  "os": "Windows-11-10.0.22631-SP0",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "scipy": "1.18.1",
+  "stim": "1.16.0",
+  "workers": 8,
+  "shots_per_seed": 4096,
+  "code": "mixed",
+  "basis": "Z",
+  "noise": "si1000",
+  "rounds": 3,
+  "decoder_seed": 707000,
+  "methods": [
+    "accuracy",
+    "guarded",
+    "posterior",
+    "unreviewed"
+  ],
+  "configs": {
+    "accuracy": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256
+    },
+    "guarded": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.1
+    },
+    "posterior": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.0,
+      "fast_posterior_threshold": 0.54,
+      "posterior_osd": true
+    },
+    "unreviewed": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": false,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.0,
+      "fast_posterior_threshold": 0.0,
+      "posterior_osd": false
+    }
+  },
+  "cells": [
+    {
+      "index": 0,
+      "code": "bb_36",
+      "schedule": "Archived",
+      "label": "BB-36 / Archived",
+      "p": 0.002,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        707100,
+        707101,
+        707102,
+        707103,
+        707104,
+        707105,
+        707106,
+        707107,
+        707108,
+        707109,
+        707110,
+        707111,
+        707112,
+        707113,
+        707114,
+        707115
+      ],
+      "decoder_seeds": [
+        707000,
+        707001,
+        707002,
+        707003
+      ],
+      "faults": 3726,
+      "detectors": 108,
+      "observables": 4,
+      "shots": 65536,
+      "depth": 7,
+      "decoders": {
+        "accuracy": {
+          "failures": 322,
+          "ler": 0.004913330078125,
+          "ci95_low": 0.004406242021027662,
+          "ci95_high": 0.005478454743576798,
+          "failures_per_seed": [
+            23,
+            12,
+            15,
+            25,
+            22,
+            19,
+            20,
+            24,
+            21,
+            17,
+            21,
+            22,
+            21,
+            25,
+            14,
+            21
+          ],
+          "mean_iterations": 3.8812408447265625,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 58325,
+            "relay": 3360,
+            "post": 3851
+          },
+          "failed_exits": {
+            "bp": 61,
+            "relay": 40,
+            "post": 221
+          },
+          "damped_sweeps": 11972,
+          "us_per_shot": 50.54622802734375,
+          "timings_us_per_shot": [
+            50.4023193359375,
+            51.647119140625,
+            50.54931640625,
+            50.72265625,
+            50.2529052734375,
+            50.23896484375,
+            50.5431396484375,
+            55.003125
+          ]
+        },
+        "guarded": {
+          "failures": 318,
+          "ler": 0.004852294921875,
+          "ci95_low": 0.004348524398855282,
+          "ci95_high": 0.005414109208104426,
+          "failures_per_seed": [
+            22,
+            12,
+            14,
+            25,
+            21,
+            19,
+            19,
+            24,
+            21,
+            19,
+            21,
+            22,
+            20,
+            24,
+            14,
+            21
+          ],
+          "mean_iterations": 3.8812408447265625,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 58325,
+            "relay": 3360,
+            "post": 3851
+          },
+          "failed_exits": {
+            "bp": 57,
+            "relay": 40,
+            "post": 221
+          },
+          "damped_sweeps": 11972,
+          "us_per_shot": 51.04249267578125,
+          "timings_us_per_shot": [
+            50.4268798828125,
+            50.6276123046875,
+            51.8039306640625,
+            51.207080078125,
+            51.14775390625,
+            51.68828125,
+            50.9372314453125,
+            50.268896484375
+          ]
+        },
+        "posterior": {
+          "failures": 308,
+          "ler": 0.00469970703125,
+          "ci95_low": 0.004204323778093078,
+          "ci95_high": 0.005253151934754753,
+          "failures_per_seed": [
+            23,
+            11,
+            13,
+            22,
+            20,
+            16,
+            20,
+            24,
+            20,
+            20,
+            21,
+            20,
+            20,
+            24,
+            15,
+            19
+          ],
+          "mean_iterations": 3.8812408447265625,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 58325,
+            "relay": 3360,
+            "post": 3851
+          },
+          "failed_exits": {
+            "bp": 54,
+            "relay": 40,
+            "post": 214
+          },
+          "damped_sweeps": 11972,
+          "us_per_shot": 42.8568603515625,
+          "timings_us_per_shot": [
+            42.8373046875,
+            42.876416015625,
+            43.51630859375,
+            43.7039794921875,
+            42.7713623046875,
+            42.809619140625,
+            42.65087890625,
+            43.14033203125
+          ]
+        },
+        "unreviewed": {
+          "failures": 320,
+          "ler": 0.0048828125,
+          "ci95_low": 0.004377380590278685,
+          "ci95_high": 0.0054462845955034,
+          "failures_per_seed": [
+            22,
+            13,
+            14,
+            24,
+            22,
+            20,
+            18,
+            24,
+            22,
+            19,
+            21,
+            21,
+            19,
+            23,
+            16,
+            22
+          ],
+          "mean_iterations": 3.8812408447265625,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 58325,
+            "relay": 3360,
+            "post": 3851
+          },
+          "failed_exits": {
+            "bp": 57,
+            "relay": 41,
+            "post": 222
+          },
+          "damped_sweeps": 11972
+        }
+      },
+      "fast": {
+        "accuracy": {
+          "shots": 58160,
+          "flagged": 35,
+          "flagged_errors": 16,
+          "errors_before": 52,
+          "errors_after": 55,
+          "rescued": 5,
+          "introduced": 8,
+          "changed": 13,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.6153846153846154,
+          "harmful_share_ci95": [
+            0.35522891512665694,
+            0.8229029220223743
+          ],
+          "harm_per_correct": 0.00013767467474358092,
+          "precision": 0.38461538461538464,
+          "recall": 0.09615384615384616,
+          "flag_precision": 0.45714285714285713,
+          "flag_recall": 0.3076923076923077
+        },
+        "guarded": {
+          "shots": 58160,
+          "flagged": 35,
+          "flagged_errors": 16,
+          "errors_before": 52,
+          "errors_after": 51,
+          "rescued": 2,
+          "introduced": 1,
+          "changed": 3,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.3333333333333333,
+          "harmful_share_ci95": [
+            0.06149194472039615,
+            0.7923403991979523
+          ],
+          "harm_per_correct": 1.7209334342947616e-05,
+          "precision": 0.6666666666666666,
+          "recall": 0.038461538461538464,
+          "flag_precision": 0.45714285714285713,
+          "flag_recall": 0.3076923076923077
+        },
+        "posterior": {
+          "shots": 58160,
+          "flagged": 80,
+          "flagged_errors": 23,
+          "errors_before": 52,
+          "errors_after": 48,
+          "rescued": 4,
+          "introduced": 0,
+          "changed": 4,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.0,
+          "harmful_share_ci95": [
+            0.0,
+            0.4898908364545973
+          ],
+          "harm_per_correct": 0.0,
+          "precision": 1.0,
+          "recall": 0.07692307692307693,
+          "flag_precision": 0.2875,
+          "flag_recall": 0.4423076923076923
+        }
+      },
+      "effects": {
+        "accuracy": {
+          "shots": 65536,
+          "both_failed": 296,
+          "treatment_only": 12,
+          "control_only": 26,
+          "delta": -0.000213623046875,
+          "ci95_low": -0.0004125228100770774,
+          "ci95_high": -2.1446109647601922e-05,
+          "p_value": 0.03355243967962451,
+          "p_holm": 0.13420975871849805
+        },
+        "guarded": {
+          "shots": 65536,
+          "both_failed": 299,
+          "treatment_only": 9,
+          "control_only": 19,
+          "delta": -0.000152587890625,
+          "ci95_low": -0.0003265265050093828,
+          "ci95_high": 1.5801962099742776e-05,
+          "p_value": 0.08715855330228806,
+          "p_holm": 0.26147565990686417
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "accuracy": {
+            "shots": 58160,
+            "both_failed": 45,
+            "treatment_only": 3,
+            "control_only": 10,
+            "delta": -0.00012035763411279229,
+            "ci95_low": -0.0002694903975452879,
+            "ci95_high": 1.4691786839357327e-05,
+            "p_value": 0.09228515625
+          },
+          "guarded": {
+            "shots": 58160,
+            "both_failed": 48,
+            "treatment_only": 0,
+            "control_only": 3,
+            "delta": -5.15818431911967e-05,
+            "ci95_low": -0.00015061099401578185,
+            "ci95_high": 3.769290972570579e-05,
+            "p_value": 0.25
+          }
+        },
+        "post": {
+          "accuracy": {
+            "shots": 3851,
+            "both_failed": 205,
+            "treatment_only": 9,
+            "control_only": 16,
+            "delta": -0.001817709685795897,
+            "ci95_low": -0.004591269946446455,
+            "ci95_high": 0.0008877550182138344,
+            "p_value": 0.2295229434967041
+          },
+          "guarded": {
+            "shots": 3851,
+            "both_failed": 205,
+            "treatment_only": 9,
+            "control_only": 16,
+            "delta": -0.001817709685795897,
+            "ci95_low": -0.004591269946446455,
+            "ci95_high": 0.0008877550182138344,
+            "p_value": 0.2295229434967041
+          }
+        }
+      }
+    },
+    {
+      "index": 1,
+      "code": "bb_36",
+      "schedule": "Archived",
+      "label": "BB-36 / Archived",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        707120,
+        707121,
+        707122,
+        707123,
+        707124,
+        707125,
+        707126,
+        707127,
+        707128,
+        707129,
+        707130,
+        707131,
+        707132,
+        707133,
+        707134,
+        707135
+      ],
+      "decoder_seeds": [
+        707000,
+        707001,
+        707002,
+        707003
+      ],
+      "faults": 3726,
+      "detectors": 108,
+      "observables": 4,
+      "shots": 65536,
+      "depth": 7,
+      "decoders": {
+        "accuracy": {
+          "failures": 1309,
+          "ler": 0.0199737548828125,
+          "ci95_low": 0.018930386251233312,
+          "ci95_high": 0.02107339466221339,
+          "failures_per_seed": [
+            71,
+            94,
+            96,
+            81,
+            86,
+            79,
+            73,
+            81,
+            94,
+            77,
+            84,
+            78,
+            80,
+            74,
+            82,
+            79
+          ],
+          "mean_iterations": 6.47235107421875,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 50197,
+            "relay": 6295,
+            "post": 9044
+          },
+          "failed_exits": {
+            "bp": 165,
+            "relay": 126,
+            "post": 1018
+          },
+          "damped_sweeps": 27549,
+          "us_per_shot": 82.23468017578125,
+          "timings_us_per_shot": [
+            79.3166259765625,
+            78.5704345703125,
+            82.4337158203125,
+            83.269580078125,
+            86.757958984375,
+            86.0883056640625,
+            80.5234130859375,
+            82.03564453125
+          ]
+        },
+        "guarded": {
+          "failures": 1307,
+          "ler": 0.0199432373046875,
+          "ci95_low": 0.018900672071209036,
+          "ci95_high": 0.021042077263415292,
+          "failures_per_seed": [
+            70,
+            94,
+            98,
+            81,
+            85,
+            79,
+            73,
+            80,
+            94,
+            77,
+            84,
+            78,
+            80,
+            73,
+            81,
+            80
+          ],
+          "mean_iterations": 6.47235107421875,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 50197,
+            "relay": 6295,
+            "post": 9044
+          },
+          "failed_exits": {
+            "bp": 163,
+            "relay": 126,
+            "post": 1018
+          },
+          "damped_sweeps": 27549,
+          "us_per_shot": 81.8406005859375,
+          "timings_us_per_shot": [
+            78.6294921875,
+            78.721875,
+            83.0186767578125,
+            83.0827392578125,
+            86.56748046875,
+            86.521630859375,
+            80.3845703125,
+            80.6625244140625
+          ]
+        },
+        "posterior": {
+          "failures": 1273,
+          "ler": 0.0194244384765625,
+          "ci95_low": 0.018395631922080838,
+          "ci95_high": 0.020509580572563108,
+          "failures_per_seed": [
+            66,
+            90,
+            93,
+            82,
+            84,
+            74,
+            69,
+            79,
+            96,
+            78,
+            81,
+            75,
+            81,
+            71,
+            75,
+            79
+          ],
+          "mean_iterations": 6.47235107421875,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 50197,
+            "relay": 6295,
+            "post": 9044
+          },
+          "failed_exits": {
+            "bp": 158,
+            "relay": 126,
+            "post": 989
+          },
+          "damped_sweeps": 27549,
+          "us_per_shot": 70.04512939453124,
+          "timings_us_per_shot": [
+            67.25546875,
+            67.13115234375,
+            70.810498046875,
+            71.400732421875,
+            74.111328125,
+            73.939794921875,
+            69.2797607421875,
+            68.5812744140625
+          ]
+        },
+        "unreviewed": {
+          "failures": 1324,
+          "ler": 0.02020263671875,
+          "ci95_low": 0.019153263224991925,
+          "ci95_high": 0.021308254529622594,
+          "failures_per_seed": [
+            69,
+            95,
+            100,
+            80,
+            86,
+            79,
+            75,
+            79,
+            95,
+            79,
+            87,
+            78,
+            81,
+            76,
+            84,
+            81
+          ],
+          "mean_iterations": 6.47235107421875,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 50197,
+            "relay": 6295,
+            "post": 9044
+          },
+          "failed_exits": {
+            "bp": 164,
+            "relay": 130,
+            "post": 1030
+          },
+          "damped_sweeps": 27549
+        }
+      },
+      "fast": {
+        "accuracy": {
+          "shots": 49775,
+          "flagged": 74,
+          "flagged_errors": 42,
+          "errors_before": 153,
+          "errors_after": 154,
+          "rescued": 10,
+          "introduced": 11,
+          "changed": 21,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.5238095238095238,
+          "harmful_share_ci95": [
+            0.3236953458284443,
+            0.7165599389846583
+          ],
+          "harm_per_correct": 0.0002216758695739793,
+          "precision": 0.47619047619047616,
+          "recall": 0.06535947712418301,
+          "flag_precision": 0.5675675675675675,
+          "flag_recall": 0.27450980392156865
+        },
+        "guarded": {
+          "shots": 49775,
+          "flagged": 74,
+          "flagged_errors": 42,
+          "errors_before": 153,
+          "errors_after": 152,
+          "rescued": 5,
+          "introduced": 4,
+          "changed": 9,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.4444444444444444,
+          "harmful_share_ci95": [
+            0.18877852109766458,
+            0.7333487065045069
+          ],
+          "harm_per_correct": 8.060940711781066e-05,
+          "precision": 0.5555555555555556,
+          "recall": 0.032679738562091505,
+          "flag_precision": 0.5675675675675675,
+          "flag_recall": 0.27450980392156865
+        },
+        "posterior": {
+          "shots": 49775,
+          "flagged": 146,
+          "flagged_errors": 61,
+          "errors_before": 153,
+          "errors_after": 147,
+          "rescued": 10,
+          "introduced": 4,
+          "changed": 14,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.2857142857142857,
+          "harmful_share_ci95": [
+            0.11721378644576919,
+            0.5464908432989318
+          ],
+          "harm_per_correct": 8.060940711781066e-05,
+          "precision": 0.7142857142857143,
+          "recall": 0.06535947712418301,
+          "flag_precision": 0.4178082191780822,
+          "flag_recall": 0.39869281045751637
+        }
+      },
+      "effects": {
+        "accuracy": {
+          "shots": 65536,
+          "both_failed": 1228,
+          "treatment_only": 45,
+          "control_only": 81,
+          "delta": -0.00054931640625,
+          "ci95_low": -0.0008933037676822787,
+          "ci95_high": -0.00020998797795397038,
+          "p_value": 0.0017094927839213705,
+          "p_holm": 0.013675942271370964
+        },
+        "guarded": {
+          "shots": 65536,
+          "both_failed": 1232,
+          "treatment_only": 41,
+          "control_only": 75,
+          "delta": -0.000518798828125,
+          "ci95_low": -0.0008494064048054555,
+          "ci95_high": -0.00019278220752885615,
+          "p_value": 0.002049329252285266,
+          "p_holm": 0.014345304765996861
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "accuracy": {
+            "shots": 49775,
+            "both_failed": 138,
+            "treatment_only": 9,
+            "control_only": 16,
+            "delta": -0.00014063284781516827,
+            "ci95_low": -0.00035932575798848423,
+            "ci95_high": 7.045001244867792e-05,
+            "p_value": 0.2295229434967041
+          },
+          "guarded": {
+            "shots": 49775,
+            "both_failed": 142,
+            "treatment_only": 5,
+            "control_only": 10,
+            "delta": -0.00010045203415369161,
+            "ci95_low": -0.00027900554023084495,
+            "ci95_high": 7.129370077652607e-05,
+            "p_value": 0.30175781249999994
+          }
+        },
+        "post": {
+          "accuracy": {
+            "shots": 9044,
+            "both_failed": 953,
+            "treatment_only": 36,
+            "control_only": 65,
+            "delta": -0.003206545776205219,
+            "ci95_low": -0.005430202728046287,
+            "ci95_high": -0.0010061651112902386,
+            "p_value": 0.005077381119448144
+          },
+          "guarded": {
+            "shots": 9044,
+            "both_failed": 953,
+            "treatment_only": 36,
+            "control_only": 65,
+            "delta": -0.003206545776205219,
+            "ci95_low": -0.005430202728046287,
+            "ci95_high": -0.0010061651112902386,
+            "p_value": 0.005077381119448144
+          }
+        }
+      }
+    },
+    {
+      "index": 2,
+      "code": "bb_36",
+      "schedule": "Pilot",
+      "label": "BB-36 / Pilot",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          6,
+          1,
+          5,
+          3,
+          4,
+          2
+        ],
+        "tz": [
+          3,
+          2,
+          4,
+          1,
+          6,
+          0
+        ]
+      },
+      "sampler_seeds": [
+        707140,
+        707141,
+        707142,
+        707143,
+        707144,
+        707145,
+        707146,
+        707147,
+        707148,
+        707149,
+        707150,
+        707151,
+        707152,
+        707153,
+        707154,
+        707155
+      ],
+      "decoder_seeds": [
+        707000,
+        707001,
+        707002,
+        707003
+      ],
+      "faults": 3636,
+      "detectors": 108,
+      "observables": 4,
+      "shots": 65536,
+      "depth": 7,
+      "decoders": {
+        "accuracy": {
+          "failures": 1494,
+          "ler": 0.022796630859375,
+          "ci95_low": 0.021681582434595045,
+          "ci95_high": 0.02396761951992138,
+          "failures_per_seed": [
+            83,
+            90,
+            91,
+            98,
+            91,
+            89,
+            86,
+            104,
+            97,
+            87,
+            85,
+            105,
+            100,
+            97,
+            85,
+            106
+          ],
+          "mean_iterations": 6.88330078125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 49443,
+            "relay": 5369,
+            "post": 10724
+          },
+          "failed_exits": {
+            "bp": 94,
+            "relay": 73,
+            "post": 1327
+          },
+          "damped_sweeps": 31034,
+          "us_per_shot": 106.92778320312499,
+          "timings_us_per_shot": [
+            106.705712890625,
+            108.59482421875,
+            107.149853515625,
+            107.3947265625,
+            105.9285400390625,
+            105.3222900390625,
+            106.598681640625,
+            110.3915771484375
+          ]
+        },
+        "guarded": {
+          "failures": 1492,
+          "ler": 0.02276611328125,
+          "ci95_low": 0.021651813646647842,
+          "ci95_high": 0.023936356729046208,
+          "failures_per_seed": [
+            83,
+            90,
+            92,
+            98,
+            92,
+            89,
+            85,
+            103,
+            99,
+            87,
+            85,
+            105,
+            99,
+            95,
+            85,
+            105
+          ],
+          "mean_iterations": 6.88330078125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 49443,
+            "relay": 5369,
+            "post": 10724
+          },
+          "failed_exits": {
+            "bp": 92,
+            "relay": 73,
+            "post": 1327
+          },
+          "damped_sweeps": 31034,
+          "us_per_shot": 107.18680419921876,
+          "timings_us_per_shot": [
+            107.013818359375,
+            108.955908203125,
+            107.226611328125,
+            107.1469970703125,
+            104.7700927734375,
+            103.9989013671875,
+            109.355419921875,
+            110.136865234375
+          ]
+        },
+        "posterior": {
+          "failures": 1416,
+          "ler": 0.0216064453125,
+          "ci95_low": 0.02052100730141118,
+          "ci95_high": 0.022747963079032603,
+          "failures_per_seed": [
+            79,
+            83,
+            90,
+            97,
+            86,
+            86,
+            77,
+            102,
+            96,
+            81,
+            77,
+            106,
+            98,
+            91,
+            77,
+            90
+          ],
+          "mean_iterations": 6.88330078125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 49443,
+            "relay": 5369,
+            "post": 10724
+          },
+          "failed_exits": {
+            "bp": 88,
+            "relay": 73,
+            "post": 1255
+          },
+          "damped_sweeps": 31034,
+          "us_per_shot": 91.0833740234375,
+          "timings_us_per_shot": [
+            92.2843017578125,
+            92.8070068359375,
+            92.480029296875,
+            92.0607666015625,
+            90.0704345703125,
+            90.1059814453125,
+            89.918310546875,
+            89.94189453125
+          ]
+        },
+        "unreviewed": {
+          "failures": 1592,
+          "ler": 0.0242919921875,
+          "ci95_low": 0.023140889376516535,
+          "ci95_high": 0.02549885994029628,
+          "failures_per_seed": [
+            94,
+            96,
+            95,
+            105,
+            100,
+            96,
+            94,
+            113,
+            102,
+            93,
+            92,
+            109,
+            109,
+            101,
+            85,
+            108
+          ],
+          "mean_iterations": 6.88330078125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 49443,
+            "relay": 5369,
+            "post": 10724
+          },
+          "failed_exits": {
+            "bp": 90,
+            "relay": 75,
+            "post": 1427
+          },
+          "damped_sweeps": 31034
+        }
+      },
+      "fast": {
+        "accuracy": {
+          "shots": 48980,
+          "flagged": 73,
+          "flagged_errors": 36,
+          "errors_before": 82,
+          "errors_after": 87,
+          "rescued": 11,
+          "introduced": 16,
+          "changed": 28,
+          "wrong_to_wrong": 1,
+          "harmful_share": 0.5714285714285714,
+          "harmful_share_ci95": [
+            0.3907078562746876,
+            0.734914528758763
+          ],
+          "harm_per_correct": 0.00032721174690171376,
+          "precision": 0.39285714285714285,
+          "recall": 0.13414634146341464,
+          "flag_precision": 0.4931506849315068,
+          "flag_recall": 0.43902439024390244
+        },
+        "guarded": {
+          "shots": 48980,
+          "flagged": 73,
+          "flagged_errors": 36,
+          "errors_before": 82,
+          "errors_after": 85,
+          "rescued": 5,
+          "introduced": 8,
+          "changed": 13,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.6153846153846154,
+          "harmful_share_ci95": [
+            0.35522891512665694,
+            0.8229029220223743
+          ],
+          "harm_per_correct": 0.00016360587345085688,
+          "precision": 0.38461538461538464,
+          "recall": 0.06097560975609756,
+          "flag_precision": 0.4931506849315068,
+          "flag_recall": 0.43902439024390244
+        },
+        "posterior": {
+          "shots": 48980,
+          "flagged": 82,
+          "flagged_errors": 40,
+          "errors_before": 82,
+          "errors_after": 81,
+          "rescued": 5,
+          "introduced": 4,
+          "changed": 9,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.4444444444444444,
+          "harmful_share_ci95": [
+            0.18877852109766458,
+            0.7333487065045069
+          ],
+          "harm_per_correct": 8.180293672542844e-05,
+          "precision": 0.5555555555555556,
+          "recall": 0.06097560975609756,
+          "flag_precision": 0.4878048780487805,
+          "flag_recall": 0.4878048780487805
+        }
+      },
+      "effects": {
+        "accuracy": {
+          "shots": 65536,
+          "both_failed": 1372,
+          "treatment_only": 44,
+          "control_only": 122,
+          "delta": -0.001190185546875,
+          "ci95_low": -0.0015846656247590302,
+          "ci95_high": -0.0008039114808457796,
+          "p_value": 1.1317053349858538e-09,
+          "p_holm": 1.0185348014872684e-08
+        },
+        "guarded": {
+          "shots": 65536,
+          "both_failed": 1378,
+          "treatment_only": 38,
+          "control_only": 114,
+          "delta": -0.00115966796875,
+          "ci95_low": -0.0015378553078712392,
+          "ci95_high": -0.0007898526231912521,
+          "p_value": 5.116445827371416e-10,
+          "p_holm": 5.116445827371416e-09
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "accuracy": {
+            "shots": 48980,
+            "both_failed": 70,
+            "treatment_only": 11,
+            "control_only": 17,
+            "delta": -0.00012249897917517355,
+            "ci95_low": -0.0003557203485503161,
+            "ci95_high": 0.00010263079104224837,
+            "p_value": 0.34492845088243484
+          },
+          "guarded": {
+            "shots": 48980,
+            "both_failed": 76,
+            "treatment_only": 5,
+            "control_only": 9,
+            "delta": -8.166598611678236e-05,
+            "ci95_low": -0.00025893404282065864,
+            "ci95_high": 8.811076999455018e-05,
+            "p_value": 0.4239501953125
+          }
+        },
+        "post": {
+          "accuracy": {
+            "shots": 10724,
+            "both_failed": 1222,
+            "treatment_only": 33,
+            "control_only": 105,
+            "delta": -0.006713912719134651,
+            "ci95_low": -0.00889917598803714,
+            "ci95_high": -0.004563851237648202,
+            "p_value": 6.093645485136748e-10
+          },
+          "guarded": {
+            "shots": 10724,
+            "both_failed": 1222,
+            "treatment_only": 33,
+            "control_only": 105,
+            "delta": -0.006713912719134651,
+            "ci95_low": -0.00889917598803714,
+            "ci95_high": -0.004563851237648202,
+            "p_value": 6.093645485136748e-10
+          }
+        }
+      }
+    },
+    {
+      "index": 3,
+      "code": "bb_36",
+      "schedule": "D7-290",
+      "label": "BB-36 / D7-290",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          0,
+          2,
+          4,
+          3,
+          1,
+          5
+        ],
+        "tz": [
+          3,
+          5,
+          1,
+          6,
+          4,
+          2
+        ]
+      },
+      "sampler_seeds": [
+        707160,
+        707161,
+        707162,
+        707163,
+        707164,
+        707165,
+        707166,
+        707167,
+        707168,
+        707169,
+        707170,
+        707171,
+        707172,
+        707173,
+        707174,
+        707175
+      ],
+      "decoder_seeds": [
+        707000,
+        707001,
+        707002,
+        707003
+      ],
+      "faults": 3780,
+      "detectors": 108,
+      "observables": 4,
+      "shots": 65536,
+      "depth": 7,
+      "decoders": {
+        "accuracy": {
+          "failures": 1511,
+          "ler": 0.0230560302734375,
+          "ci95_low": 0.021934638651591398,
+          "ci95_high": 0.024233331722915218,
+          "failures_per_seed": [
+            95,
+            97,
+            96,
+            95,
+            97,
+            108,
+            98,
+            103,
+            91,
+            86,
+            86,
+            103,
+            94,
+            95,
+            75,
+            92
+          ],
+          "mean_iterations": 6.7718048095703125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 48063,
+            "relay": 7692,
+            "post": 9781
+          },
+          "failed_exits": {
+            "bp": 146,
+            "relay": 146,
+            "post": 1219
+          },
+          "damped_sweeps": 28843,
+          "us_per_shot": 93.16365966796874,
+          "timings_us_per_shot": [
+            100.3094970703125,
+            92.54794921875,
+            92.279345703125,
+            91.7708984375,
+            92.9223876953125,
+            93.404931640625,
+            96.2647705078125,
+            96.0580322265625
+          ]
+        },
+        "guarded": {
+          "failures": 1503,
+          "ler": 0.0229339599609375,
+          "ci95_low": 0.02181554859324948,
+          "ci95_high": 0.024108295465967634,
+          "failures_per_seed": [
+            93,
+            96,
+            93,
+            96,
+            95,
+            107,
+            97,
+            105,
+            91,
+            86,
+            85,
+            104,
+            93,
+            93,
+            75,
+            94
+          ],
+          "mean_iterations": 6.7718048095703125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 48063,
+            "relay": 7692,
+            "post": 9781
+          },
+          "failed_exits": {
+            "bp": 138,
+            "relay": 146,
+            "post": 1219
+          },
+          "damped_sweeps": 28843,
+          "us_per_shot": 92.18797607421874,
+          "timings_us_per_shot": [
+            91.465869140625,
+            91.667919921875,
+            90.7223876953125,
+            90.9112548828125,
+            93.8701171875,
+            92.7080322265625,
+            96.5866943359375,
+            95.6673828125
+          ]
+        },
+        "posterior": {
+          "failures": 1475,
+          "ler": 0.0225067138671875,
+          "ci95_low": 0.02139880072327449,
+          "ci95_high": 0.023670601232429367,
+          "failures_per_seed": [
+            93,
+            91,
+            95,
+            98,
+            91,
+            106,
+            94,
+            100,
+            93,
+            86,
+            83,
+            102,
+            88,
+            89,
+            72,
+            94
+          ],
+          "mean_iterations": 6.7718048095703125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 48063,
+            "relay": 7692,
+            "post": 9781
+          },
+          "failed_exits": {
+            "bp": 138,
+            "relay": 146,
+            "post": 1191
+          },
+          "damped_sweeps": 28843,
+          "us_per_shot": 79.82498779296876,
+          "timings_us_per_shot": [
+            79.4925537109375,
+            77.9705078125,
+            77.725830078125,
+            79.062451171875,
+            80.157421875,
+            82.3288330078125,
+            82.35400390625,
+            81.5125
+          ]
+        },
+        "unreviewed": {
+          "failures": 1503,
+          "ler": 0.0229339599609375,
+          "ci95_low": 0.02181554859324948,
+          "ci95_high": 0.024108295465967634,
+          "failures_per_seed": [
+            91,
+            100,
+            94,
+            96,
+            93,
+            104,
+            96,
+            106,
+            92,
+            87,
+            84,
+            103,
+            94,
+            93,
+            75,
+            95
+          ],
+          "mean_iterations": 6.7718048095703125,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 48063,
+            "relay": 7692,
+            "post": 9781
+          },
+          "failed_exits": {
+            "bp": 139,
+            "relay": 145,
+            "post": 1219
+          },
+          "damped_sweeps": 28843
+        }
+      },
+      "fast": {
+        "accuracy": {
+          "shots": 47627,
+          "flagged": 80,
+          "flagged_errors": 37,
+          "errors_before": 129,
+          "errors_after": 137,
+          "rescued": 13,
+          "introduced": 21,
+          "changed": 34,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.6176470588235294,
+          "harmful_share_ci95": [
+            0.450410173444307,
+            0.7609981667549109
+          ],
+          "harm_per_correct": 0.00044212387890016423,
+          "precision": 0.38235294117647056,
+          "recall": 0.10077519379844961,
+          "flag_precision": 0.4625,
+          "flag_recall": 0.2868217054263566
+        },
+        "guarded": {
+          "shots": 47627,
+          "flagged": 80,
+          "flagged_errors": 37,
+          "errors_before": 129,
+          "errors_after": 129,
+          "rescued": 1,
+          "introduced": 1,
+          "changed": 2,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.5,
+          "harmful_share_ci95": [
+            0.09453120573423074,
+            0.9054687942657693
+          ],
+          "harm_per_correct": 2.1053518042864963e-05,
+          "precision": 0.5,
+          "recall": 0.007751937984496124,
+          "flag_precision": 0.4625,
+          "flag_recall": 0.2868217054263566
+        },
+        "posterior": {
+          "shots": 47627,
+          "flagged": 120,
+          "flagged_errors": 46,
+          "errors_before": 129,
+          "errors_after": 129,
+          "rescued": 3,
+          "introduced": 3,
+          "changed": 6,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.5,
+          "harmful_share_ci95": [
+            0.18761630648265054,
+            0.8123836935173494
+          ],
+          "harm_per_correct": 6.316055412859488e-05,
+          "precision": 0.5,
+          "recall": 0.023255813953488372,
+          "flag_precision": 0.38333333333333336,
+          "flag_recall": 0.35658914728682173
+        }
+      },
+      "effects": {
+        "accuracy": {
+          "shots": 65536,
+          "both_failed": 1417,
+          "treatment_only": 58,
+          "control_only": 94,
+          "delta": -0.00054931640625,
+          "ci95_low": -0.000925360941671014,
+          "ci95_high": -0.00017717782616291248,
+          "p_value": 0.004370938072618711,
+          "p_holm": 0.026225628435712266
+        },
+        "guarded": {
+          "shots": 65536,
+          "both_failed": 1428,
+          "treatment_only": 47,
+          "control_only": 75,
+          "delta": -0.00042724609375,
+          "ci95_low": -0.0007652848722584205,
+          "ci95_high": -9.261098599347152e-05,
+          "p_value": 0.01417049059715435,
+          "p_holm": 0.07085245298577175
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "accuracy": {
+            "shots": 47627,
+            "both_failed": 115,
+            "treatment_only": 14,
+            "control_only": 22,
+            "delta": -0.00016797194868456967,
+            "ci95_low": -0.00043479694320377885,
+            "ci95_high": 9.081694541057843e-05,
+            "p_value": 0.24298495403490966
+          },
+          "guarded": {
+            "shots": 47627,
+            "both_failed": 126,
+            "treatment_only": 3,
+            "control_only": 3,
+            "delta": 0.0,
+            "ci95_low": -0.0001352328218920967,
+            "ci95_high": 0.0001352328218920967,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "accuracy": {
+            "shots": 9781,
+            "both_failed": 1147,
+            "treatment_only": 44,
+            "control_only": 72,
+            "delta": -0.002862692976178305,
+            "ci95_low": -0.005057476665605916,
+            "ci95_high": -0.0006846408734996067,
+            "p_value": 0.011849889910578773
+          },
+          "guarded": {
+            "shots": 9781,
+            "both_failed": 1147,
+            "treatment_only": 44,
+            "control_only": 72,
+            "delta": -0.002862692976178305,
+            "ci95_low": -0.005057476665605916,
+            "ci95_high": -0.0006846408734996067,
+            "p_value": 0.011849889910578773
+          }
+        }
+      }
+    },
+    {
+      "index": 4,
+      "code": "bb_72",
+      "schedule": "Archived",
+      "label": "BB-72 / Archived",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        707180,
+        707181,
+        707182,
+        707183,
+        707184,
+        707185,
+        707186,
+        707187,
+        707188,
+        707189,
+        707190,
+        707191,
+        707192,
+        707193,
+        707194,
+        707195
+      ],
+      "decoder_seeds": [
+        707000,
+        707001,
+        707002,
+        707003
+      ],
+      "faults": 7560,
+      "detectors": 216,
+      "observables": 12,
+      "shots": 65536,
+      "depth": 7,
+      "decoders": {
+        "accuracy": {
+          "failures": 1032,
+          "ler": 0.0157470703125,
+          "ci95_low": 0.014821908780927201,
+          "ci95_high": 0.016728998465620513,
+          "failures_per_seed": [
+            58,
+            60,
+            69,
+            68,
+            54,
+            67,
+            75,
+            52,
+            68,
+            78,
+            63,
+            73,
+            58,
+            63,
+            63,
+            63
+          ],
+          "mean_iterations": 9.459762573242188,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 44097,
+            "relay": 7004,
+            "post": 14435
+          },
+          "failed_exits": {
+            "bp": 198,
+            "relay": 118,
+            "post": 716
+          },
+          "damped_sweeps": 41275,
+          "us_per_shot": 292.34971923828124,
+          "timings_us_per_shot": [
+            293.8708251953125,
+            290.82861328125,
+            294.6654296875,
+            286.1617431640625,
+            286.7988037109375,
+            288.0830322265625,
+            294.575732421875,
+            295.1578857421875
+          ]
+        },
+        "guarded": {
+          "failures": 1030,
+          "ler": 0.015716552734375,
+          "ci95_low": 0.014792301789240611,
+          "ci95_high": 0.01669757387848473,
+          "failures_per_seed": [
+            57,
+            60,
+            69,
+            68,
+            54,
+            67,
+            75,
+            52,
+            68,
+            79,
+            61,
+            72,
+            57,
+            64,
+            63,
+            64
+          ],
+          "mean_iterations": 9.459762573242188,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 44097,
+            "relay": 7004,
+            "post": 14435
+          },
+          "failed_exits": {
+            "bp": 196,
+            "relay": 118,
+            "post": 716
+          },
+          "damped_sweeps": 41275,
+          "us_per_shot": 290.73588867187505,
+          "timings_us_per_shot": [
+            294.9146484375,
+            291.1455322265625,
+            290.0759765625,
+            281.8290283203125,
+            290.3262451171875,
+            287.44736328125,
+            296.3864501953125,
+            297.30478515625
+          ]
+        },
+        "posterior": {
+          "failures": 1025,
+          "ler": 0.0156402587890625,
+          "ci95_low": 0.014718288363401345,
+          "ci95_high": 0.016619008357268057,
+          "failures_per_seed": [
+            56,
+            62,
+            69,
+            66,
+            56,
+            62,
+            77,
+            53,
+            64,
+            78,
+            59,
+            70,
+            59,
+            68,
+            63,
+            63
+          ],
+          "mean_iterations": 9.459762573242188,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 44097,
+            "relay": 7004,
+            "post": 14435
+          },
+          "failed_exits": {
+            "bp": 184,
+            "relay": 118,
+            "post": 723
+          },
+          "damped_sweeps": 41275,
+          "us_per_shot": 248.40432128906252,
+          "timings_us_per_shot": [
+            243.182373046875,
+            249.13388671875,
+            245.5359130859375,
+            255.261767578125,
+            246.3454833984375,
+            247.674755859375,
+            253.0962646484375,
+            251.2906494140625
+          ]
+        },
+        "unreviewed": {
+          "failures": 1022,
+          "ler": 0.015594482421875,
+          "ci95_low": 0.014673883100690564,
+          "ci95_high": 0.016571866251745268,
+          "failures_per_seed": [
+            56,
+            60,
+            68,
+            68,
+            55,
+            67,
+            75,
+            52,
+            67,
+            77,
+            61,
+            72,
+            58,
+            62,
+            62,
+            62
+          ],
+          "mean_iterations": 9.459762573242188,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 44097,
+            "relay": 7004,
+            "post": 14435
+          },
+          "failed_exits": {
+            "bp": 198,
+            "relay": 111,
+            "post": 713
+          },
+          "damped_sweeps": 41275
+        }
+      },
+      "fast": {
+        "accuracy": {
+          "shots": 43035,
+          "flagged": 159,
+          "flagged_errors": 85,
+          "errors_before": 180,
+          "errors_after": 181,
+          "rescued": 11,
+          "introduced": 12,
+          "changed": 24,
+          "wrong_to_wrong": 1,
+          "harmful_share": 0.5,
+          "harmful_share_ci95": [
+            0.31427425819573357,
+            0.6857257418042664
+          ],
+          "harm_per_correct": 0.000280014000700035,
+          "precision": 0.4583333333333333,
+          "recall": 0.06111111111111111,
+          "flag_precision": 0.5345911949685535,
+          "flag_recall": 0.4722222222222222
+        },
+        "guarded": {
+          "shots": 43035,
+          "flagged": 159,
+          "flagged_errors": 85,
+          "errors_before": 180,
+          "errors_after": 179,
+          "rescued": 7,
+          "introduced": 6,
+          "changed": 13,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.46153846153846156,
+          "harmful_share_ci95": [
+            0.232060678095383,
+            0.7085620428549398
+          ],
+          "harm_per_correct": 0.0001400070003500175,
+          "precision": 0.5384615384615384,
+          "recall": 0.03888888888888889,
+          "flag_precision": 0.5345911949685535,
+          "flag_recall": 0.4722222222222222
+        },
+        "posterior": {
+          "shots": 43035,
+          "flagged": 169,
+          "flagged_errors": 87,
+          "errors_before": 180,
+          "errors_after": 167,
+          "rescued": 17,
+          "introduced": 4,
+          "changed": 21,
+          "wrong_to_wrong": 0,
+          "harmful_share": 0.19047619047619047,
+          "harmful_share_ci95": [
+            0.07667565052761793,
+            0.40000564690204926
+          ],
+          "harm_per_correct": 9.333800023334501e-05,
+          "precision": 0.8095238095238095,
+          "recall": 0.09444444444444444,
+          "flag_precision": 0.514792899408284,
+          "flag_recall": 0.48333333333333334
+        }
+      },
+      "effects": {
+        "accuracy": {
+          "shots": 65536,
+          "both_failed": 999,
+          "treatment_only": 26,
+          "control_only": 33,
+          "delta": -0.0001068115234375,
+          "ci95_low": -0.0003460599536164221,
+          "ci95_high": 0.0001309446130841944,
+          "p_value": 0.43499280512215344,
+          "p_holm": 0.8699856102443069
+        },
+        "guarded": {
+          "shots": 65536,
+          "both_failed": 1003,
+          "treatment_only": 22,
+          "control_only": 27,
+          "delta": -7.62939453125e-05,
+          "ci95_low": -0.00029582959594600755,
+          "ci95_high": 0.00014207689218555028,
+          "p_value": 0.5681724128491652,
+          "p_holm": 0.8699856102443069
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "accuracy": {
+            "shots": 43035,
+            "both_failed": 161,
+            "treatment_only": 6,
+            "control_only": 20,
+            "delta": -0.00032531660276519114,
+            "ci95_low": -0.0005858935380477716,
+            "ci95_high": -8.08813518328307e-05,
+            "p_value": 0.009355306625366211
+          },
+          "guarded": {
+            "shots": 43035,
+            "both_failed": 165,
+            "treatment_only": 2,
+            "control_only": 14,
+            "delta": -0.0002788428023701638,
+            "ci95_low": -0.0004948162600319294,
+            "ci95_high": -8.00167631450191e-05,
+            "p_value": 0.004180908203125
+          }
+        },
+        "post": {
+          "accuracy": {
+            "shots": 14435,
+            "both_failed": 703,
+            "treatment_only": 20,
+            "control_only": 13,
+            "delta": 0.0004849324558365085,
+            "ci95_low": -0.0003374121625071125,
+            "ci95_high": 0.0013166015913973021,
+            "p_value": 0.296206368599087
+          },
+          "guarded": {
+            "shots": 14435,
+            "both_failed": 703,
+            "treatment_only": 20,
+            "control_only": 13,
+            "delta": 0.0004849324558365085,
+            "ci95_low": -0.0003374121625071125,
+            "ci95_high": 0.0013166015913973021,
+            "p_value": 0.296206368599087
+          }
+        }
+      }
+    }
+  ],
+  "pooled": {
+    "shots": 327680,
+    "decoders": {
+      "accuracy": {
+        "failures": 5668,
+        "ler": 0.01729736328125
+      },
+      "guarded": {
+        "failures": 5650,
+        "ler": 0.017242431640625
+      },
+      "posterior": {
+        "failures": 5497,
+        "ler": 0.0167755126953125
+      },
+      "unreviewed": {
+        "failures": 5761,
+        "ler": 0.0175811767578125
+      }
+    },
+    "fast": {
+      "accuracy": {
+        "shots": 247577,
+        "flagged": 421,
+        "flagged_errors": 216,
+        "errors_before": 596,
+        "errors_after": 614,
+        "rescued": 50,
+        "introduced": 68,
+        "changed": 120,
+        "wrong_to_wrong": 2,
+        "harmful_share": 0.5666666666666667,
+        "harmful_share_ci95": [
+          0.47729920885539046,
+          0.6518982356221157
+        ],
+        "harm_per_correct": 0.00027532482255720076,
+        "precision": 0.4166666666666667,
+        "recall": 0.08389261744966443,
+        "flag_precision": 0.5130641330166271,
+        "flag_recall": 0.3624161073825503
+      },
+      "guarded": {
+        "shots": 247577,
+        "flagged": 421,
+        "flagged_errors": 216,
+        "errors_before": 596,
+        "errors_after": 596,
+        "rescued": 20,
+        "introduced": 20,
+        "changed": 40,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.5,
+        "harmful_share_ci95": [
+          0.3519952693346538,
+          0.6480047306653463
+        ],
+        "harm_per_correct": 8.097788898741199e-05,
+        "precision": 0.5,
+        "recall": 0.03355704697986577,
+        "flag_precision": 0.5130641330166271,
+        "flag_recall": 0.3624161073825503
+      },
+      "posterior": {
+        "shots": 247577,
+        "flagged": 597,
+        "flagged_errors": 257,
+        "errors_before": 596,
+        "errors_after": 572,
+        "rescued": 39,
+        "introduced": 15,
+        "changed": 54,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.2777777777777778,
+        "harmful_share_ci95": [
+          0.1761682765302237,
+          0.40890442928795256
+        ],
+        "harm_per_correct": 6.073341674055899e-05,
+        "precision": 0.7222222222222222,
+        "recall": 0.06543624161073826,
+        "flag_precision": 0.4304857621440536,
+        "flag_recall": 0.4312080536912752
+      }
+    },
+    "effects": {
+      "accuracy": {
+        "shots": 327680,
+        "both_failed": 5312,
+        "treatment_only": 185,
+        "control_only": 356,
+        "delta": -0.0005218505859375,
+        "ci95_low": -0.0006620740348294181,
+        "ci95_high": -0.0003826795887076056,
+        "p_value": 1.7050157848980769e-13,
+        "p_holm": 3.4100315697961537e-13
+      },
+      "guarded": {
+        "shots": 327680,
+        "both_failed": 5340,
+        "treatment_only": 157,
+        "control_only": 310,
+        "delta": -0.0004669189453125,
+        "ci95_low": -0.0005973067231463419,
+        "ci95_high": -0.0003375486474101649,
+        "p_value": 1.2747668501446256e-12,
+        "p_holm": 1.2747668501446256e-12
+      }
+    },
+    "stage_effects": {
+      "fast": {
+        "accuracy": {
+          "shots": 247577,
+          "both_failed": 529,
+          "treatment_only": 43,
+          "control_only": 85,
+          "delta": -0.0001696441915040573,
+          "ci95_low": -0.00026195332574632135,
+          "ci95_high": -7.95104823751037e-05,
+          "p_value": 0.0002585265972682698
+        },
+        "guarded": {
+          "shots": 247577,
+          "both_failed": 557,
+          "treatment_only": 15,
+          "control_only": 39,
+          "delta": -9.693953800231846e-05,
+          "ci95_low": -0.00015861005638454138,
+          "ci95_high": -3.7213404196581794e-05,
+          "p_value": 0.0014962588853935084
+        }
+      },
+      "post": {
+        "accuracy": {
+          "shots": 47835,
+          "both_failed": 4230,
+          "treatment_only": 142,
+          "control_only": 271,
+          "delta": -0.0026967701473816245,
+          "ci95_low": -0.0035351828546241154,
+          "ci95_high": -0.001863461077795873,
+          "p_value": 2.1614827701923446e-10
+        },
+        "guarded": {
+          "shots": 47835,
+          "both_failed": 4230,
+          "treatment_only": 142,
+          "control_only": 271,
+          "delta": -0.0026967701473816245,
+          "ci95_low": -0.0035351828546241154,
+          "ci95_high": -0.001863461077795873,
+          "p_value": 2.1614827701923446e-10
+        }
+      }
+    }
+  },
+  "shots_sha256": "e4f18a9b556929a76647ca41a3e2140729863a962265cc712f384397347885d2"
+}

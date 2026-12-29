@@ -8,10 +8,10 @@
 
 Rather than treating fault-tolerant gate scheduling and belief-propagation decoding as isolated stages, `Getqldpc` searches over parallel CNOT schedule manifolds and sparse coherent encoding pivot spaces that strictly satisfy Heisenberg ancilla non-entanglement invariants. Using the **low-weight hook logical trap spectrum (64-bit Zobrist $W_1\text{–}W_4$ census)** and **probability-weighted 4-cycle distribution** of the spacetime Detector Error Model (DEM) hypergraph as an analytical bridge, it performs two-stage closed-loop joint optimization together with a **cycle-aware horizontally layered serial `Cycle-Relay-LSD` decoder**.
 
-**New in v0.6.0** — [Guarded fast BP review](#11-fast-bp-corrections-and-damping-in-v060) reduced the share of harmful revisions from **46.2% to 36.6%** on 327,680 paired shots. It prevented 45 errors but missed 43 rescues. Overall block error rates were nearly unchanged. Use `--guarded` to evaluate this preset.
+**New in v0.7.0** — [Logical-class posteriors](#12-logical-class-posteriors-in-v070) reduced block logical errors by **3.02% vs v0.5.0** and **2.71% vs v0.6.0** on 327,680 paired shots. Fast BP rescued 39 errors and introduced 15. Median decoding time was **13.4–16.0% lower than v0.6.0** across five cases. Add `--posterior` to evaluate this preset.
 
 <p align="center">
-  <img src="results/guarded_v060/comparison.png" alt="Harmful and successful fast BP changes, batch decoding time and paired effect of four-cycle damping on five BB circuits" width="1100" />
+  <img src="results/posterior_v070/comparison.png" alt="Three-version comparison of fast BP rescues, harmful changes, total block failures and decoding times" width="1100" />
 </p>
 
 ---
@@ -34,6 +34,7 @@ Rather than treating fault-tolerant gate scheduling and belief-propagation decod
 9. [Adaptive Decoding in v0.4.0](#9-adaptive-decoding-in-v040)
 10. [Decoder Accuracy in v0.5.0](#10-decoder-accuracy-in-v050)
 11. [Fast BP Corrections and Damping in v0.6.0](#11-fast-bp-corrections-and-damping-in-v060)
+12. [Logical-Class Posteriors in v0.7.0](#12-logical-class-posteriors-in-v070)
 
 ---
 
@@ -180,6 +181,9 @@ Getqldpc/
 │       ├── shortlist.py            # Prior-adjusted column selection and packed OSD
 │       ├── accuracy_plot.py        # Three-version timing and accuracy comparison
 │       ├── guarded_plot.py         # Fast review outcomes and isolated damping effects
+│       ├── posterior.py            # Local BP candidates and logical-class probabilities
+│       ├── posterior_osd.py        # Class masses on a packed OSD list
+│       ├── posterior_plot.py       # Three-version accuracy and timing comparison
 │       └── cli.py                  # getqldpc command-line interface entry point
 ├── tests/
 │   ├── test_ablation.py            # Sampling, decoder controls and offline replay
@@ -187,6 +191,8 @@ Getqldpc/
 │   ├── test_adaptive_*.py          # Residual feedback, local budgets, risk metrics and replay
 │   ├── test_accuracy_*.py          # Three-version study, adaptive controls and consistency
 │   ├── test_guarded_*.py           # Review thresholds, alternative evidence and paired controls
+│   ├── test_posterior_*.py         # Class probabilities, OSD enumeration and study checks
+│   ├── test_serial_gain.py         # Fixed-gain and sparse residual equivalence
 │   ├── test_bp_review.py           # Alternative logical classes, prior mass and ties
 │   ├── test_shortlist.py           # Reachability, word boundaries and column selection
 │   ├── test_shot_trace.py          # Per-shot diagnostics across worker counts
@@ -202,6 +208,7 @@ Getqldpc/
     ├── adaptive_v040/              # Calibration, held-out timings, failure analysis and replay data
     ├── accuracy_v050/              # Version comparison, ablations and independent fast BP check
     ├── guarded_v060/               # Fast BP decisions, damping controls and paired shots
+    ├── posterior_v070/             # Calibration, paired outcomes and probability diagnostics
     ├── decoder_v020.json
     ├── decoder_v020.png
     ├── bb_36_projective_si1000.md
@@ -258,6 +265,7 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 | `--adaptive` | Flag | Off | Also evaluate Adaptive Relay-LSD on the selected schedule and report BP risk and LSD diagnostics |
 | `--accuracy` | Flag | Off | Also evaluate v0.5.0 Relay-LSD with logical-class review, selective damping and bounded OSD |
 | `--guarded` | Flag | Off | Also evaluate v0.6.0 Relay-LSD and report how many fast BP changes were withheld |
+| `--posterior` | Flag | Off | Also evaluate v0.7.0 Relay-LSD using logical-class probabilities on fast BP exits and OSD lists |
 | `--workers` | Positive integer | `1` | CPU workers for batch decoding in validation and benchmarking. Batches of 64 shots or fewer run on one worker. |
 | `--val-shots` | Positive integer | `1000` | Common-random-number validation shots per Stage-2 candidate |
 | `--max-shots` | Positive integer | `4000` | Maximum Monte Carlo shots per physical error-rate point in final evaluation |
@@ -660,6 +668,10 @@ uv run python benchmarks/check_fast_bp.py --workers 8 --output-dir results/my_ac
 
 The new `--guarded` preset made **75% fewer harmful changes** on 327,680 fresh paired shots. It also passed up 43 successful corrections. Block logical failures went from **5,724 (1.7468%) to 5,722 (1.7462%)**. This experiment supports using the guard when avoiding a harmful change matters. It does not establish an overall accuracy gain.
 
+<p align="center">
+  <img src="results/guarded_v060/comparison.png" alt="Harmful and successful fast BP changes, batch decoding time and paired effect of four-cycle damping on five BB circuits" width="1100" />
+</p>
+
 ### 11.1 Which decisions change?
 
 The guarded preset intervenes only when initial BP finishes in fewer than ten iterations and the [v0.5 review](#10-decoder-accuracy-in-v050) proposes a logical change. It keeps the same syndrome, BP trajectory, Relay weights and post-processing settings. It can veto an existing proposal. It never adds a new one.
@@ -744,4 +756,101 @@ For a new comparison, build a trusted wheel from the [v0.5.0 source](https://git
 uv run python benchmarks/calibrate_guarded.py --workers 8 --output-dir results/my_guarded
 uv run python benchmarks/compare_guarded.py --v050 getqldpc-0.5.0-py3-none-any.whl --workers 8 --output-dir results/my_guarded
 uv run python benchmarks/analyze_guarded.py --output-dir results/my_guarded
+```
+
+---
+
+## 12. Logical-Class Posteriors in v0.7.0
+
+Across 327,680 paired BB-36 and BB-72 shots, the posterior preset reduced block logical failures from **5,668 on v0.5.0 and 5,650 on v0.6.0 to 5,497**. Compared with v0.6.0, it rescued 19 more fast BP errors and introduced five fewer. Most of the overall gain came from post-processing.
+
+### 12.1 How the decoder scores a logical class
+
+Different fault patterns can explain the same detector events. Let $S$ be the list of distinct patterns consistent with the observed syndrome, $L(e)$ the logical bits of pattern $e$, and $c_j$ the prior log odds of no fault versus a fault in DEM column $j$. Under the independent merged-column model, the decoder estimates
+
+$$
+\widehat P(\ell\mid s,S) =
+\frac{\sum_{e\in S:\,L(e)=\ell} \exp(-\sum_j c_j e_j)}
+     {\sum_{e\in S} \exp(-\sum_j c_j e_j)}.
+$$
+
+All weights use the physical priors. BP scores guide the search. The probability is conditional on the candidates the search found. Omitted patterns and circuit correlations can affect it.
+
+- **[Fast BP](src/getqldpc/posterior.py)** runs only on initial BP exits before iteration 10. The search now admits two likely degree-three faults plus a third fault crossing the component boundary. It also retains the local three- and four-column search. For competing logical classes it expands each candidate with a syndrome-preserving pair substitution, removes duplicate physical solutions, and selects the highest-weight pattern in the winning class. A change requires the **best alternative class** to have probability **strictly above 0.54**. Other BP and Relay exits retain the v0.5 review.
+- **[OSD](src/getqldpc/posterior_osd.py)** sums class weights on a 256-column shortlist over zero, single and pair assignments to free columns, plus triples among the first 20 free columns. If the representative costs more than 1.5 times the expected prior cost, a [second ranking](src/getqldpc/shortlist.py) triples the prior term in column selection and caps the pair window at 48. The lower-cost representative wins across lists, so overlapping lists do not get added together. More than 64 observables triggers the original minimum-cost OSD path. The legacy local review still runs after post-processing.
+- **[Serial BP](src/getqldpc/decoder.py)** reuses the two outgoing magnitudes per check on uniform-gain sweeps. Batch decoding computes residual parity from active fault columns. The comparison checks that stages, iteration counts, damping counts and maximum cluster sizes match the controls on every shot.
+
+**Development data.** We used the [v0.6 archive](results/guarded_v060) to develop the search, threshold and retry policy. On 247,405 fast exits, a [cutoff sweep](results/posterior_v070/calibration.json) gave 34 rescues and 19 harmful changes at 0.54 versus 27 and 15 at 0.55. We chose 0.54 to retain seven more rescues for four additional harms, then froze the settings for the following comparison.
+
+### 12.2 Held-out results
+
+The [benchmark](benchmarks/compare_posterior.py) loads the v0.5.0 and v0.6.0 presets from their wheels. Each case has 65,536 new shots with Z-basis projective preparation, three SI1000 rounds and a depth-7 schedule. Four Relay seeds each receive four independent batches of 4,096. Every decoder receives the same events and Relay weights within each block. The [full report](results/posterior_v070/report.json) includes wheel hashes, seeds, settings, per-case statistics and timing samples.
+
+Values in each row are in release order, **v0.5.0 / v0.6.0 / v0.7.0**. Block failures and time cover all exits.
+
+| Code and schedule | p | Block failures | Fast rescues | Fast harms | µs per shot |
+|:--|--:|--:|--:|--:|--:|
+| BB-36 Archived | 0.002 | 322 / 318 / 308 | 5 / 2 / 4 | 8 / 1 / 0 | 50.5 / 51.0 / 42.9 |
+| BB-36 Archived | 0.003 | 1,309 / 1,307 / 1,273 | 10 / 5 / 10 | 11 / 4 / 4 | 82.2 / 81.8 / 70.0 |
+| BB-36 Pilot | 0.003 | 1,494 / 1,492 / 1,416 | 11 / 5 / 5 | 16 / 8 / 4 | 106.9 / 107.2 / 91.1 |
+| BB-36 D7-290 | 0.003 | 1,511 / 1,503 / 1,475 | 13 / 1 / 3 | 21 / 1 / 3 | 93.2 / 92.2 / 79.8 |
+| BB-72 Archived | 0.003 | 1,032 / 1,030 / 1,025 | 11 / 7 / 17 | 12 / 6 / 4 | 292.3 / 290.7 / 248.4 |
+
+**Fast BP.** A flag means that a competing logical class was found. We compare the decision against an unreviewed decoder on exactly the same fast exits. A rescue turns a wrong decision into a correct one. A harmful change turns a correct decision into a wrong one. Revisions also include wrong-to-wrong changes.
+
+| Version | Flagged errors / flags | Error coverage | Rescues | Harmful / revised | Harm per correct exit | Block failures | Block LER |
+|:--|--:|--:|--:|--:|--:|--:|--:|
+| v0.5.0 | 216 / 421 | 36.2% | 50 | 68 / 120 (56.7%) | 0.0275% | 5,668 | 1.7297% |
+| v0.6.0 | 216 / 421 | 36.2% | 20 | 20 / 40 (50.0%) | 0.0081% | 5,650 | 1.7242% |
+| v0.7.0 | 257 / 597 | 43.1% | 39 | 15 / 54 (27.8%) | 0.0061% | 5,497 | 1.6776% |
+
+Of 247,577 fast exits, 596 were wrong before review. The broader search flagged 41 more true errors, but flag precision fell from 51.3% to 43.0%. The decision threshold accepted 54 changes. Of these, 39 helped and 15 hurt (harmful share 27.8%, Wilson 95% CI 17.6–40.9%). v0.5.0 rescued 11 more than v0.7.0 but introduced 53 more errors. On D7-290, both v0.6.0 and v0.7.0 broke even on fast exits.
+
+**Probability check.** On the 597 flagged fast exits, the mean estimated probability of a wrong original decision was 40.9%, compared with 43.0% observed (Brier score 0.205). In the highest risk band, 23 of 27 were wrong. The [reliability analysis](results/posterior_v070/reliability.json) excludes exits without a competing class. This small, selected sample cannot establish calibration across all shots.
+
+**Where the overall difference comes from.** Compared with v0.6.0, fast BP accounted for **24** of the **153** fewer failures. Post-processing accounted for **129** across 47,835 post exits. Relative to v0.5.0 the split was 42 and 129. The post-processing result combines class scoring, the triple window and the retry rule. It does not isolate any one of them.
+
+| Comparison | Relative LER reduction | Paired LER change in percentage points (95% CI) | Holm-adjusted p |
+|:--|--:|--:|--:|
+| v0.7.0 vs v0.5.0 | 3.02% | −0.0522 [−0.0662, −0.0383] | 3.41 × 10⁻¹³ |
+| v0.7.0 vs v0.6.0 | 2.71% | −0.0467 [−0.0597, −0.0338] | 1.27 × 10⁻¹² |
+
+We use paired Newcombe intervals and two-sided exact McNemar tests. Holm adjustment covers the two pooled comparisons separately from the ten case-level comparisons. Only BB-36 Archived at p = 0.003 and BB-36 Pilot improved significantly against both references at 0.05. On BB-72, v0.7.0 had five fewer failures than v0.6.0, with no significant difference. The pooled results apply to this fixed mix of cases.
+
+**Timing.** Median decoding time per shot fell by 14.3–15.2% versus v0.5.0 and 13.4–16.0% versus v0.6.0 across the five cases. Each value is the median across eight warm, untraced `decode_batch` calls on an Intel Core i9-14900KF with Windows 11 and eight workers on logical CPUs 0, 2, …, 14. The first batch of each Relay block runs twice, reversing the order on the second pass and rotating the starting version across blocks. The timer excludes sampling, setup, JIT compilation and verification. Timings describe batch throughput on one machine.
+
+### 12.3 Reproduce and inspect the results
+
+Use `--posterior` to add this preset to a standard optimization run. The defaults are unchanged. To inspect the decision, reuse the inputs from Section 5.
+
+```python
+from getqldpc import CoDesignedQLDPCDecoder, make_posterior_relay_lsd_config
+
+cfg = make_posterior_relay_lsd_config()
+decoder = CoDesignedQLDPCDecoder(dem_graph, cfg, seed=707000)
+try:
+    pred, trace = decoder.decode_batch(dets, workers=8, trace=True)
+    print(trace.review_changed, trace.review_withheld)
+    print(trace.shot_fast_error_probability[:10])
+    print(trace.shot_fast_alternative[:10])
+finally:
+    decoder.close()
+```
+
+`shot_fast_error_probability` sums all alternative classes. `shot_fast_alternative` gives the largest individual alternative. Both are zero when no competing class was scored. In this preset `review_withheld` counts fast alternatives above 0.5 that missed the cutoff. In cell 1, v0.7.0 corrected shot 58750 (alternative probability 0.9597) and harmed shot 19267 (0.7730). Both are included below.
+
+```bash
+uv run getqldpc --code bb_36 --accuracy --guarded --posterior --workers 8 --output-dir results/my_run
+uv run getqldpc-ablation replay --output-dir results/posterior_v070 --workers 8
+uv run getqldpc-ablation replay --output-dir results/posterior_v070 --cell 1 --shot 58750
+uv run getqldpc-ablation replay --output-dir results/posterior_v070 --cell 1 --shot 19267
+uv run getqldpc-ablation plot --output-dir results/posterior_v070
+```
+
+For fresh samples, build trusted wheels in separate checkouts of [v0.5.0](https://github.com/GetlinDu/Getqldpc/tree/746e60603351b07463a2d1d2e327f57a2b875cdd) and [v0.6.0](https://github.com/GetlinDu/Getqldpc/tree/064b0536dd19e212a250aeaafd41eafa90e4c867) with `uv build --wheel`. Place both wheels in the v0.7.0 checkout. The following commands write to a new directory. Sampler output can vary across Stim builds. The [stored shots](results/posterior_v070/shots.npz) allow replay without resampling.
+
+```bash
+uv run python benchmarks/calibrate_posterior.py --workers 8 --output-dir results/my_posterior
+uv run python benchmarks/compare_posterior.py --v050 getqldpc-0.5.0-py3-none-any.whl --v060 getqldpc-0.6.0-py3-none-any.whl --workers 8 --output-dir results/my_posterior
+uv run python benchmarks/analyze_posterior.py --output-dir results/my_posterior
 ```

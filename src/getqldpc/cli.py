@@ -19,6 +19,7 @@ from .codesign import CoDesignConfig, JointCircuitDecoderOptimizer
 from .decoder import (
     make_accuracy_relay_lsd_config, make_adaptive_relay_lsd_config,
     make_baseline_bplsd_config, make_baseline_bposd_config, make_guarded_relay_lsd_config,
+    make_posterior_relay_lsd_config,
 )
 
 
@@ -78,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=6,
         help="Number of Stage-2 decoder hyperparameter trials (default: 6).",
+    )
+    parser.add_argument(
+        "--posterior", action="store_true",
+        help="Also evaluate v0.7 Relay-LSD with logical-class posteriors on fast BP and OSD lists.",
     )
     parser.add_argument(
         "--guarded", action="store_true",
@@ -180,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     print("      Co-Design Optimization Summary:")
     print(json.dumps(cd_res.summary_dict(), indent=2))
 
-    count = 3 + sum((args.adaptive, args.accuracy, args.guarded))
+    count = 3 + sum((args.adaptive, args.accuracy, args.guarded, args.posterior))
     print(f"[3/3] Benchmarking {count} Pipelines across p = {args.p_values} (max_shots={args.max_shots})...")
     pipelines = [
         (
@@ -212,6 +217,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.guarded:
         pipelines.append(("Co-Designed Circuit + Guarded Relay-LSD", cd_res.optimized_schedule,
                           cd_res.optimized_coherent_encoder, make_guarded_relay_lsd_config()))
+    if args.posterior:
+        pipelines.append(("Co-Designed Circuit + Posterior Relay-LSD", cd_res.optimized_schedule,
+                          cd_res.optimized_coherent_encoder, make_posterior_relay_lsd_config()))
     reports = []
     for label, sched, coh_enc, dec_cfg in pipelines:
         print(f"  -> Evaluating: {label} ...", flush=True)

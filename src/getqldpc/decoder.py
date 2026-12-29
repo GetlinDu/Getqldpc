@@ -22,6 +22,7 @@ import numpy as np
 from numba import njit
 
 from .bp_review import BPReview, needs_review
+from .posterior import PosteriorReview
 from .dem_analysis import DEMHypergraph
 from .gf2 import pack_bits_uint64, rref_packed_ordered, unpack_bits_uint64
 
@@ -55,6 +56,8 @@ class DecoderConfig:
     review_candidates: bool = False  # compare same-syndrome logical classes before returning
     shortlist_size: int = 0  # zero retains the original LSD path
     fast_review_ratio: float = 1.0  # require a stronger winner only for initial BP before sweep 10
+    fast_posterior_threshold: float = 0.0  # zero disables the fast BP list posterior
+    posterior_osd: bool = False  # marginalize over the bounded OSD shortlist
 
 
 @dataclass
@@ -89,6 +92,8 @@ class DecodingTelemetry:
     shot_review_changed: list[bool] = field(default_factory=list)
     review_withheld: int = 0
     shot_fast_review_ratio: list[float] = field(default_factory=list)
+    shot_fast_alternative: list[float] = field(default_factory=list)
+    shot_fast_error_probability: list[float] = field(default_factory=list)
 
     @property
     def pure_bp_convergence_rate(self) -> float:
@@ -273,6 +278,7 @@ def _bp_serial_nms_leg(
     posterior: np.ndarray,
     hard_est: np.ndarray,
     feedback=None,
+    incidence=None,
 ) -> tuple[bool, int]:
     """Run one leg of O(|E|) Horizontal Check-Layered Serial Normalized Min-Sum BP.
 
@@ -285,8 +291,18 @@ def _bp_serial_nms_leg(
     best_residual = num_det + 1
     stalled = False
     pulse = False
+    # Check once per leg. Custom feedback can supply nonuniform plain gains.
+    uniform = False
+    if feedback is not None and num_faults and llr_clip > 0.0:
+        plain, _, _, _ = feedback
+        uniform = plain[0] > 0.0
+        for j in range(1, num_faults):
+            if plain[j] != plain[0]:
+                uniform = False
+                break
     for it in range(1, max_iter + 1):
         gains = var_alphas
+        fixed_gain = uniform and not pulse
         if feedback is not None:
             plain, window, counts, rebound_only = feedback
             if pulse:
@@ -329,6 +345,22 @@ def _bp_serial_nms_leg(
                     min2 = aval
 
             # Pass 2: emit new c2v messages and immediately update posterior[j] in-place
+            if fixed_gain:
+                # Only two magnitudes can leave this row. Clip before damping,
+                # as in the per-edge update used on cycle-weighted sweeps.
+                scale = float(sign_prod) * (1.0 - damping)
+                common = min(gains[0] * min1, llr_clip) * scale
+                other = min(gains[0] * min2, llr_clip) * scale
+                for idx in range(start, end):
+                    j = chk_edges[idx]
+                    old_c2v = c2v_msgs[idx]
+                    msg = other if idx == min1_pos else common
+                    if not (v2c_scratch[idx - start] >= 0.0):
+                        msg = -msg
+                    new_c2v = msg + damping * old_c2v
+                    c2v_msgs[idx] = new_c2v
+                    posterior[j] += new_c2v - old_c2v
+                continue
             for idx in range(start, end):
                 j = chk_edges[idx]
                 old_c2v = c2v_msgs[idx]
@@ -347,11 +379,24 @@ def _bp_serial_nms_leg(
 
         # Do NOT clamp `posterior` in-place here: `posterior` is a running incremental sum
         # over `c2v_msgs`; mutating it in-place breaks `posterior[j] - c2v_msgs[idx]` in it+1.
-        for j in range(num_faults):
-            hard_est[j] = np.uint8(1) if posterior[j] < 0.0 else np.uint8(0)
+        # The batch decoder already has column incidence. In sparse shots,
+        # accumulate the residual while visiting only active fault columns.
+        if incidence is not None:
+            ptr, checks = incidence
+            residual_bits = syndrome.copy()
+            for j in range(num_faults):
+                hard_est[j] = posterior[j] < 0.0
+                if hard_est[j]:
+                    for edge in range(ptr[j], ptr[j + 1]):
+                        residual_bits[checks[edge]] ^= 1
+            residual = int(residual_bits.sum())
+        else:
+            for j in range(num_faults):
+                hard_est[j] = np.uint8(1) if posterior[j] < 0.0 else np.uint8(0)
 
         if feedback is not None and it < max_iter and it % window == 0:
-            residual = _count_unsatisfied_checks(num_det, chk_ptr, chk_edges, hard_est, syndrome)
+            if incidence is None:
+                residual = _count_unsatisfied_checks(num_det, chk_ptr, chk_edges, hard_est, syndrome)
             if residual == 0:
                 return True, it
             if residual < best_residual:
@@ -365,6 +410,9 @@ def _bp_serial_nms_leg(
                 # A flat residual can represent a nearly solved cluster. In
                 # rebound mode only a strict increase triggers a gain change.
                 pulse = not rebound_only or residual > best_residual
+        elif incidence is not None:
+            if not residual:
+                return True, it
         elif _check_syndrome_satisfied(num_det, chk_ptr, chk_edges, hard_est, syndrome):
             return True, it
 
@@ -399,6 +447,7 @@ def _run_relay_bp_shot_inplace(
     prev_hard: np.ndarray,
     best_posterior: np.ndarray,
     feedback=None,
+    incidence=None,
 ) -> tuple[bool, int, int]:
     """Execute Leg-0 Cycle-Aware BP + Disordered Memory Relay-BP reusing preallocated buffers."""
     any_syn = False
@@ -433,6 +482,7 @@ def _run_relay_bp_shot_inplace(
             posterior,
             hard_est,
             feedback,
+            incidence,
         )
     else:
         for j in range(num_faults):
@@ -517,6 +567,7 @@ def _run_relay_bp_shot_inplace(
                 posterior,
                 hard_est,
                 feedback,
+                incidence,
             )
         else:
             conv_r, it_r = _bp_parallel_nms_leg(
@@ -664,6 +715,8 @@ def _run_relay_bp_batch_numba(
     review_groups: np.ndarray,
     feedback=None,
     screening=None,
+    posterior_review=False,
+    incidence=None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[int, np.ndarray]], list[tuple[int, np.ndarray]]]:
     """Keep posteriors for failed BP and hard decisions only for shortlisted reviews."""
     n_shots = syndromes.shape[0]
@@ -717,11 +770,13 @@ def _run_relay_bp_batch_numba(
             prev_hard,
             best_posterior,
             shot_feedback,
+            incidence,
         )
         stages[s] = stg
         iters_arr[s] = it_used
         if conv:
-            if review_groups.size and needs_review(hard_est, review_groups):
+            minimum = 2 if posterior_review and stg == 0 and it_used < 10 else 3
+            if review_groups.size and needs_review(hard_est, review_groups, minimum):
                 reviews.append((s, hard_est.copy()))
             else:
                 _predict_observables(obs_matrix, hard_est, obs_preds[s])
@@ -1354,9 +1409,18 @@ class CoDesignedQLDPCDecoder:
             raise ValueError("fast_review_ratio must be finite and at least 1")
         if ratio > 1.0 and not self.config.review_candidates:
             raise ValueError("A fast BP guard requires review_candidates")
+        cutoff = self.config.fast_posterior_threshold
+        if cutoff and not 0.5 <= cutoff <= 1.0:
+            raise ValueError("fast_posterior_threshold must be zero or in [0.5, 1]")
+        if cutoff and (not self.config.review_candidates or ratio > 1.0):
+            raise ValueError("Posterior review requires review_candidates and fast_review_ratio=1")
+        if self.config.posterior_osd and not self.config.shortlist_size:
+            raise ValueError("Posterior OSD requires a positive shortlist_size")
         if self.config.adaptive_lsd and self.config.post_mode != "localized_cluster":
             raise ValueError("Adaptive LSD requires localized_cluster post-processing")
-        self._review = BPReview(self.dem, pair_context=ratio > 1.0) if self.config.review_candidates else None
+        self._review = None
+        if self.config.review_candidates:
+            self._review = PosteriorReview(self.dem) if cutoff else BPReview(self.dem, pair_context=ratio > 1.0)
         self._review_groups = self._review.groups if self._review else np.empty(0, dtype=np.int64)
 
         # Precompute per-variable cycle-aware NMS scaling factors
@@ -1476,7 +1540,10 @@ class CoDesignedQLDPCDecoder:
                     syn, hard_est, posterior
                 )
 
-        if self._review and needs_review(hard_est, self._review_groups):
+        if self.config.fast_posterior_threshold and stage == 0 and iters < 10:
+            if needs_review(hard_est, self._review_groups, 2):
+                self._review.review_posterior(hard_est, self.config.fast_posterior_threshold)
+        elif self._review and needs_review(hard_est, self._review_groups):
             self._review.review_scored(hard_est, self._review_ratio(stage, iters))
         obs_pred = np.zeros(self.dem.num_observables, dtype=np.uint8)
         _predict_observables(self.dem.obs_matrix, hard_est, obs_pred)
@@ -1499,6 +1566,8 @@ class CoDesignedQLDPCDecoder:
             candidate, solved = solve_shortlist(
                 self.dem.var_ptr, self.dem.var_chks, syndrome, self.dem.prior_llrs,
                 posterior, self.config.shortlist_size, self.config.osd_order,
+                self.dem.obs_matrix if self.config.posterior_osd else None,
+                1.5 * self._expected_cost,
             )
             if solved:
                 budget[4] += 1
@@ -1538,6 +1607,9 @@ class CoDesignedQLDPCDecoder:
         not a guarantee that the final logical prediction is correct.
         The guarded preset also records shot_fast_review_ratio, zero when there
         was no proposed fast BP change. review_withheld counts rejected proposals.
+        For posterior review shot_fast_alternative records the largest alternative
+        class probability on the local list. shot_fast_error_probability sums all
+        alternative classes. A zero outside the reviewed set means no estimate.
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1582,21 +1654,32 @@ class CoDesignedQLDPCDecoder:
                 total.shot_review_ambiguous.extend(stats.shot_review_ambiguous)
                 total.shot_review_changed.extend(stats.shot_review_changed)
                 total.shot_fast_review_ratio.extend(stats.shot_fast_review_ratio)
+                total.shot_fast_alternative.extend(stats.shot_fast_alternative)
+                total.shot_fast_error_probability.extend(stats.shot_fast_error_probability)
         return out, total
 
     def _review_ratio(self, stage, iters):
         return self.config.fast_review_ratio if stage == 0 and iters < 10 else 1.0
 
-    def _review_candidate(self, hard, index, telemetry, trace, threshold=1.0) -> None:
-        ambiguous, changed, ratio = self._review.review_scored(hard, threshold)
+    def _review_candidate(self, hard, index, telemetry, trace, stage=2, iters=0) -> None:
+        cutoff = self.config.fast_posterior_threshold
+        if cutoff and stage == 0 and iters < 10:
+            ambiguous, changed, prob, risk = self._review.review_posterior(hard, cutoff)
+            telemetry.review_withheld += int(prob > .5 and not changed)
+            if trace:
+                telemetry.shot_fast_alternative[index] = prob
+                telemetry.shot_fast_error_probability[index] = risk
+        else:
+            threshold = self._review_ratio(stage, iters)
+            ambiguous, changed, ratio = self._review.review_scored(hard, threshold)
+            telemetry.review_withheld += int(ratio > 0 and not changed)
+            if trace and threshold > 1.0:
+                telemetry.shot_fast_review_ratio[index] = ratio
         telemetry.review_ambiguous += int(ambiguous)
         telemetry.review_changed += int(changed)
-        telemetry.review_withheld += int(ratio > 0 and not changed)
         if trace:
             telemetry.shot_review_ambiguous[index] = ambiguous
             telemetry.shot_review_changed[index] = changed
-            if threshold > 1.0:
-                telemetry.shot_fast_review_ratio[index] = ratio
 
     def _decode_block(
         self, syn_batch: np.ndarray, trace: bool = False
@@ -1606,6 +1689,9 @@ class CoDesignedQLDPCDecoder:
         telemetry.shot_max_cluster_sizes = [0] * n_shots
         if trace and self.config.fast_review_ratio > 1.0:
             telemetry.shot_fast_review_ratio = [0.0] * n_shots
+        if trace and self.config.fast_posterior_threshold:
+            telemetry.shot_fast_alternative = [0.0] * n_shots
+            telemetry.shot_fast_error_probability = [0.0] * n_shots
         if self.dem.num_faults == 0 or n_shots == 0:
             if trace:
                 telemetry.shot_stages = [0] * n_shots
@@ -1647,6 +1733,8 @@ class CoDesignedQLDPCDecoder:
             self._review_groups,
             (self._plain_alphas, window, counters, self.config.cycle4_rebound_only) if window else None,
             (threshold, self._expected_cost, flags) if threshold else None,
+            bool(self.config.fast_posterior_threshold),
+            (self.dem.var_ptr, self.dem.var_chks) if self.config.bp_schedule == "serial" else None,
         )
 
         if self._review:
@@ -1655,8 +1743,7 @@ class CoDesignedQLDPCDecoder:
                 telemetry.shot_review_changed = [False] * n_shots
             for s_idx, hard in reviews:
                 # Project exactly once. The XOR accumulator needs a zero output.
-                threshold = self._review_ratio(stages[s_idx], iters_arr[s_idx])
-                self._review_candidate(hard, s_idx, telemetry, trace, threshold)
+                self._review_candidate(hard, s_idx, telemetry, trace, stages[s_idx], iters_arr[s_idx])
                 _predict_observables(self.dem.obs_matrix, hard, obs_out[s_idx])
         if counters is not None:
             if not self.config.cycle4_damping:
@@ -1795,4 +1882,12 @@ def make_guarded_relay_lsd_config(*, fast_review_ratio: float = 1.10) -> Decoder
     """Require a clear logical-class winner on fast BP exits. 1.0 restores v0.5."""
     cfg = make_accuracy_relay_lsd_config()
     cfg.fast_review_ratio = fast_review_ratio
+    return cfg
+
+
+def make_posterior_relay_lsd_config(*, fast_posterior_threshold: float = .54) -> DecoderConfig:
+    """Score competing logical classes on fast BP exits and in the OSD shortlist."""
+    cfg = make_accuracy_relay_lsd_config()
+    cfg.fast_posterior_threshold = fast_posterior_threshold
+    cfg.posterior_osd = True
     return cfg

@@ -227,7 +227,8 @@ def evaluate_pipeline_curve(
                     if decoder_config.shortlist_size:
                         fallback = CoDesignedQLDPCDecoder(
                             dem_graph, replace(decoder_config, shortlist_size=0,
-                                               review_candidates=False, fast_review_ratio=1.0),
+                                               review_candidates=False, fast_review_ratio=1.0,
+                                               fast_posterior_threshold=0., posterior_osd=False),
                             seed=seed,
                         )
                         fallback._solve_localized_clusters(
@@ -372,8 +373,8 @@ def plot_codesign_comparison(
 
     fig = Figure(figsize=(16.5, 5.2), dpi=160)
     axes = fig.subplots(1, 3)
-    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70"]
-    markers = ["s", "^", "o", "D", "v", "P"]
+    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70", "#983e13"]
+    markers = ["s", "^", "o", "D", "v", "P", "X"]
 
     # Panel 1: Logical Error Rate vs Physical Error Rate (log-log)
     ax0 = axes[0]

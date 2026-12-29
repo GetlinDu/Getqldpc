@@ -1,0 +1,66 @@
+{
+  "source": "results/guarded_v060",
+  "shots_sha256": "659020d36dc51cf5aadd12c118a31539595cc85d9c0ddea8bf69e99811c1651e",
+  "fast": 247405,
+  "errors": 640,
+  "flagged": 681,
+  "flagged_errors": 283,
+  "trials": [
+    {
+      "threshold": 0.5,
+      "changed": 182,
+      "rescued": 105,
+      "introduced": 75,
+      "errors_after": 610
+    },
+    {
+      "threshold": 0.52,
+      "changed": 92,
+      "rescued": 53,
+      "introduced": 38,
+      "errors_after": 625
+    },
+    {
+      "threshold": 0.53,
+      "changed": 71,
+      "rescued": 41,
+      "introduced": 29,
+      "errors_after": 628
+    },
+    {
+      "threshold": 0.54,
+      "changed": 54,
+      "rescued": 34,
+      "introduced": 19,
+      "errors_after": 625
+    },
+    {
+      "threshold": 0.55,
+      "changed": 43,
+      "rescued": 27,
+      "introduced": 15,
+      "errors_after": 628
+    },
+    {
+      "threshold": 0.6,
+      "changed": 34,
+      "rescued": 19,
+      "introduced": 14,
+      "errors_after": 635
+    },
+    {
+      "threshold": 0.65,
+      "changed": 27,
+      "rescued": 18,
+      "introduced": 8,
+      "errors_after": 630
+    },
+    {
+      "threshold": 0.7,
+      "changed": 22,
+      "rescued": 18,
+      "introduced": 3,
+      "errors_after": 625
+    }
+  ]
+}
