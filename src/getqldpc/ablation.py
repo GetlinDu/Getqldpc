@@ -92,7 +92,7 @@ def _circuit(report, cell):
     code = AVAILABLE_PRESETS[cell.get("code", report["code"])]()
     schedule = build_bb_algebraic_schedule(code, **cell["params"])
     circuit = compile_projective_encoding_circuit(
-        code, schedule, rounds=report["rounds"], basis=report["basis"],
+        code, schedule, rounds=cell.get("rounds", report["rounds"]), basis=report["basis"],
         noise=NoiseModelConfig(p=cell["p"], model=cell.get("noise", report["noise"])),
     )
     graph = DEMHypergraph.from_stim_dem(
@@ -127,6 +127,8 @@ def _trace_arrays(pred, t):
         trace["error_probability"] = np.asarray(t.shot_fast_error_probability, dtype=float)
     if getattr(t, "shot_budget_slots", None):
         trace["budget_slots"] = np.asarray(t.shot_budget_slots, dtype=np.int64)
+    if getattr(t, "shot_memory_retries", None):
+        trace["memory_retries"] = np.asarray(t.shot_memory_retries, dtype=np.uint8)
     if getattr(t, "shot_expanded", None):
         trace["expanded"] = np.asarray(t.shot_expanded, dtype=np.bool_)
         trace["probe_label"] = np.asarray(t.shot_probe_label, dtype=np.uint64)
@@ -297,7 +299,8 @@ def _replay_trace(report, cell, graph, name, syndromes, ids, workers):
         lo, hi = np.searchsorted(ids, [block * size, (block + 1) * size])
         if hi == lo:
             continue
-        dec = _decoder(dict(report, decoder_seed=seed), graph, name)
+        configs = cell.get("configs", report["configs"])
+        dec = _decoder(dict(report, decoder_seed=seed, configs=configs), graph, name)
         try:
             parts.append(_decode(dec, syndromes[ids[lo:hi]], workers))
         finally:
@@ -341,21 +344,24 @@ def replay(
                     decoders={},
                 )
             for name in ([method] if method else methods):
+                config = cell.get("configs", report["configs"])[name]
                 keys = ["pred", "stage", "iterations", "max_cluster"]
-                if report["configs"][name].get("bp_risk_threshold"):
+                if config.get("bp_risk_threshold"):
                     keys.append("risk")
-                if report["configs"][name].get("cycle4_window"):
+                if config.get("cycle4_window"):
                     keys.append("damped")
-                if report["configs"][name].get("review_candidates"):
+                if config.get("review_candidates"):
                     keys.extend(("ambiguous", "changed"))
-                if report["configs"][name].get("fast_review_ratio", 1.) > 1.:
+                if config.get("fast_review_ratio", 1.) > 1.:
                     keys.append("fast_ratio")
-                if report["configs"][name].get("fast_posterior_threshold"):
+                if config.get("fast_posterior_threshold"):
                     keys.extend(("alternative", "error_probability"))
-                if report["configs"][name].get("calibrate_posterior"):
+                if config.get("calibrate_posterior"):
                     keys.extend(("expanded", "probe_label", "probe_raw_risk", "probe_risk"))
-                if report["configs"][name].get("transfer_strategy", "off") != "off":
+                if config.get("transfer_strategy", "off") != "off":
                     keys.append("budget_slots")
+                if config.get("memory_distance"):
+                    keys.append("memory_retries")
                 stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
@@ -418,6 +424,8 @@ def replay(
                         result["decoders"][name]["review_withheld"] = ratio > 0 and not bool(actual["changed"][0])
                     if "budget_slots" in actual:
                         result["decoders"][name]["budget_slots"] = int(actual["budget_slots"][0])
+                    if "memory_retries" in actual:
+                        result["decoders"][name]["memory_retries"] = int(actual["memory_retries"][0])
                     if "expanded" in actual:
                         for key in ("expanded", "probe_label", "probe_raw_risk", "probe_risk"):
                             result["decoders"][name][key] = actual[key][0].item()
@@ -466,7 +474,17 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "transfer":
+            if report.get("study") == "memory":
+                from .memory_plot import plot_report
+                plot_report(report, directory / "comparison.png")
+                diagnostics = directory / "diagnostics.json"
+                if diagnostics.exists():
+                    from .memory_risk_plot import plot_risk
+                    scores = json.loads(diagnostics.read_text(encoding="utf-8"))
+                    if scores["shots_sha256"] != report["shots_sha256"]:
+                        raise ValueError("Risk diagnostics belong to a different set of shots")
+                    plot_risk(scores, directory / "risk.png")
+            elif report.get("study") == "transfer":
                 from .transfer_plot import plot_diagnostics, plot_report
                 plot_report(report, directory / "comparison.png")
                 paths = [directory / f"{name}.json" for name in ("diagnostics", "budget")]

@@ -230,7 +230,7 @@ def evaluate_pipeline_curve(
                                                review_candidates=False, fast_review_ratio=1.0,
                                                fast_posterior_threshold=0., posterior_osd=False,
                                                calibrate_posterior=False, expansion_threshold=0.,
-                                               transfer_strategy="off"),
+                                               transfer_strategy="off", memory_distance=0),
                             seed=seed,
                         )
                         fallback._solve_localized_clusters(
@@ -270,6 +270,8 @@ def evaluate_pipeline_curve(
                 diagnostics["candidate_expansions"] = 0
                 if decoder_config.transfer_strategy != "off":
                     diagnostics["budget_slots"] = 0
+                if decoder_config.memory_distance:
+                    diagnostics["memory_retries"] = 0
             stages, flags, failed = [], [], []
             decode_seconds = 0.0
 
@@ -382,8 +384,8 @@ def plot_codesign_comparison(
     legend = dict(loc="upper center", bbox_to_anchor=(.5, -.16)) if many else dict(loc="best")
     fig = Figure(figsize=(16.5, 6.7 if many else 5.2), dpi=160)
     axes = fig.subplots(1, 3)
-    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70", "#983e13", "#732584", "#906900"]
-    markers = ["s", "^", "o", "D", "v", "P", "X", "h", "*"]
+    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70", "#983e13", "#732584", "#906900", "#12314c"]
+    markers = ["s", "^", "o", "D", "v", "P", "X", "h", "*", ">"]
 
     # Panel 1: Logical Error Rate vs Physical Error Rate (log-log)
     ax0 = axes[0]
@@ -574,20 +576,23 @@ def save_benchmark_artifacts(
                        if "candidate_expansions" in pt.adaptive_diagnostics
                        or pt.adaptive_diagnostics.get("shortlist_solved") or pt.adaptive_diagnostics.get("review_ambiguous")]
             if reviews:
-                show_budget = any("budget_slots" in pt.adaptive_diagnostics for _, pt in reviews)
+                optional = [
+                    (key, title) for key, title in (("budget_slots", "Budget slots"), ("memory_retries", "OSD rank retries"))
+                    if any(key in pt.adaptive_diagnostics for _, pt in reviews)
+                ]
                 lines.extend([
                     "", "## 4. Same-syndrome review and bounded OSD", "",
                     "Changes count revised predictions. A change can also introduce a logical error.", "",
                     "| Pipeline | $p$ | Ambiguous | Changed | Fast changes withheld | Shortlist solved | Candidate expansions |"
-                    + (" Budget slots |" if show_budget else ""),
-                    "|---|---:|---:|---:|---:|---:|---:|" + ("---:|" if show_budget else ""),
+                    + "".join(f" {title} |" for _, title in optional),
+                    "|---|---:|---:|---:|---:|---:|---:|" + "---:|" * len(optional),
                 ])
                 for label, pt in reviews:
                     d = pt.adaptive_diagnostics
                     lines.append(f"| {label} | {pt.p:.4f} | {d['review_ambiguous']} | "
                                  f"{d['review_changed']} | {d['review_withheld']} | {d['shortlist_solved']} | "
                                  f"{d.get('candidate_expansions', 0)} |"
-                                 + (f" {d.get('budget_slots', '—')} |" if show_budget else ""))
+                                 + "".join(f" {d.get(key, '—')} |" for key, _ in optional))
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path

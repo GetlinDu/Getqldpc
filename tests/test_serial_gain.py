@@ -78,3 +78,23 @@ def test_large_row_two_minima_with_nonzero_incoming_messages(tied):
         expected[i] = sign * (.85 * np.min(np.abs(others))) * .8 + .2 * old[i]
     np.testing.assert_array_equal(messages, expected)
     np.testing.assert_array_equal(post, (inputs + old) + (expected - old))
+
+
+@pytest.mark.parametrize("uniform", [True, False])
+@pytest.mark.parametrize("values", [[-1e80], [9., -1e80], [-2., -9., 18.], [-0., 0., -7.]])
+def test_deferred_clipping_preserves_exclusion_and_parity(uniform, values):
+    post = np.array(values)
+    n = len(post)
+    messages = np.zeros(n)
+    gains = np.full(n, .75)
+    feedback = (gains, 2, np.zeros(2, np.int64), True) if uniform else None
+    _bp_serial_nms_leg(
+        1, n, np.array([0, n]), np.arange(n), np.array([0]), gains,
+        np.array([1], np.uint8), 1, .25, 3., messages, np.empty(n), post,
+        np.empty(n, np.uint8), feedback,
+    )
+    for i in range(n):
+        remaining = np.delete(np.clip(values, -3., 3.), i)
+        sign = 1 if np.count_nonzero(remaining < 0.) % 2 else -1
+        mag = min(3., .75 * np.min(np.abs(remaining), initial=1e30))
+        assert messages[i] == .75 * sign * mag

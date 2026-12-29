@@ -1,0 +1,5479 @@
+{
+  "study": "memory",
+  "getqldpc": "1.0.0",
+  "wheels_sha256": {
+    "transfer": "3e3173e1ca15e2876a529c66f8b55e4009f1dfd7451289e3549fa0dde9726f0f"
+  },
+  "versions": {
+    "transfer": "0.9.0"
+  },
+  "python": "3.12.13",
+  "os": "Windows-11-10.0.22631-SP0",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "scipy": "1.18.1",
+  "stim": "1.16.0",
+  "workers": 8,
+  "shots_per_seed": 512,
+  "code": "mixed",
+  "basis": "Z",
+  "noise": "si1000",
+  "rounds": 3,
+  "decoder_seed": 1030000,
+  "methods": [
+    "transfer",
+    "memory"
+  ],
+  "cells": [
+    {
+      "index": 0,
+      "arm": "fixed",
+      "code": "bb_36",
+      "distance": 6,
+      "rounds": 3,
+      "label": "BB-36 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040000,
+        1040001,
+        1040002,
+        1040003,
+        1040004,
+        1040005,
+        1040006,
+        1040007,
+        1040008,
+        1040009,
+        1040010,
+        1040011,
+        1040012,
+        1040013,
+        1040014,
+        1040015
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 296,
+      "decoders": {
+        "transfer": {
+          "failures": 33,
+          "ler": 0.0040283203125,
+          "ci95_low": 0.002869908326020686,
+          "ci95_high": 0.005651664372964107,
+          "failures_per_seed": [
+            1,
+            3,
+            0,
+            2,
+            4,
+            3,
+            1,
+            1,
+            1,
+            2,
+            5,
+            3,
+            2,
+            1,
+            1,
+            3
+          ],
+          "mean_iterations": 3.8963623046875,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 7312,
+            "relay": 375,
+            "post": 505
+          },
+          "failed_exits": {
+            "bp": 6,
+            "relay": 3,
+            "post": 24
+          },
+          "damped_sweeps": 1469,
+          "us_per_shot": 29.64736328125,
+          "timings_us_per_shot": [
+            36.03046875,
+            29.93203125,
+            29.3626953125,
+            29.037109375
+          ]
+        },
+        "memory": {
+          "failures": 30,
+          "ler": 0.003662109375,
+          "ci95_low": 0.0025664792236384307,
+          "ci95_high": 0.005223014892549649,
+          "failures_per_seed": [
+            1,
+            3,
+            0,
+            1,
+            4,
+            2,
+            1,
+            1,
+            0,
+            3,
+            4,
+            3,
+            2,
+            1,
+            1,
+            3
+          ],
+          "mean_iterations": 3.8963623046875,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 7312,
+            "relay": 375,
+            "post": 505
+          },
+          "failed_exits": {
+            "bp": 6,
+            "relay": 3,
+            "post": 21
+          },
+          "damped_sweeps": 1469,
+          "us_per_shot": 29.35078125,
+          "timings_us_per_shot": [
+            30.3255859375,
+            30.2384765625,
+            28.0484375,
+            28.4630859375
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 29,
+          "treatment_only": 1,
+          "control_only": 4,
+          "delta": -0.0003662109375,
+          "ci95_low": -0.0011503555560474065,
+          "ci95_high": 0.00034371717294814116,
+          "p_value": 0.375,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 7295,
+            "both_failed": 6,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0005901179803289913,
+            "ci95_high": 0.0005901179803289913,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 505,
+            "both_failed": 20,
+            "treatment_only": 1,
+            "control_only": 4,
+            "delta": -0.005940594059405941,
+            "ci95_low": -0.01821537941043173,
+            "ci95_high": 0.005134390912162204,
+            "p_value": 0.375
+          }
+        }
+      },
+      "faults": 3726,
+      "detectors": 108,
+      "observables": 4,
+      "depth": 7,
+      "memory_retries": 44,
+      "budget_slots": {
+        "transfer": 2474856,
+        "memory": 2842740
+      }
+    },
+    {
+      "index": 1,
+      "arm": "fixed",
+      "code": "bb_36",
+      "distance": 6,
+      "rounds": 3,
+      "label": "BB-36 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040100,
+        1040101,
+        1040102,
+        1040103,
+        1040104,
+        1040105,
+        1040106,
+        1040107,
+        1040108,
+        1040109,
+        1040110,
+        1040111,
+        1040112,
+        1040113,
+        1040114,
+        1040115
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 547,
+      "decoders": {
+        "transfer": {
+          "failures": 157,
+          "ler": 0.0191650390625,
+          "ci95_low": 0.016413591801175322,
+          "ci95_high": 0.02236722898674028,
+          "failures_per_seed": [
+            10,
+            11,
+            8,
+            11,
+            11,
+            9,
+            6,
+            10,
+            9,
+            13,
+            10,
+            8,
+            14,
+            9,
+            8,
+            10
+          ],
+          "mean_iterations": 6.488037109375,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 6299,
+            "relay": 735,
+            "post": 1158
+          },
+          "failed_exits": {
+            "bp": 9,
+            "relay": 23,
+            "post": 125
+          },
+          "damped_sweeps": 3487,
+          "us_per_shot": 54.49521484375,
+          "timings_us_per_shot": [
+            57.38359375,
+            56.0927734375,
+            51.0115234375,
+            52.89765625
+          ]
+        },
+        "memory": {
+          "failures": 153,
+          "ler": 0.0186767578125,
+          "ci95_low": 0.015962740478485428,
+          "ci95_high": 0.021841975532367892,
+          "failures_per_seed": [
+            10,
+            11,
+            8,
+            10,
+            11,
+            10,
+            5,
+            10,
+            9,
+            13,
+            9,
+            8,
+            12,
+            9,
+            8,
+            10
+          ],
+          "mean_iterations": 6.488037109375,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 6299,
+            "relay": 735,
+            "post": 1158
+          },
+          "failed_exits": {
+            "bp": 9,
+            "relay": 23,
+            "post": 121
+          },
+          "damped_sweeps": 3487,
+          "us_per_shot": 53.596875,
+          "timings_us_per_shot": [
+            55.2291015625,
+            55.2810546875,
+            51.9646484375,
+            51.631640625
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 152,
+          "treatment_only": 1,
+          "control_only": 5,
+          "delta": -0.00048828125,
+          "ci95_low": -0.0012863410465549126,
+          "ci95_high": 0.00026711565354156945,
+          "p_value": 0.21875,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 6254,
+            "both_failed": 9,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0006876171563722345,
+            "ci95_high": 0.0006876171563722345,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1158,
+            "both_failed": 120,
+            "treatment_only": 1,
+            "control_only": 5,
+            "delta": -0.0034542314335060447,
+            "ci95_low": -0.00874644558008417,
+            "ci95_high": 0.0015902279471815498,
+            "p_value": 0.21875
+          }
+        }
+      },
+      "faults": 3726,
+      "detectors": 108,
+      "observables": 4,
+      "depth": 7,
+      "memory_retries": 303,
+      "budget_slots": {
+        "transfer": 4205583,
+        "memory": 7106850
+      }
+    },
+    {
+      "index": 2,
+      "arm": "fixed",
+      "code": "bb_36",
+      "distance": 6,
+      "rounds": 3,
+      "label": "BB-36 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.004,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040200,
+        1040201,
+        1040202,
+        1040203,
+        1040204,
+        1040205,
+        1040206,
+        1040207,
+        1040208,
+        1040209,
+        1040210,
+        1040211,
+        1040212,
+        1040213,
+        1040214,
+        1040215
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 1294,
+      "decoders": {
+        "transfer": {
+          "failures": 428,
+          "ler": 0.05224609375,
+          "ci95_low": 0.047633843035256175,
+          "ci95_high": 0.05727807639862919,
+          "failures_per_seed": [
+            30,
+            24,
+            23,
+            28,
+            29,
+            24,
+            24,
+            34,
+            20,
+            24,
+            34,
+            21,
+            28,
+            28,
+            28,
+            29
+          ],
+          "mean_iterations": 9.5118408203125,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 5008,
+            "relay": 1161,
+            "post": 2023
+          },
+          "failed_exits": {
+            "bp": 26,
+            "relay": 44,
+            "post": 358
+          },
+          "damped_sweeps": 6198,
+          "us_per_shot": 85.28564453125,
+          "timings_us_per_shot": [
+            81.330078125,
+            85.7595703125,
+            85.105859375,
+            85.4654296875
+          ]
+        },
+        "memory": {
+          "failures": 413,
+          "ler": 0.0504150390625,
+          "ci95_low": 0.045884134145070594,
+          "ci95_high": 0.0553673923748312,
+          "failures_per_seed": [
+            29,
+            21,
+            22,
+            27,
+            29,
+            24,
+            26,
+            31,
+            19,
+            24,
+            31,
+            20,
+            26,
+            27,
+            28,
+            29
+          ],
+          "mean_iterations": 9.5118408203125,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 5008,
+            "relay": 1161,
+            "post": 2023
+          },
+          "failed_exits": {
+            "bp": 26,
+            "relay": 44,
+            "post": 343
+          },
+          "damped_sweeps": 6198,
+          "us_per_shot": 92.29501953125,
+          "timings_us_per_shot": [
+            89.7974609375,
+            94.1671875,
+            96.70546875,
+            90.4228515625
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 399,
+          "treatment_only": 14,
+          "control_only": 29,
+          "delta": -0.0018310546875,
+          "ci95_low": -0.0034918301759746372,
+          "ci95_high": -0.00021013174843169695,
+          "p_value": 0.03153949735315109,
+          "p_holm": 0.5625
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 4930,
+            "both_failed": 24,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0008674048906334949,
+            "ci95_high": 0.0008674048906334945,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 2023,
+            "both_failed": 329,
+            "treatment_only": 14,
+            "control_only": 29,
+            "delta": -0.007414730598121601,
+            "ci95_low": -0.01399343473168895,
+            "ci95_high": -0.000932114474247854,
+            "p_value": 0.03153949735315109
+          }
+        }
+      },
+      "faults": 3726,
+      "detectors": 108,
+      "observables": 4,
+      "depth": 7,
+      "memory_retries": 1109,
+      "budget_slots": {
+        "transfer": 4941351,
+        "memory": 20091483
+      }
+    },
+    {
+      "index": 3,
+      "arm": "fixed",
+      "code": "bb_72",
+      "distance": 6,
+      "rounds": 3,
+      "label": "BB-72 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040300,
+        1040301,
+        1040302,
+        1040303,
+        1040304,
+        1040305,
+        1040306,
+        1040307,
+        1040308,
+        1040309,
+        1040310,
+        1040311,
+        1040312,
+        1040313,
+        1040314,
+        1040315
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 286,
+      "decoders": {
+        "transfer": {
+          "failures": 20,
+          "ler": 0.00244140625,
+          "ci95_low": 0.0015810437511835473,
+          "ci95_high": 0.003768188422348822,
+          "failures_per_seed": [
+            1,
+            2,
+            0,
+            2,
+            2,
+            1,
+            2,
+            1,
+            1,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0,
+            4
+          ],
+          "mean_iterations": 5.5543212890625,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 6890,
+            "relay": 475,
+            "post": 827
+          },
+          "failed_exits": {
+            "bp": 7,
+            "relay": 2,
+            "post": 11
+          },
+          "damped_sweeps": 2369,
+          "us_per_shot": 96.02294921875,
+          "timings_us_per_shot": [
+            97.5802734375,
+            96.48671875,
+            89.9611328125,
+            95.5591796875
+          ]
+        },
+        "memory": {
+          "failures": 20,
+          "ler": 0.00244140625,
+          "ci95_low": 0.0015810437511835473,
+          "ci95_high": 0.003768188422348822,
+          "failures_per_seed": [
+            1,
+            2,
+            0,
+            2,
+            2,
+            1,
+            2,
+            1,
+            1,
+            0,
+            1,
+            1,
+            2,
+            0,
+            0,
+            4
+          ],
+          "mean_iterations": 5.5543212890625,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 6890,
+            "relay": 475,
+            "post": 827
+          },
+          "failed_exits": {
+            "bp": 7,
+            "relay": 2,
+            "post": 11
+          },
+          "damped_sweeps": 2369,
+          "us_per_shot": 91.24345703124999,
+          "timings_us_per_shot": [
+            95.7208984375,
+            92.7287109375,
+            89.758203125,
+            86.0197265625
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 20,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0005241780986196513,
+          "ci95_high": 0.0005241780986196513,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 6844,
+            "both_failed": 6,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0006289313667599565,
+            "ci95_high": 0.0006289313667599564,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 827,
+            "both_failed": 11,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.005083895466020607,
+            "ci95_high": 0.005083895466020606,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 7560,
+      "detectors": 216,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 17,
+      "budget_slots": {
+        "transfer": 2372502,
+        "memory": 2513781
+      }
+    },
+    {
+      "index": 4,
+      "arm": "fixed",
+      "code": "bb_72",
+      "distance": 6,
+      "rounds": 3,
+      "label": "BB-72 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040400,
+        1040401,
+        1040402,
+        1040403,
+        1040404,
+        1040405,
+        1040406,
+        1040407,
+        1040408,
+        1040409,
+        1040410,
+        1040411,
+        1040412,
+        1040413,
+        1040414,
+        1040415
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 441,
+      "decoders": {
+        "transfer": {
+          "failures": 124,
+          "ler": 0.01513671875,
+          "ci95_low": 0.012710874002019115,
+          "ci95_high": 0.018017082375132644,
+          "failures_per_seed": [
+            3,
+            5,
+            6,
+            7,
+            11,
+            6,
+            13,
+            9,
+            7,
+            3,
+            14,
+            6,
+            10,
+            5,
+            8,
+            11
+          ],
+          "mean_iterations": 9.5977783203125,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 5503,
+            "relay": 825,
+            "post": 1864
+          },
+          "failed_exits": {
+            "bp": 22,
+            "relay": 9,
+            "post": 93
+          },
+          "damped_sweeps": 5304,
+          "us_per_shot": 159.22548828125,
+          "timings_us_per_shot": [
+            197.92890625,
+            164.60625,
+            153.8447265625,
+            151.098046875
+          ]
+        },
+        "memory": {
+          "failures": 119,
+          "ler": 0.0145263671875,
+          "ci95_low": 0.012153624061320777,
+          "ci95_high": 0.017354201344503127,
+          "failures_per_seed": [
+            3,
+            5,
+            6,
+            6,
+            10,
+            6,
+            13,
+            8,
+            7,
+            3,
+            14,
+            5,
+            10,
+            5,
+            7,
+            11
+          ],
+          "mean_iterations": 9.5977783203125,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 5503,
+            "relay": 825,
+            "post": 1864
+          },
+          "failed_exits": {
+            "bp": 22,
+            "relay": 9,
+            "post": 88
+          },
+          "damped_sweeps": 5304,
+          "us_per_shot": 153.36611328125,
+          "timings_us_per_shot": [
+            155.8330078125,
+            194.9087890625,
+            150.609765625,
+            150.89921875
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 118,
+          "treatment_only": 1,
+          "control_only": 6,
+          "delta": -0.0006103515625,
+          "ci95_low": -0.0014538958461230152,
+          "ci95_high": 0.0001752558243261318,
+          "p_value": 0.125,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 5388,
+            "both_failed": 20,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0007951840514849889,
+            "ci95_high": 0.0007951840514849889,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1864,
+            "both_failed": 87,
+            "treatment_only": 1,
+            "control_only": 6,
+            "delta": -0.002682403433476395,
+            "ci95_low": -0.006312202072000301,
+            "ci95_high": 0.0006855571342579375,
+            "p_value": 0.125
+          }
+        }
+      },
+      "faults": 7560,
+      "detectors": 216,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 204,
+      "budget_slots": {
+        "transfer": 2920434,
+        "memory": 5352057
+      }
+    },
+    {
+      "index": 5,
+      "arm": "fixed",
+      "code": "bb_72",
+      "distance": 6,
+      "rounds": 3,
+      "label": "BB-72 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.004,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040500,
+        1040501,
+        1040502,
+        1040503,
+        1040504,
+        1040505,
+        1040506,
+        1040507,
+        1040508,
+        1040509,
+        1040510,
+        1040511,
+        1040512,
+        1040513,
+        1040514,
+        1040515
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 1652,
+      "decoders": {
+        "transfer": {
+          "failures": 495,
+          "ler": 0.0604248046875,
+          "ci95_low": 0.055468209151849544,
+          "ci95_high": 0.06579346529782906,
+          "failures_per_seed": [
+            21,
+            39,
+            33,
+            26,
+            24,
+            28,
+            38,
+            21,
+            34,
+            32,
+            44,
+            26,
+            34,
+            32,
+            28,
+            35
+          ],
+          "mean_iterations": 13.9517822265625,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 3976,
+            "relay": 1116,
+            "post": 3100
+          },
+          "failed_exits": {
+            "bp": 48,
+            "relay": 38,
+            "post": 409
+          },
+          "damped_sweeps": 9034,
+          "us_per_shot": 245.72646484375,
+          "timings_us_per_shot": [
+            240.796875,
+            230.237109375,
+            250.6560546875,
+            391.920703125
+          ]
+        },
+        "memory": {
+          "failures": 479,
+          "ler": 0.0584716796875,
+          "ci95_low": 0.053594681948922564,
+          "ci95_high": 0.06376257339250693,
+          "failures_per_seed": [
+            20,
+            39,
+            32,
+            24,
+            23,
+            29,
+            37,
+            21,
+            33,
+            32,
+            42,
+            23,
+            35,
+            29,
+            27,
+            33
+          ],
+          "mean_iterations": 13.9517822265625,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 3976,
+            "relay": 1116,
+            "post": 3100
+          },
+          "failed_exits": {
+            "bp": 48,
+            "relay": 38,
+            "post": 393
+          },
+          "damped_sweeps": 9034,
+          "us_per_shot": 246.61689453125,
+          "timings_us_per_shot": [
+            238.1611328125,
+            239.803125,
+            253.4306640625,
+            283.2193359375
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 471,
+          "treatment_only": 8,
+          "control_only": 24,
+          "delta": -0.001953125,
+          "ci95_low": -0.0034092647873106537,
+          "ci95_high": -0.000541257288636876,
+          "p_value": 0.0070003666914999485,
+          "p_holm": 0.14000733382999897
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 3721,
+            "both_failed": 36,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.001140172290983222,
+            "ci95_high": 0.001140172290983222,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 3100,
+            "both_failed": 385,
+            "treatment_only": 8,
+            "control_only": 24,
+            "delta": -0.005161290322580645,
+            "ci95_low": -0.008947461334210899,
+            "ci95_high": -0.0014691347053404856,
+            "p_value": 0.0070003666914999485
+          }
+        }
+      },
+      "faults": 7560,
+      "detectors": 216,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 1005,
+      "budget_slots": {
+        "transfer": 3038016,
+        "memory": 22045953
+      }
+    },
+    {
+      "index": 6,
+      "arm": "fixed",
+      "code": "bb_90",
+      "distance": 10,
+      "rounds": 3,
+      "label": "BB-90 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 10
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040600,
+        1040601,
+        1040602,
+        1040603,
+        1040604,
+        1040605,
+        1040606,
+        1040607,
+        1040608,
+        1040609,
+        1040610,
+        1040611,
+        1040612,
+        1040613,
+        1040614,
+        1040615
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 275,
+      "decoders": {
+        "transfer": {
+          "failures": 4,
+          "ler": 0.00048828125,
+          "ci95_low": 0.00018989891009916777,
+          "ci95_high": 0.0012549141551840646,
+          "failures_per_seed": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "mean_iterations": 6.6195068359375,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 6597,
+            "relay": 474,
+            "post": 1121
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 4
+          },
+          "damped_sweeps": 2968,
+          "us_per_shot": 165.9859375,
+          "timings_us_per_shot": [
+            173.4296875,
+            166.2974609375,
+            165.6744140625,
+            152.5806640625
+          ]
+        },
+        "memory": {
+          "failures": 4,
+          "ler": 0.00048828125,
+          "ci95_low": 0.00018989891009916777,
+          "ci95_high": 0.0012549141551840646,
+          "failures_per_seed": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "mean_iterations": 6.6195068359375,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 6597,
+            "relay": 474,
+            "post": 1121
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 4
+          },
+          "damped_sweeps": 2968,
+          "us_per_shot": 152.5310546875,
+          "timings_us_per_shot": [
+            166.7453125,
+            161.1236328125,
+            143.9384765625,
+            141.5255859375
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 4,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0005258079108405824,
+          "ci95_high": 0.0005258079108405823,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 6545,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0005865860159921919,
+            "ci95_high": 0.0005865860159921919,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1121,
+            "both_failed": 4,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0038136072785365928,
+            "ci95_high": 0.0038136072785365923,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 9450,
+      "detectors": 270,
+      "observables": 8,
+      "depth": 7,
+      "memory_retries": 18,
+      "budget_slots": {
+        "transfer": 2266823,
+        "memory": 2417321
+      }
+    },
+    {
+      "index": 7,
+      "arm": "fixed",
+      "code": "bb_90",
+      "distance": 10,
+      "rounds": 3,
+      "label": "BB-90 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 10
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040700,
+        1040701,
+        1040702,
+        1040703,
+        1040704,
+        1040705,
+        1040706,
+        1040707,
+        1040708,
+        1040709,
+        1040710,
+        1040711,
+        1040712,
+        1040713,
+        1040714,
+        1040715
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 297,
+      "decoders": {
+        "transfer": {
+          "failures": 42,
+          "ler": 0.005126953125,
+          "ci95_low": 0.0037954060836344933,
+          "ci95_high": 0.00692240236374044,
+          "failures_per_seed": [
+            2,
+            4,
+            7,
+            4,
+            5,
+            3,
+            0,
+            1,
+            1,
+            1,
+            0,
+            4,
+            4,
+            3,
+            1,
+            2
+          ],
+          "mean_iterations": 11.218017578125,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 5093,
+            "relay": 761,
+            "post": 2338
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 42
+          },
+          "damped_sweeps": 6348,
+          "us_per_shot": 238.536328125,
+          "timings_us_per_shot": [
+            219.1373046875,
+            232.9611328125,
+            254.12890625,
+            244.1115234375
+          ]
+        },
+        "memory": {
+          "failures": 40,
+          "ler": 0.0048828125,
+          "ci95_low": 0.0035880203994787378,
+          "ci95_high": 0.006641735659365053,
+          "failures_per_seed": [
+            2,
+            3,
+            6,
+            4,
+            5,
+            3,
+            0,
+            1,
+            1,
+            1,
+            0,
+            4,
+            4,
+            3,
+            1,
+            2
+          ],
+          "mean_iterations": 11.218017578125,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 5093,
+            "relay": 761,
+            "post": 2338
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 40
+          },
+          "damped_sweeps": 6348,
+          "us_per_shot": 222.83212890625,
+          "timings_us_per_shot": [
+            207.5240234375,
+            215.8740234375,
+            265.8126953125,
+            229.790234375
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 40,
+          "treatment_only": 0,
+          "control_only": 2,
+          "delta": -0.000244140625,
+          "ci95_low": -0.0008924222027383104,
+          "ci95_high": 0.0003504416019276997,
+          "p_value": 0.5,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 4906,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0007823997684880061,
+            "ci95_high": 0.0007823997684880061,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 2338,
+            "both_failed": 40,
+            "treatment_only": 0,
+            "control_only": 2,
+            "delta": -0.000855431993156544,
+            "ci95_low": -0.0030912275370504226,
+            "ci95_high": 0.0011984334590844448,
+            "p_value": 0.5
+          }
+        }
+      },
+      "faults": 9450,
+      "detectors": 270,
+      "observables": 8,
+      "depth": 7,
+      "memory_retries": 129,
+      "budget_slots": {
+        "transfer": 2454547,
+        "memory": 3532506
+      }
+    },
+    {
+      "index": 8,
+      "arm": "fixed",
+      "code": "bb_90",
+      "distance": 10,
+      "rounds": 3,
+      "label": "BB-90 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.004,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 10
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040800,
+        1040801,
+        1040802,
+        1040803,
+        1040804,
+        1040805,
+        1040806,
+        1040807,
+        1040808,
+        1040809,
+        1040810,
+        1040811,
+        1040812,
+        1040813,
+        1040814,
+        1040815
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 453,
+      "decoders": {
+        "transfer": {
+          "failures": 264,
+          "ler": 0.0322265625,
+          "ci95_low": 0.028616170866901425,
+          "ci95_high": 0.03627545270743028,
+          "failures_per_seed": [
+            12,
+            16,
+            18,
+            19,
+            12,
+            15,
+            16,
+            21,
+            21,
+            19,
+            11,
+            17,
+            18,
+            18,
+            9,
+            22
+          ],
+          "mean_iterations": 16.310546875,
+          "shot_max_cluster_p99": 924.0,
+          "exits": {
+            "bp": 3331,
+            "relay": 946,
+            "post": 3915
+          },
+          "failed_exits": {
+            "bp": 1,
+            "relay": 0,
+            "post": 263
+          },
+          "damped_sweeps": 11208,
+          "us_per_shot": 354.5703125,
+          "timings_us_per_shot": [
+            360.344921875,
+            412.3265625,
+            346.5478515625,
+            348.795703125
+          ]
+        },
+        "memory": {
+          "failures": 254,
+          "ler": 0.031005859375,
+          "ci95_low": 0.02746663495494154,
+          "ci95_high": 0.034984726676734454,
+          "failures_per_seed": [
+            11,
+            15,
+            18,
+            19,
+            11,
+            15,
+            14,
+            20,
+            22,
+            20,
+            10,
+            17,
+            15,
+            18,
+            9,
+            20
+          ],
+          "mean_iterations": 16.310546875,
+          "shot_max_cluster_p99": 924.0,
+          "exits": {
+            "bp": 3331,
+            "relay": 946,
+            "post": 3915
+          },
+          "failed_exits": {
+            "bp": 1,
+            "relay": 0,
+            "post": 253
+          },
+          "damped_sweeps": 11208,
+          "us_per_shot": 347.686328125,
+          "timings_us_per_shot": [
+            343.8779296875,
+            351.4947265625,
+            337.7294921875,
+            406.59765625
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 249,
+          "treatment_only": 5,
+          "control_only": 15,
+          "delta": -0.001220703125,
+          "ci95_low": -0.002426566573832837,
+          "ci95_high": -6.611789037694544e-05,
+          "p_value": 0.04138946533203125,
+          "p_holm": 0.6622314453125
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 3041,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0012616285191354333,
+            "ci95_high": 0.0012616285191354333,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 3915,
+            "both_failed": 248,
+            "treatment_only": 5,
+            "control_only": 15,
+            "delta": -0.002554278416347382,
+            "ci95_low": -0.005045587129008728,
+            "ci95_high": -0.00015737881955565783,
+            "p_value": 0.04138946533203125
+          }
+        }
+      },
+      "faults": 9450,
+      "detectors": 270,
+      "observables": 8,
+      "depth": 7,
+      "memory_retries": 668,
+      "budget_slots": {
+        "transfer": 3756968,
+        "memory": 9333641
+      }
+    },
+    {
+      "index": 9,
+      "arm": "fixed",
+      "code": "bb_144",
+      "distance": 12,
+      "rounds": 3,
+      "label": "BB-144 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 12
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1040900,
+        1040901,
+        1040902,
+        1040903,
+        1040904,
+        1040905,
+        1040906,
+        1040907,
+        1040908,
+        1040909,
+        1040910,
+        1040911,
+        1040912,
+        1040913,
+        1040914,
+        1040915
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 207,
+      "decoders": {
+        "transfer": {
+          "failures": 1,
+          "ler": 0.0001220703125,
+          "ci95_low": 2.1548732592319576e-05,
+          "ci95_high": 0.0006911857498941994,
+          "failures_per_seed": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_iterations": 9.3602294921875,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 5929,
+            "relay": 431,
+            "post": 1832
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 1
+          },
+          "damped_sweeps": 4427,
+          "us_per_shot": 322.9998046875,
+          "timings_us_per_shot": [
+            318.949609375,
+            325.5203125,
+            325.920703125,
+            320.479296875
+          ]
+        },
+        "memory": {
+          "failures": 1,
+          "ler": 0.0001220703125,
+          "ci95_low": 2.1548732592319576e-05,
+          "ci95_high": 0.0006911857498941994,
+          "failures_per_seed": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_iterations": 9.3602294921875,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 5929,
+            "relay": 431,
+            "post": 1832
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 1
+          },
+          "damped_sweeps": 4427,
+          "us_per_shot": 318.01884765625,
+          "timings_us_per_shot": [
+            324.811328125,
+            361.040234375,
+            311.2263671875,
+            299.989453125
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 1,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0005261136478828194,
+          "ci95_high": 0.0005261136478828194,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 5828,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0006587042613930967,
+            "ci95_high": 0.0006587042613930967,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1832,
+            "both_failed": 1,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.002347571981460156,
+            "ci95_high": 0.002347571981460156,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 15120,
+      "detectors": 432,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 6,
+      "budget_slots": {
+        "transfer": 1702575,
+        "memory": 1752741
+      }
+    },
+    {
+      "index": 10,
+      "arm": "fixed",
+      "code": "bb_144",
+      "distance": 12,
+      "rounds": 3,
+      "label": "BB-144 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 12
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041000,
+        1041001,
+        1041002,
+        1041003,
+        1041004,
+        1041005,
+        1041006,
+        1041007,
+        1041008,
+        1041009,
+        1041010,
+        1041011,
+        1041012,
+        1041013,
+        1041014,
+        1041015
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 178,
+      "decoders": {
+        "transfer": {
+          "failures": 19,
+          "ler": 0.0023193359375,
+          "ci95_low": 0.001485370979620506,
+          "ci95_high": 0.0036198349996462926,
+          "failures_per_seed": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            3,
+            1,
+            1,
+            1,
+            1,
+            2,
+            4,
+            0,
+            1,
+            1
+          ],
+          "mean_iterations": 15.9547119140625,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 3887,
+            "relay": 507,
+            "post": 3798
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 19
+          },
+          "damped_sweeps": 9606,
+          "us_per_shot": 550.4044921875,
+          "timings_us_per_shot": [
+            593.3021484375,
+            558.5482421875,
+            520.1564453125,
+            542.2607421875
+          ]
+        },
+        "memory": {
+          "failures": 18,
+          "ler": 0.002197265625,
+          "ci95_low": 0.0013903716888566179,
+          "ci95_high": 0.0034708080961446093,
+          "failures_per_seed": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            3,
+            1,
+            1,
+            1,
+            1,
+            2,
+            3,
+            0,
+            1,
+            1
+          ],
+          "mean_iterations": 15.9547119140625,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 3887,
+            "relay": 507,
+            "post": 3798
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 18
+          },
+          "damped_sweeps": 9606,
+          "us_per_shot": 535.7251953125001,
+          "timings_us_per_shot": [
+            532.9994140625,
+            538.4509765625,
+            493.73515625,
+            586.9998046875
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 18,
+          "treatment_only": 0,
+          "control_only": 1,
+          "delta": -0.0001220703125,
+          "ci95_low": -0.0007192459756151301,
+          "ci95_high": 0.0004325206104168486,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 3656,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0010496243796123217,
+            "ci95_high": 0.0010496243796123217,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 3798,
+            "both_failed": 18,
+            "treatment_only": 0,
+            "control_only": 1,
+            "delta": -0.0002632964718272775,
+            "ci95_low": -0.0015462105318563824,
+            "ci95_high": 0.0009283923214746549,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 15120,
+      "detectors": 432,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 106,
+      "budget_slots": {
+        "transfer": 1471146,
+        "memory": 2357412
+      }
+    },
+    {
+      "index": 11,
+      "arm": "fixed",
+      "code": "bb_144",
+      "distance": 12,
+      "rounds": 3,
+      "label": "BB-144 / 3 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.004,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 12
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041100,
+        1041101,
+        1041102,
+        1041103,
+        1041104,
+        1041105,
+        1041106,
+        1041107,
+        1041108,
+        1041109,
+        1041110,
+        1041111,
+        1041112,
+        1041113,
+        1041114,
+        1041115
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 8192,
+      "expanded": 364,
+      "decoders": {
+        "transfer": {
+          "failures": 136,
+          "ler": 0.0166015625,
+          "ci95_low": 0.014052627539709836,
+          "ci95_high": 0.019603643168628775,
+          "failures_per_seed": [
+            14,
+            7,
+            8,
+            9,
+            4,
+            11,
+            7,
+            5,
+            4,
+            10,
+            6,
+            15,
+            8,
+            9,
+            11,
+            8
+          ],
+          "mean_iterations": 21.484375,
+          "shot_max_cluster_p99": 1392.0,
+          "exits": {
+            "bp": 2131,
+            "relay": 560,
+            "post": 5501
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 1,
+            "post": 135
+          },
+          "damped_sweeps": 15201,
+          "us_per_shot": 779.83408203125,
+          "timings_us_per_shot": [
+            733.4298828125,
+            888.583984375,
+            804.1212890625,
+            755.546875
+          ]
+        },
+        "memory": {
+          "failures": 126,
+          "ler": 0.015380859375,
+          "ci95_low": 0.012934084336833792,
+          "ci95_high": 0.01828192442884911,
+          "failures_per_seed": [
+            13,
+            6,
+            8,
+            8,
+            4,
+            10,
+            7,
+            3,
+            4,
+            10,
+            6,
+            14,
+            8,
+            8,
+            11,
+            6
+          ],
+          "mean_iterations": 21.484375,
+          "shot_max_cluster_p99": 1392.0,
+          "exits": {
+            "bp": 2131,
+            "relay": 560,
+            "post": 5501
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 1,
+            "post": 125
+          },
+          "damped_sweeps": 15201,
+          "us_per_shot": 737.9576171875,
+          "timings_us_per_shot": [
+            699.1373046875,
+            718.7404296875,
+            833.1625,
+            757.1748046875
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 8192,
+          "both_failed": 124,
+          "treatment_only": 2,
+          "control_only": 12,
+          "delta": -0.001220703125,
+          "ci95_low": -0.002294328322076658,
+          "ci95_high": -0.00023380966746525903,
+          "p_value": 0.012939453125,
+          "p_holm": 0.245849609375
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 1780,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0021534754681807496,
+            "ci95_high": 0.0021534754681807496,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 5501,
+            "both_failed": 123,
+            "treatment_only": 2,
+            "control_only": 12,
+            "delta": -0.0018178512997636793,
+            "ci95_low": -0.0034101541507849556,
+            "ci95_high": -0.00035179209259527484,
+            "p_value": 0.012939453125
+          }
+        }
+      },
+      "faults": 15120,
+      "detectors": 432,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 655,
+      "budget_slots": {
+        "transfer": 4074396,
+        "memory": 8512821
+      }
+    },
+    {
+      "index": 12,
+      "arm": "scaled",
+      "code": "bb_36",
+      "distance": 6,
+      "rounds": 6,
+      "label": "BB-36 / 6 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041200,
+        1041201,
+        1041202,
+        1041203,
+        1041204,
+        1041205,
+        1041206,
+        1041207
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 208,
+      "decoders": {
+        "transfer": {
+          "failures": 30,
+          "ler": 0.00732421875,
+          "ci95_low": 0.0051352858767219015,
+          "ci95_high": 0.010436403775652586,
+          "failures_per_seed": [
+            6,
+            5,
+            5,
+            2,
+            1,
+            5,
+            3,
+            3
+          ],
+          "mean_iterations": 5.656005859375,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 3427,
+            "relay": 199,
+            "post": 470
+          },
+          "failed_exits": {
+            "bp": 4,
+            "relay": 4,
+            "post": 22
+          },
+          "damped_sweeps": 1266,
+          "us_per_shot": 131.86044921874998,
+          "timings_us_per_shot": [
+            131.976953125,
+            131.7439453125,
+            156.7302734375,
+            122.441015625
+          ]
+        },
+        "memory": {
+          "failures": 30,
+          "ler": 0.00732421875,
+          "ci95_low": 0.0051352858767219015,
+          "ci95_high": 0.010436403775652586,
+          "failures_per_seed": [
+            6,
+            5,
+            5,
+            2,
+            1,
+            5,
+            3,
+            3
+          ],
+          "mean_iterations": 5.656005859375,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 3427,
+            "relay": 199,
+            "post": 470
+          },
+          "failed_exits": {
+            "bp": 4,
+            "relay": 4,
+            "post": 22
+          },
+          "damped_sweeps": 1266,
+          "us_per_shot": 127.2328125,
+          "timings_us_per_shot": [
+            126.7783203125,
+            126.3296875,
+            127.6873046875,
+            144.2591796875
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 30,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010397830479042921,
+          "ci95_high": 0.001039783047904293,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 3407,
+            "both_failed": 4,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0012621638527173,
+            "ci95_high": 0.0012621638527173,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 470,
+            "both_failed": 22,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.00844059117774495,
+            "ci95_high": 0.008440591177744943,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 8100,
+      "detectors": 216,
+      "observables": 4,
+      "depth": 7,
+      "memory_retries": 27,
+      "budget_slots": {
+        "transfer": 1724528,
+        "memory": 1948385
+      }
+    },
+    {
+      "index": 13,
+      "arm": "scaled",
+      "code": "bb_36",
+      "distance": 6,
+      "rounds": 6,
+      "label": "BB-36 / 6 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041300,
+        1041301,
+        1041302,
+        1041303,
+        1041304,
+        1041305,
+        1041306,
+        1041307
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 390,
+      "decoders": {
+        "transfer": {
+          "failures": 166,
+          "ler": 0.04052734375,
+          "ci95_low": 0.03490644652745252,
+          "ci95_high": 0.04700927196896412,
+          "failures_per_seed": [
+            23,
+            20,
+            25,
+            19,
+            16,
+            12,
+            18,
+            33
+          ],
+          "mean_iterations": 10.154296875,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 2601,
+            "relay": 371,
+            "post": 1124
+          },
+          "failed_exits": {
+            "bp": 18,
+            "relay": 10,
+            "post": 138
+          },
+          "damped_sweeps": 3206,
+          "us_per_shot": 206.3490234375,
+          "timings_us_per_shot": [
+            185.7775390625,
+            192.8474609375,
+            219.8505859375,
+            220.9044921875
+          ]
+        },
+        "memory": {
+          "failures": 159,
+          "ler": 0.038818359375,
+          "ci95_low": 0.03332200652318076,
+          "ci95_high": 0.045178945782733716,
+          "failures_per_seed": [
+            23,
+            17,
+            24,
+            17,
+            16,
+            13,
+            17,
+            32
+          ],
+          "mean_iterations": 10.154296875,
+          "shot_max_cluster_p99": 384.0,
+          "exits": {
+            "bp": 2601,
+            "relay": 371,
+            "post": 1124
+          },
+          "failed_exits": {
+            "bp": 18,
+            "relay": 10,
+            "post": 131
+          },
+          "damped_sweeps": 3206,
+          "us_per_shot": 214.71650390625,
+          "timings_us_per_shot": [
+            206.9017578125,
+            212.441796875,
+            216.9912109375,
+            220.8177734375
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 156,
+          "treatment_only": 3,
+          "control_only": 10,
+          "delta": -0.001708984375,
+          "ci95_low": -0.003746231735334701,
+          "ci95_high": 0.0002242339645917512,
+          "p_value": 0.09228515625,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 2539,
+            "both_failed": 17,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0016782382469855345,
+            "ci95_high": 0.0016782382469855354,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1124,
+            "both_failed": 128,
+            "treatment_only": 3,
+            "control_only": 10,
+            "delta": -0.006227758007117438,
+            "ci95_low": -0.01337516127361394,
+            "ci95_high": 0.0006220291321290877,
+            "p_value": 0.09228515625
+          }
+        }
+      },
+      "faults": 8100,
+      "detectors": 216,
+      "observables": 4,
+      "depth": 7,
+      "memory_retries": 274,
+      "budget_slots": {
+        "transfer": 2197815,
+        "memory": 5507324
+      }
+    },
+    {
+      "index": 14,
+      "arm": "scaled",
+      "code": "bb_72",
+      "distance": 6,
+      "rounds": 6,
+      "label": "BB-72 / 6 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041400,
+        1041401,
+        1041402,
+        1041403,
+        1041404,
+        1041405,
+        1041406,
+        1041407
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 103,
+      "decoders": {
+        "transfer": {
+          "failures": 17,
+          "ler": 0.004150390625,
+          "ci95_low": 0.0025929778542005417,
+          "ci95_high": 0.0066370031586699164,
+          "failures_per_seed": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            1,
+            3,
+            0
+          ],
+          "mean_iterations": 7.195556640625,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 3278,
+            "relay": 195,
+            "post": 623
+          },
+          "failed_exits": {
+            "bp": 3,
+            "relay": 4,
+            "post": 10
+          },
+          "damped_sweeps": 1671,
+          "us_per_shot": 306.6400390625,
+          "timings_us_per_shot": [
+            292.4943359375,
+            281.29453125,
+            323.516015625,
+            320.7857421875
+          ]
+        },
+        "memory": {
+          "failures": 17,
+          "ler": 0.004150390625,
+          "ci95_low": 0.0025929778542005417,
+          "ci95_high": 0.0066370031586699164,
+          "failures_per_seed": [
+            3,
+            2,
+            2,
+            3,
+            3,
+            1,
+            3,
+            0
+          ],
+          "mean_iterations": 7.195556640625,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 3278,
+            "relay": 195,
+            "post": 623
+          },
+          "failed_exits": {
+            "bp": 3,
+            "relay": 4,
+            "post": 10
+          },
+          "damped_sweeps": 1671,
+          "us_per_shot": 294.3525390625,
+          "timings_us_per_shot": [
+            295.0306640625,
+            293.6744140625,
+            307.7302734375,
+            288.9103515625
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 17,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010450676768341517,
+          "ci95_high": 0.001045067676834152,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 3232,
+            "both_failed": 3,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0013309519507185398,
+            "ci95_high": 0.0013309519507185398,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 623,
+            "both_failed": 10,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.006709689509288194,
+            "ci95_high": 0.006709689509288195,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 16308,
+      "detectors": 432,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 15,
+      "budget_slots": {
+        "transfer": 839022,
+        "memory": 971142
+      }
+    },
+    {
+      "index": 15,
+      "arm": "scaled",
+      "code": "bb_72",
+      "distance": 6,
+      "rounds": 6,
+      "label": "BB-72 / 6 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 6
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041500,
+        1041501,
+        1041502,
+        1041503,
+        1041504,
+        1041505,
+        1041506,
+        1041507
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 346,
+      "decoders": {
+        "transfer": {
+          "failures": 115,
+          "ler": 0.028076171875,
+          "ci95_low": 0.02344256118222798,
+          "ci95_high": 0.03359414649767285,
+          "failures_per_seed": [
+            14,
+            6,
+            15,
+            17,
+            10,
+            19,
+            10,
+            24
+          ],
+          "mean_iterations": 13.4375,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 2303,
+            "relay": 304,
+            "post": 1489
+          },
+          "failed_exits": {
+            "bp": 20,
+            "relay": 3,
+            "post": 92
+          },
+          "damped_sweeps": 4183,
+          "us_per_shot": 520.24970703125,
+          "timings_us_per_shot": [
+            559.6818359375,
+            550.21875,
+            478.2419921875,
+            490.2806640625
+          ]
+        },
+        "memory": {
+          "failures": 114,
+          "ler": 0.02783203125,
+          "ci95_low": 0.023219948082791268,
+          "ci95_high": 0.03332893585560926,
+          "failures_per_seed": [
+            14,
+            7,
+            16,
+            16,
+            9,
+            20,
+            10,
+            22
+          ],
+          "mean_iterations": 13.4375,
+          "shot_max_cluster_p99": 528.0,
+          "exits": {
+            "bp": 2303,
+            "relay": 304,
+            "post": 1489
+          },
+          "failed_exits": {
+            "bp": 20,
+            "relay": 3,
+            "post": 91
+          },
+          "damped_sweeps": 4183,
+          "us_per_shot": 528.2408203125,
+          "timings_us_per_shot": [
+            552.2443359375,
+            547.5208984375,
+            466.5689453125,
+            508.9607421875
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 110,
+          "treatment_only": 4,
+          "control_only": 5,
+          "delta": -0.000244140625,
+          "ci95_low": -0.0020067290329459026,
+          "ci95_high": 0.0014974837737567516,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 2150,
+            "both_failed": 18,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0019760887547512784,
+            "ci95_high": 0.0019760887547512775,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1489,
+            "both_failed": 87,
+            "treatment_only": 4,
+            "control_only": 5,
+            "delta": -0.000671591672263264,
+            "ci95_low": -0.005430048173531757,
+            "ci95_high": 0.004030136563222544,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 16308,
+      "detectors": 432,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 219,
+      "budget_slots": {
+        "transfer": 1104090,
+        "memory": 4652619
+      }
+    },
+    {
+      "index": 16,
+      "arm": "scaled",
+      "code": "bb_90",
+      "distance": 10,
+      "rounds": 10,
+      "label": "BB-90 / 10 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 10
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041600,
+        1041601,
+        1041602,
+        1041603,
+        1041604,
+        1041605,
+        1041606,
+        1041607
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 53,
+      "decoders": {
+        "transfer": {
+          "failures": 9,
+          "ler": 0.002197265625,
+          "ci95_low": 0.0011564392881765653,
+          "ci95_high": 0.0041709517926914125,
+          "failures_per_seed": [
+            0,
+            1,
+            2,
+            2,
+            2,
+            0,
+            0,
+            2
+          ],
+          "mean_iterations": 9.9189453125,
+          "shot_max_cluster_p99": 996.0,
+          "exits": {
+            "bp": 2985,
+            "relay": 111,
+            "post": 1000
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 9
+          },
+          "damped_sweeps": 2537,
+          "us_per_shot": 820.5875,
+          "timings_us_per_shot": [
+            820.6564453125,
+            801.6046875,
+            834.3009765625,
+            820.5185546875
+          ]
+        },
+        "memory": {
+          "failures": 6,
+          "ler": 0.00146484375,
+          "ci95_low": 0.0006715185421635895,
+          "ci95_high": 0.0031924013142034585,
+          "failures_per_seed": [
+            0,
+            1,
+            1,
+            2,
+            2,
+            0,
+            0,
+            0
+          ],
+          "mean_iterations": 9.9189453125,
+          "shot_max_cluster_p99": 996.0,
+          "exits": {
+            "bp": 2985,
+            "relay": 111,
+            "post": 1000
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 6
+          },
+          "damped_sweeps": 2537,
+          "us_per_shot": 784.28251953125,
+          "timings_us_per_shot": [
+            774.4376953125,
+            754.3951171875,
+            808.78984375,
+            794.12734375
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 6,
+          "treatment_only": 0,
+          "control_only": 3,
+          "delta": -0.000732421875,
+          "ci95_low": -0.0022096848520894254,
+          "ci95_high": 0.00044134334939062,
+          "p_value": 0.25,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 2902,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.001321978117227752,
+            "ci95_high": 0.001321978117227752,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1000,
+            "both_failed": 6,
+            "treatment_only": 0,
+            "control_only": 3,
+            "delta": -0.003,
+            "ci95_low": -0.00899373366501477,
+            "ci95_high": 0.0017784894730398836,
+            "p_value": 0.25
+          }
+        }
+      },
+      "faults": 34965,
+      "detectors": 900,
+      "observables": 8,
+      "depth": 7,
+      "memory_retries": 49,
+      "budget_slots": {
+        "transfer": 439073,
+        "memory": 848482
+      }
+    },
+    {
+      "index": 17,
+      "arm": "scaled",
+      "code": "bb_90",
+      "distance": 10,
+      "rounds": 10,
+      "label": "BB-90 / 10 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 10
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041700,
+        1041701,
+        1041702,
+        1041703,
+        1041704,
+        1041705,
+        1041706,
+        1041707
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 198,
+      "decoders": {
+        "transfer": {
+          "failures": 62,
+          "ler": 0.01513671875,
+          "ci95_low": 0.011826124044008677,
+          "ci95_high": 0.019355925336375732,
+          "failures_per_seed": [
+            9,
+            5,
+            6,
+            3,
+            12,
+            11,
+            8,
+            8
+          ],
+          "mean_iterations": 18.115478515625,
+          "shot_max_cluster_p99": 2796.0,
+          "exits": {
+            "bp": 1809,
+            "relay": 108,
+            "post": 2179
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 62
+          },
+          "damped_sweeps": 5834,
+          "us_per_shot": 1487.4623046875,
+          "timings_us_per_shot": [
+            1388.830078125,
+            1377.0994140625,
+            1600.46171875,
+            1586.09453125
+          ]
+        },
+        "memory": {
+          "failures": 56,
+          "ler": 0.013671875,
+          "ci95_low": 0.01054387645975476,
+          "ci95_high": 0.017711230471627787,
+          "failures_per_seed": [
+            8,
+            4,
+            6,
+            3,
+            10,
+            11,
+            7,
+            7
+          ],
+          "mean_iterations": 18.115478515625,
+          "shot_max_cluster_p99": 2796.0,
+          "exits": {
+            "bp": 1809,
+            "relay": 108,
+            "post": 2179
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 56
+          },
+          "damped_sweeps": 5834,
+          "us_per_shot": 1460.58994140625,
+          "timings_us_per_shot": [
+            1353.194140625,
+            1338.53203125,
+            1627.909375,
+            1567.9857421875
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 56,
+          "treatment_only": 0,
+          "control_only": 6,
+          "delta": -0.00146484375,
+          "ci95_low": -0.003122042763143055,
+          "ci95_high": -1.3192201801227616e-05,
+          "p_value": 0.03125,
+          "p_holm": 0.5625
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 1566,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.002447036163498911,
+            "ci95_high": 0.002447036163498911,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 2179,
+            "both_failed": 56,
+            "treatment_only": 0,
+            "control_only": 6,
+            "delta": -0.0027535566773749425,
+            "ci95_low": -0.005832907414038102,
+            "ci95_high": -4.516858264216146e-05,
+            "p_value": 0.03125
+          }
+        }
+      },
+      "faults": 34965,
+      "detectors": 900,
+      "observables": 8,
+      "depth": 7,
+      "memory_retries": 310,
+      "budget_slots": {
+        "transfer": 1500780,
+        "memory": 4237168
+      }
+    },
+    {
+      "index": 18,
+      "arm": "scaled",
+      "code": "bb_144",
+      "distance": 12,
+      "rounds": 12,
+      "label": "BB-144 / 12 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.002,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 12
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041800,
+        1041801,
+        1041802,
+        1041803,
+        1041804,
+        1041805,
+        1041806,
+        1041807
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 18,
+      "decoders": {
+        "transfer": {
+          "failures": 0,
+          "ler": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0009369774073651883,
+          "failures_per_seed": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_iterations": 13.5732421875,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 2551,
+            "relay": 30,
+            "post": 1515
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 0
+          },
+          "damped_sweeps": 3318,
+          "us_per_shot": 2225.54443359375,
+          "timings_us_per_shot": [
+            2261.3189453125,
+            2296.9220703125,
+            2189.769921875,
+            2166.7806640625
+          ]
+        },
+        "memory": {
+          "failures": 0,
+          "ler": 0.0,
+          "ci95_low": 0.0,
+          "ci95_high": 0.0009369774073651883,
+          "failures_per_seed": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "mean_iterations": 13.5732421875,
+          "shot_max_cluster_p99": 256.0,
+          "exits": {
+            "bp": 2551,
+            "relay": 30,
+            "post": 1515
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 0
+          },
+          "damped_sweeps": 3318,
+          "us_per_shot": 2142.90615234375,
+          "timings_us_per_shot": [
+            2267.115625,
+            2149.6833984375,
+            2136.12890625,
+            2061.9349609375
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 0,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0009369774073651883,
+          "ci95_high": 0.0009369774073651883,
+          "p_value": 1.0,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 2399,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0015987150573719077,
+            "ci95_high": 0.0015987150573719077,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 1515,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0025292032939875303,
+            "ci95_high": 0.0025292032939875303,
+            "p_value": 1.0
+          }
+        }
+      },
+      "faults": 67608,
+      "detectors": 1728,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 27,
+      "budget_slots": {
+        "transfer": 149946,
+        "memory": 375693
+      }
+    },
+    {
+      "index": 19,
+      "arm": "scaled",
+      "code": "bb_144",
+      "distance": 12,
+      "rounds": 12,
+      "label": "BB-144 / 12 rounds",
+      "schedule": "Archived",
+      "noise": "si1000",
+      "p": 0.003,
+      "configs": {
+        "transfer": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.35,
+          "transfer_strategy": "balanced"
+        },
+        "memory": {
+          "bp_max_iter": 24,
+          "bp_schedule": "serial",
+          "nms_alpha": 0.85,
+          "bp_damping": 0.2,
+          "cycle4_damping": 0.03,
+          "llr_clip": 35.0,
+          "relay_legs": 2,
+          "relay_iter_per_leg": 10,
+          "relay_gamma_min": -0.2,
+          "relay_gamma_max": 0.65,
+          "post_mode": "localized_cluster",
+          "osd_order": 64,
+          "cluster_growth_step": 4,
+          "max_cluster_vars": 256,
+          "cycle4_window": 2,
+          "bp_risk_threshold": 0,
+          "adaptive_lsd": true,
+          "cycle4_rebound_only": true,
+          "review_candidates": true,
+          "shortlist_size": 256,
+          "fast_review_ratio": 1.0,
+          "fast_posterior_threshold": 0.54,
+          "posterior_osd": true,
+          "calibrate_posterior": true,
+          "expansion_threshold": 0.05,
+          "transfer_strategy": "balanced",
+          "memory_distance": 12
+        }
+      },
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        1041900,
+        1041901,
+        1041902,
+        1041903,
+        1041904,
+        1041905,
+        1041906,
+        1041907
+      ],
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "shots": 4096,
+      "expanded": 262,
+      "decoders": {
+        "transfer": {
+          "failures": 32,
+          "ler": 0.0078125,
+          "ci95_low": 0.005539509852396456,
+          "ci95_high": 0.011007827282978652,
+          "failures_per_seed": [
+            6,
+            5,
+            6,
+            3,
+            2,
+            1,
+            3,
+            6
+          ],
+          "mean_iterations": 23.904052734375,
+          "shot_max_cluster_p99": 5280.0,
+          "exits": {
+            "bp": 1139,
+            "relay": 13,
+            "post": 2944
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 32
+          },
+          "damped_sweeps": 7541,
+          "us_per_shot": 3999.41357421875,
+          "timings_us_per_shot": [
+            4029.3216796875,
+            4225.5400390625,
+            3969.50546875,
+            3914.7568359375
+          ]
+        },
+        "memory": {
+          "failures": 30,
+          "ler": 0.00732421875,
+          "ci95_low": 0.0051352858767219015,
+          "ci95_high": 0.010436403775652586,
+          "failures_per_seed": [
+            6,
+            4,
+            5,
+            3,
+            2,
+            1,
+            3,
+            6
+          ],
+          "mean_iterations": 23.904052734375,
+          "shot_max_cluster_p99": 5280.0,
+          "exits": {
+            "bp": 1139,
+            "relay": 13,
+            "post": 2944
+          },
+          "failed_exits": {
+            "bp": 0,
+            "relay": 0,
+            "post": 30
+          },
+          "damped_sweeps": 7541,
+          "us_per_shot": 3838.98232421875,
+          "timings_us_per_shot": [
+            4058.646875,
+            3968.475,
+            3709.4896484375,
+            3678.65625
+          ]
+        }
+      },
+      "effects": {
+        "transfer": {
+          "shots": 4096,
+          "both_failed": 29,
+          "treatment_only": 1,
+          "control_only": 3,
+          "delta": -0.00048828125,
+          "ci95_low": -0.0019520952687451872,
+          "ci95_high": 0.0008707737368472879,
+          "p_value": 0.625,
+          "p_holm": 1.0
+        }
+      },
+      "stage_effects": {
+        "fast": {
+          "transfer": {
+            "shots": 820,
+            "both_failed": 0,
+            "treatment_only": 0,
+            "control_only": 0,
+            "delta": 0.0,
+            "ci95_low": -0.0046628617430750155,
+            "ci95_high": 0.0046628617430750155,
+            "p_value": 1.0
+          }
+        },
+        "post": {
+          "transfer": {
+            "shots": 2944,
+            "both_failed": 29,
+            "treatment_only": 1,
+            "control_only": 3,
+            "delta": -0.0006793478260869565,
+            "ci95_low": -0.0027097221697241734,
+            "ci95_high": 0.001206607026856212,
+            "p_value": 0.625
+          }
+        }
+      },
+      "faults": 67608,
+      "detectors": 1728,
+      "observables": 12,
+      "depth": 7,
+      "memory_retries": 493,
+      "budget_slots": {
+        "transfer": 2651070,
+        "memory": 6312555
+      }
+    }
+  ],
+  "arms": {
+    "fixed": {
+      "pooled": {
+        "shots": 98304,
+        "expanded": 6290,
+        "decoders": {
+          "transfer": {
+            "failures": 1723,
+            "ler": 0.017527262369791668
+          },
+          "memory": {
+            "failures": 1657,
+            "ler": 0.016855875651041668
+          }
+        },
+        "effects": {
+          "transfer": {
+            "shots": 98304,
+            "both_failed": 1625,
+            "treatment_only": 32,
+            "control_only": 98,
+            "delta": -0.00067138671875,
+            "ci95_low": -0.0009051168318470492,
+            "ci95_high": -0.0004426355574860673,
+            "p_value": 5.6110855005037056e-09
+          }
+        },
+        "stage_effects": {
+          "fast": {
+            "transfer": {
+              "shots": 60188,
+              "both_failed": 101,
+              "treatment_only": 0,
+              "control_only": 0,
+              "delta": 0.0,
+              "ci95_low": -7.145684224025883e-05,
+              "ci95_high": 7.145684224025902e-05,
+              "p_value": 1.0
+            }
+          },
+          "post": {
+            "transfer": {
+              "shots": 27982,
+              "both_failed": 1386,
+              "treatment_only": 32,
+              "control_only": 98,
+              "delta": -0.0023586591380172967,
+              "ci95_low": -0.003177388181411241,
+              "ci95_high": -0.0015563803969616432,
+              "p_value": 5.6110855005037056e-09
+            }
+          }
+        }
+      },
+      "by_code": {
+        "bb_36": {
+          "shots": 24576,
+          "expanded": 2137,
+          "decoders": {
+            "transfer": {
+              "failures": 618,
+              "ler": 0.025146484375
+            },
+            "memory": {
+              "failures": 596,
+              "ler": 0.024251302083333332
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 24576,
+              "both_failed": 580,
+              "treatment_only": 16,
+              "control_only": 38,
+              "delta": -0.0008951822916666666,
+              "ci95_low": -0.0015129337181590836,
+              "ci95_high": -0.0002936931127316268,
+              "p_value": 0.003838265880326096
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 18479,
+                "both_failed": 39,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.00023255224431175165,
+                "ci95_high": 0.00023255224431175165,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 3686,
+                "both_failed": 469,
+                "treatment_only": 16,
+                "control_only": 38,
+                "delta": -0.005968529571351058,
+                "ci95_low": -0.010014619369449508,
+                "ci95_high": -0.00199592608100838,
+                "p_value": 0.003838265880326096
+              }
+            }
+          }
+        },
+        "bb_72": {
+          "shots": 24576,
+          "expanded": 2379,
+          "decoders": {
+            "transfer": {
+              "failures": 639,
+              "ler": 0.0260009765625
+            },
+            "memory": {
+              "failures": 618,
+              "ler": 0.025146484375
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 24576,
+              "both_failed": 609,
+              "treatment_only": 9,
+              "control_only": 30,
+              "delta": -0.0008544921875,
+              "ci95_low": -0.0013888950565185275,
+              "ci95_high": -0.00033786604095503736,
+              "p_value": 0.0010650196345523
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 15953,
+                "both_failed": 62,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.00026860596284699646,
+                "ci95_high": 0.00026860596284699684,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 5791,
+                "both_failed": 483,
+                "treatment_only": 9,
+                "control_only": 30,
+                "delta": -0.003626316698324987,
+                "ci95_low": -0.0058658499336286165,
+                "ci95_high": -0.0014525945180249565,
+                "p_value": 0.0010650196345523
+              }
+            }
+          }
+        },
+        "bb_90": {
+          "shots": 24576,
+          "expanded": 1025,
+          "decoders": {
+            "transfer": {
+              "failures": 310,
+              "ler": 0.012613932291666666
+            },
+            "memory": {
+              "failures": 298,
+              "ler": 0.012125651041666666
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 24576,
+              "both_failed": 293,
+              "treatment_only": 5,
+              "control_only": 17,
+              "delta": -0.00048828125,
+              "ci95_low": -0.0009095725349066274,
+              "ci95_high": -8.650672173094381e-05,
+              "p_value": 0.01690053939819336
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 14492,
+                "both_failed": 0,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.0002650041966592153,
+                "ci95_high": 0.0002650041966592153,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 7374,
+                "both_failed": 292,
+                "treatment_only": 5,
+                "control_only": 17,
+                "delta": -0.0016273393002441008,
+                "ci95_low": -0.003016934017022103,
+                "ci95_high": -0.0002965478615362064,
+                "p_value": 0.01690053939819336
+              }
+            }
+          }
+        },
+        "bb_144": {
+          "shots": 24576,
+          "expanded": 749,
+          "decoders": {
+            "transfer": {
+              "failures": 156,
+              "ler": 0.00634765625
+            },
+            "memory": {
+              "failures": 145,
+              "ler": 0.005900065104166667
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 24576,
+              "both_failed": 143,
+              "treatment_only": 2,
+              "control_only": 13,
+              "delta": -0.0004475911458333333,
+              "ci95_low": -0.0008165713645531655,
+              "ci95_high": -0.00010857474432696796,
+              "p_value": 0.00738525390625
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 11264,
+                "both_failed": 0,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.00034092233501270596,
+                "ci95_high": 0.00034092233501270596,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 11131,
+                "both_failed": 142,
+                "treatment_only": 2,
+                "control_only": 13,
+                "delta": -0.0009882310663911597,
+                "ci95_low": -0.0017998341477980205,
+                "ci95_high": -0.00024138217610904635,
+                "p_value": 0.00738525390625
+              }
+            }
+          }
+        }
+      }
+    },
+    "scaled": {
+      "pooled": {
+        "shots": 32768,
+        "expanded": 1578,
+        "decoders": {
+          "transfer": {
+            "failures": 431,
+            "ler": 0.013153076171875
+          },
+          "memory": {
+            "failures": 412,
+            "ler": 0.0125732421875
+          }
+        },
+        "effects": {
+          "transfer": {
+            "shots": 32768,
+            "both_failed": 404,
+            "treatment_only": 8,
+            "control_only": 27,
+            "delta": -0.000579833984375,
+            "ci95_low": -0.0009643235465095087,
+            "ci95_high": -0.00021141880581164522,
+            "p_value": 0.0018782254774123432
+          }
+        },
+        "stage_effects": {
+          "fast": {
+            "transfer": {
+              "shots": 19015,
+              "both_failed": 42,
+              "treatment_only": 0,
+              "control_only": 0,
+              "delta": 0.0,
+              "ci95_low": -0.00022596285309242303,
+              "ci95_high": 0.00022596285309242303,
+              "p_value": 1.0
+            }
+          },
+          "post": {
+            "transfer": {
+              "shots": 11344,
+              "both_failed": 338,
+              "treatment_only": 8,
+              "control_only": 27,
+              "delta": -0.0016748942172073343,
+              "ci95_low": -0.002781677536021295,
+              "ci95_high": -0.0006151677794647425,
+              "p_value": 0.0018782254774123432
+            }
+          }
+        }
+      },
+      "by_code": {
+        "bb_36": {
+          "shots": 8192,
+          "expanded": 598,
+          "decoders": {
+            "transfer": {
+              "failures": 196,
+              "ler": 0.02392578125
+            },
+            "memory": {
+              "failures": 189,
+              "ler": 0.0230712890625
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 8192,
+              "both_failed": 186,
+              "treatment_only": 3,
+              "control_only": 10,
+              "delta": -0.0008544921875,
+              "ci95_low": -0.0018796576551289624,
+              "ci95_high": 0.00011987535433367284,
+              "p_value": 0.09228515625
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 5946,
+                "both_failed": 21,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.0007208103677126016,
+                "ci95_high": 0.0007208103677126016,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 1594,
+                "both_failed": 150,
+                "treatment_only": 3,
+                "control_only": 10,
+                "delta": -0.00439146800501882,
+                "ci95_low": -0.009478418541007325,
+                "ci95_high": 0.00047942851177589733,
+                "p_value": 0.09228515625
+              }
+            }
+          }
+        },
+        "bb_72": {
+          "shots": 8192,
+          "expanded": 449,
+          "decoders": {
+            "transfer": {
+              "failures": 132,
+              "ler": 0.01611328125
+            },
+            "memory": {
+              "failures": 131,
+              "ler": 0.0159912109375
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 8192,
+              "both_failed": 127,
+              "treatment_only": 4,
+              "control_only": 5,
+              "delta": -0.0001220703125,
+              "ci95_low": -0.0010091787861979608,
+              "ci95_high": 0.0007548255403330331,
+              "p_value": 1.0
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 5382,
+                "both_failed": 21,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.0007958290247150629,
+                "ci95_high": 0.0007958290247150629,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 2112,
+                "both_failed": 97,
+                "treatment_only": 4,
+                "control_only": 5,
+                "delta": -0.0004734848484848485,
+                "ci95_low": -0.0038533951315639,
+                "ci95_high": 0.002866339041915232,
+                "p_value": 1.0
+              }
+            }
+          }
+        },
+        "bb_90": {
+          "shots": 8192,
+          "expanded": 251,
+          "decoders": {
+            "transfer": {
+              "failures": 71,
+              "ler": 0.0086669921875
+            },
+            "memory": {
+              "failures": 62,
+              "ler": 0.007568359375
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 8192,
+              "both_failed": 62,
+              "treatment_only": 0,
+              "control_only": 9,
+              "delta": -0.0010986328125,
+              "ci95_low": -0.002046700748410399,
+              "ci95_high": -0.00028064813078242795,
+              "p_value": 0.00390625
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 4468,
+                "both_failed": 0,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.0008590328740561361,
+                "ci95_high": 0.0008590328740561361,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 3179,
+                "both_failed": 62,
+                "treatment_only": 0,
+                "control_only": 9,
+                "delta": -0.0028310789556464295,
+                "ci95_low": -0.005249311985645308,
+                "ci95_high": -0.0007340714960205439,
+                "p_value": 0.00390625
+              }
+            }
+          }
+        },
+        "bb_144": {
+          "shots": 8192,
+          "expanded": 280,
+          "decoders": {
+            "transfer": {
+              "failures": 32,
+              "ler": 0.00390625
+            },
+            "memory": {
+              "failures": 30,
+              "ler": 0.003662109375
+            }
+          },
+          "effects": {
+            "transfer": {
+              "shots": 8192,
+              "both_failed": 29,
+              "treatment_only": 1,
+              "control_only": 3,
+              "delta": -0.000244140625,
+              "ci95_low": -0.0009789229774075099,
+              "ci95_high": 0.0004376506004252906,
+              "p_value": 0.625
+            }
+          },
+          "stage_effects": {
+            "fast": {
+              "transfer": {
+                "shots": 3219,
+                "both_failed": 0,
+                "treatment_only": 0,
+                "control_only": 0,
+                "delta": 0.0,
+                "ci95_low": -0.001191947810581969,
+                "ci95_high": 0.001191947810581969,
+                "p_value": 1.0
+              }
+            },
+            "post": {
+              "transfer": {
+                "shots": 4459,
+                "both_failed": 29,
+                "treatment_only": 1,
+                "control_only": 3,
+                "delta": -0.00044853106077595876,
+                "ci95_low": -0.0017940368066646775,
+                "ci95_high": 0.0008005609487423395,
+                "p_value": 0.625
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "configs": {
+    "transfer": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.0,
+      "fast_posterior_threshold": 0.54,
+      "posterior_osd": true,
+      "calibrate_posterior": true,
+      "expansion_threshold": 0.35,
+      "transfer_strategy": "balanced"
+    },
+    "memory": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.0,
+      "fast_posterior_threshold": 0.54,
+      "posterior_osd": true,
+      "calibrate_posterior": true,
+      "expansion_threshold": 0.05,
+      "transfer_strategy": "balanced",
+      "memory_distance": 6
+    }
+  },
+  "pooled": {
+    "shots": 131072,
+    "expanded": 7868,
+    "decoders": {
+      "transfer": {
+        "failures": 2154,
+        "ler": 0.0164337158203125
+      },
+      "memory": {
+        "failures": 2069,
+        "ler": 0.01578521728515625
+      }
+    },
+    "effects": {
+      "transfer": {
+        "shots": 131072,
+        "both_failed": 2029,
+        "treatment_only": 40,
+        "control_only": 125,
+        "delta": -0.00064849853515625,
+        "ci95_low": -0.0008451148903463588,
+        "ci95_high": -0.0004557295184351949,
+        "p_value": 2.1974998602259392e-11
+      }
+    },
+    "stage_effects": {
+      "fast": {
+        "transfer": {
+          "shots": 79203,
+          "both_failed": 143,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -5.4291279305084634e-05,
+          "ci95_high": 5.4291279305084634e-05,
+          "p_value": 1.0
+        }
+      },
+      "post": {
+        "transfer": {
+          "shots": 39326,
+          "both_failed": 1724,
+          "treatment_only": 40,
+          "control_only": 125,
+          "delta": -0.0021614199257488685,
+          "ci95_low": -0.002815390903113066,
+          "ci95_high": -0.0015197651204028298,
+          "p_value": 2.1974998602259392e-11
+        }
+      }
+    }
+  },
+  "shots_sha256": "50c29d57bd2bf822a1efcb29e67f6da13051cad0e285a802c27fae5af691b62d"
+}

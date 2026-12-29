@@ -61,6 +61,7 @@ class DecoderConfig:
     calibrate_posterior: bool = False
     expansion_threshold: float = 0.0  # zero disables candidate expansion
     transfer_strategy: Literal["off", "bp", "balanced", "prior"] = "off"
+    memory_distance: int = 0  # nominal BB distance, zero disables the memory preset
 
 
 @dataclass
@@ -94,6 +95,8 @@ class DecodingTelemetry:
     candidate_expansions: int = 0
     budget_slots: int = 0  # nominal OSD assignments on the common expanded list
     shot_budget_slots: list[int] = field(default_factory=list)
+    memory_retries: int = 0
+    shot_memory_retries: list[int] = field(default_factory=list)
     shot_expanded: list[bool] = field(default_factory=list)
     shot_probe_raw_risk: list[float] = field(default_factory=list)
     shot_probe_risk: list[float] = field(default_factory=list)
@@ -328,7 +331,7 @@ def _bp_serial_nms_leg(
             if start == end:
                 continue
 
-            sign_prod = 1 if syndrome[d] == 0 else -1
+            negative = syndrome[d] != 0
             min1 = 1e30
             min2 = 1e30
             min1_pos = -1
@@ -337,19 +340,28 @@ def _bp_serial_nms_leg(
             for idx in range(start, end):
                 j = chk_edges[idx]
                 val = posterior[j] - c2v_msgs[idx]
-                # The second pass only needs the sign. Positive clipping
-                # preserves it, so clip the magnitude in one operation.
+                # Positive clipping preserves the sign used in the second pass.
                 if llr_clip <= 0.0:
                     val = llr_clip if val > llr_clip else max(val, -llr_clip)
                 v2c_scratch[idx - start] = val
 
-                sign_prod = -sign_prod if val < 0.0 else sign_prod
-                aval = min(-val if val < 0.0 else val, magnitude_limit)
+                negative ^= val < 0.0
+                aval = -val if val < 0.0 else val
                 # The larger of the old minimum and this input competes
                 # for second place. Retain the first index on equal minima.
                 min1_pos = idx if aval < min1 else min1_pos
                 min2 = min(min2, max(aval, min1))
                 min1 = min(min1, aval)
+
+            # Clipping commutes with the two order statistics. Any tie
+            # created by clipping makes the outgoing magnitudes identical.
+            min1 = min(min1, magnitude_limit)
+            if end - start > 1:
+                min2 = min(min2, magnitude_limit)
+            elif magnitude_limit < 1e30:
+                # Exclude a singleton even if its input exceeded the sentinel.
+                min1_pos = start
+            sign_prod = -1 if negative else 1
 
             # Pass 2: emit new c2v messages and immediately update posterior[j] in-place
             if fixed_gain:
@@ -1435,6 +1447,10 @@ class CoDesignedQLDPCDecoder:
             raise ValueError("Unknown transfer_strategy")
         if self.config.transfer_strategy != "off" and not self.config.calibrate_posterior:
             raise ValueError("Transfer search requires posterior calibration")
+        if self.config.memory_distance:
+            _check_memory_distance(self.config.memory_distance)
+            if self.config.transfer_strategy != "balanced":
+                raise ValueError("Memory search requires the balanced transfer strategy")
         if self.config.adaptive_lsd and self.config.post_mode != "localized_cluster":
             raise ValueError("Adaptive LSD requires localized_cluster post-processing")
         self._review = None
@@ -1466,7 +1482,9 @@ class CoDesignedQLDPCDecoder:
         )
 
         if self.config.transfer_strategy != "off":
-            from .transfer import pivot_basis
+            from .transfer import memory_map, pivot_basis
+            distance = self.config.memory_distance
+            self._memory = memory_map(distance, self.dem.priors, self.dem.num_detectors) if distance else None
             self._basis = pivot_basis(self._packed_h_dem, self.dem.prior_llrs)
             self._prior_weight = {"bp": 0., "balanced": -1., "prior": 3.}[self.config.transfer_strategy]
 
@@ -1595,16 +1613,16 @@ class CoDesignedQLDPCDecoder:
                     posterior, self.dem.obs_matrix, self.config.shortlist_size, self.config.osd_order,
                     self._expected_cost, self._cost_scale, self.config.expansion_threshold)
             if self.config.transfer_strategy != "off":
-                from .transfer import solve_transfer
-                candidate, solved, width, expanded, raw, risk, label, slots = solve_transfer(
-                    *args, self._basis, self._prior_weight,
+                from .transfer import _solve_transfer
+                candidate, solved, width, expanded, raw, risk, label, slots, retries = _solve_transfer(
+                    *args, self._basis, self._prior_weight, self._memory,
                 )
             else:
                 from .adaptive_list import solve_adaptive
                 candidate, solved, width, expanded, raw, risk, label = solve_adaptive(*args)
-                slots = 0
+                slots = retries = 0
             if diagnostics is not None:
-                diagnostics.extend((expanded, raw, risk, label, slots))
+                diagnostics.extend((expanded, raw, risk, label, slots, retries))
             if solved:
                 budget[4] += 1
                 return candidate, [width]
@@ -1664,6 +1682,8 @@ class CoDesignedQLDPCDecoder:
         64 observables, bit i of shot_probe_label is the original logical bit i.
         The transfer preset counts expanded-list assignments in shot_budget_slots.
         The count includes assignments pruned by the prior-weight bound.
+        Memory sums this budget across all expanded rankings. Its
+        shot_memory_retries counts extra rankings after the first (0 to 2).
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1700,6 +1720,7 @@ class CoDesignedQLDPCDecoder:
             total.shortlist_solved += stats.shortlist_solved
             total.candidate_expansions += stats.candidate_expansions
             total.budget_slots += stats.budget_slots
+            total.memory_retries += stats.memory_retries
             total.cluster_sizes.extend(stats.cluster_sizes)
             total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
             if trace:
@@ -1714,6 +1735,7 @@ class CoDesignedQLDPCDecoder:
                 total.shot_fast_error_probability.extend(stats.shot_fast_error_probability)
                 total.shot_expanded.extend(stats.shot_expanded)
                 total.shot_budget_slots.extend(stats.shot_budget_slots)
+                total.shot_memory_retries.extend(stats.shot_memory_retries)
                 total.shot_probe_raw_risk.extend(stats.shot_probe_raw_risk)
                 total.shot_probe_risk.extend(stats.shot_probe_risk)
                 total.shot_probe_label.extend(stats.shot_probe_label)
@@ -1756,6 +1778,8 @@ class CoDesignedQLDPCDecoder:
             telemetry.shot_fast_review_ratio = [0.0] * n_shots
         if trace and self.config.transfer_strategy != "off":
             telemetry.shot_budget_slots = [0] * n_shots
+        if trace and self.config.memory_distance:
+            telemetry.shot_memory_retries = [0] * n_shots
         if trace and self.config.calibrate_posterior:
             telemetry.shot_expanded = [False] * n_shots
             telemetry.shot_probe_raw_risk = [-1.] * n_shots
@@ -1858,7 +1882,10 @@ class CoDesignedQLDPCDecoder:
                     details = [] if self.config.calibrate_posterior else None
                     fault_est, c_sizes = self._solve_localized_clusters(syn, fault_est, post, budget, details)
                     if details:
-                        expanded, raw, risk, label, slots = details
+                        expanded, raw, risk, label, slots, retries = details
+                        telemetry.memory_retries += retries
+                        if trace and self.config.memory_distance:
+                            telemetry.shot_memory_retries[s_idx] = retries
                         telemetry.budget_slots += slots
                         if trace and self.config.transfer_strategy != "off":
                             telemetry.shot_budget_slots[s_idx] = slots
@@ -1991,4 +2018,17 @@ def make_transfer_relay_lsd_config(*, strategy: str = "balanced", expansion_thre
         raise ValueError("strategy must be bp, balanced or prior")
     cfg = make_calibrated_relay_lsd_config(expansion_threshold=expansion_threshold)
     cfg.transfer_strategy = strategy
+    return cfg
+
+
+def _check_memory_distance(distance):
+    if not isinstance(distance, (int, np.integer)) or distance not in (6, 10, 12):
+        raise ValueError("Memory calibration requires BB distance 6, 10 or 12")
+
+
+def make_memory_relay_lsd_config(*, distance: int, expansion_threshold: float = .05) -> DecoderConfig:
+    """Use distance-conditioned list risk and bounded OSD retries for BB memory circuits."""
+    _check_memory_distance(distance)
+    cfg = make_transfer_relay_lsd_config(expansion_threshold=expansion_threshold)
+    cfg.memory_distance = int(distance)
     return cfg

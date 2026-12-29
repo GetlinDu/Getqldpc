@@ -14,6 +14,29 @@ from .shortlist import _cost, _pack_ranked
 COEFFICIENTS = (8.537802, .161488, 1.739917, 1.534589, 9.447063, -.225536)
 
 
+# Frozen before evaluation. See benchmarks/calibrate_memory.py and calibration.json.
+MEMORY_COEFFICIENTS = {
+    6: (-3.090184, .833421, .02157, -1.466895, -.912172),
+    10: (2.689991, 1.35042, -.026658, 1.982018, .727486),
+    12: (11.162151, 1.337835, .133793, 4.686964, -.410156),
+}
+
+
+def memory_map(distance, priors, rows):
+    """Precompute graph features using expected fault count per detector."""
+    b, transfer, raw, load, size = MEMORY_COEFFICIENTS[distance]
+    m = max(1, rows)
+    offset = b + load * log(max(1e-12, priors.sum() / m)) + size * log(m / 108.)
+    return offset, transfer, raw
+
+
+@njit(cache=True)
+def memory_risk(raw, transfer, factors):
+    b, w, z = factors
+    value = b + w * _logit(transfer) + z * _logit(raw)
+    return 1. / (1. + exp(-min(40., max(-40., value))))
+
+
 def pivot_basis(packed, prior):
     """Choose a full-rank subset once per graph, preferring cheap faults."""
     order = np.argsort(prior, kind="stable").astype(np.int64)
@@ -43,6 +66,13 @@ def assignment_count(free, order, triples):
 @njit(cache=True, nogil=True)
 def solve_transfer(ptr, checks, syndrome, prior, posterior, obs, size, order,
                    expected, scale, threshold, basis, prior_weight):
+    return _solve_transfer(ptr, checks, syndrome, prior, posterior, obs, size, order,
+                           expected, scale, threshold, basis, prior_weight, None)[:8]
+
+
+@njit(cache=True, nogil=True)
+def _solve_transfer(ptr, checks, syndrome, prior, posterior, obs, size, order,
+                    expected, scale, threshold, basis, prior_weight, memory):
     hard, ok, mass, cost = probe(ptr, checks, syndrome, prior, posterior, obs, size, order)
     width = min(size, len(prior))
     label = np.uint64(0)
@@ -51,9 +81,11 @@ def solve_transfer(ptr, checks, syndrome, prior, posterior, obs, size, order,
         label = _label(hard, obs)
         raw = 1. - mass
         risk = transfer_risk(raw, (cost - expected) / scale, expected, len(syndrome), syndrome.sum())
+        if memory is not None:
+            risk = memory_risk(raw, risk, memory)
 
     if not threshold or (ok and risk < threshold and cost <= 1.5 * expected):
-        return hard, ok, width, False, raw, risk, label, 0
+        return hard, ok, width, False, raw, risk, label, 0, 0
 
     # Keep the same candidate columns and rank for every strategy. The
     # syndrome-independent basis guarantees reachability on valid inputs.
@@ -66,16 +98,38 @@ def solve_transfer(ptr, checks, syndrome, prior, posterior, obs, size, order,
     # ordering for diversity. If it failed, favor cheap pivots instead.
     if prior_weight < 0.:
         prior_weight = 0. if ok else 3.
+    # Reuse one packed system. Never add class masses across overlapping lists.
     prices = prior[chosen]
-    local, reachable, _ = posterior_list(
-        packed, m, width, syndrome, posterior[chosen] + prior_weight * prices, prices,
-        order + 16, np.ascontiguousarray(obs[:, chosen]), 32,
-    )
+    soft = posterior[chosen]
+    local_obs = np.ascontiguousarray(obs[:, chosen])
+    initial_ok = ok
+    retries = 0
+    if memory is not None:
+        if not initial_ok:
+            retries = 2
+        elif risk >= .15 or raw >= .05:
+            retries = 1 + int(risk >= .35)
+
     slots = 0
-    if reachable:
-        slots = assignment_count(width - len(basis), order + 16, 32)
-        if _cost(local, prices) < cost:
+    for attempt in range(1 + retries):
+        if attempt == 1:
+            prior_weight = .45 if initial_ok else 0.
+        elif attempt == 2:
+            prior_weight = 3. if initial_ok else 6.
+        local, reachable, _ = posterior_list(
+            packed, m, width, syndrome, soft + prior_weight * prices, prices,
+            order + 16, local_obs, 32,
+        )
+        if not reachable:
+            break
+        slots += assignment_count(width - len(basis), order + 16, 32)
+        new_cost = _cost(local, prices)
+        if new_cost < cost:
             hard[:] = 0
             hard[chosen] = local
+            cost = new_cost
             ok = True
-    return hard, ok, width, True, raw, risk, label, slots
+        # Skip the last ranking once an infeasible probe has a cheap recovery.
+        if attempt == 1 and not initial_ok and cost <= expected:
+            break
+    return hard, ok, width, True, raw, risk, label, slots, attempt

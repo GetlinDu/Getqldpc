@@ -128,15 +128,32 @@ def rref_packed_ordered(
     pivot_cols = np.empty(min(rows, n_cols), dtype=np.int64)
     rank = 0
 
+    # An OR over each 16-row group rules out most pivot-column probes on
+    # tall, sparse shortlists. Maintaining hints costs more for wide rows.
+    grouped = rows >= 256 and n_cols <= 2 * rows
+    shift = 4 if grouped else 31  # one group for a direct scan
+    step = 1 << shift
+    groups = (rows + step - 1) >> shift
+    hint = np.zeros((groups if grouped else 0, n_words), np.uint64)
+    if grouped:
+        for r in range(rows):
+            for w in range(n_words):
+                hint[r >> shift, w] |= work[r, w]
+
     for idx in range(col_order.shape[0]):
         c = col_order[idx]
         word_idx = c >> 6
         bit_mask = np.uint64(1) << np.uint64(c & 63)
 
         piv_row = -1
-        for r in range(rank, rows):
-            if work[r, word_idx] & bit_mask:
-                piv_row = r
+        for group in range(rank >> shift, groups):
+            if grouped and not (hint[group, word_idx] & bit_mask):
+                continue
+            for r in range(max(rank, group * step), min(rows, (group + 1) * step)):
+                if work[r, word_idx] & bit_mask:
+                    piv_row = r
+                    break
+            if piv_row >= 0:
                 break
 
         if piv_row == -1:
@@ -147,17 +164,31 @@ def rref_packed_ordered(
                 tmp = work[rank, w]
                 work[rank, w] = work[piv_row, w]
                 work[piv_row, w] = tmp
+                if grouped:
+                    hint[rank >> shift, w] |= work[rank, w]
+                    hint[piv_row >> shift, w] |= tmp
             for w in range(rhs_words):
                 tmp_r = work_rhs[rank, w]
                 work_rhs[rank, w] = work_rhs[piv_row, w]
                 work_rhs[piv_row, w] = tmp_r
 
-        for r in range(rows):
-            if r != rank and (work[r, word_idx] & bit_mask):
-                for w in range(n_words):
-                    work[r, w] ^= work[rank, w]
-                for w in range(rhs_words):
-                    work_rhs[r, w] ^= work_rhs[rank, w]
+        # The failed probes preceding piv_row were zero. After swapping,
+        # the row at piv_row is zero in this column, too (or is the pivot).
+        for segment in range(2):
+            lo = 0 if segment == 0 else piv_row + 1
+            hi = rank if segment == 0 else rows
+            for group in range(lo >> shift, (hi + step - 1) >> shift):
+                if grouped and not (hint[group, word_idx] & bit_mask):
+                    continue
+                for r in range(max(lo, group * step), min(hi, (group + 1) * step)):
+                    if work[r, word_idx] & bit_mask:
+                        for w in range(n_words):
+                            work[r, w] ^= work[rank, w]
+                            if grouped:
+                                # Stale ones only cost an extra row scan.
+                                hint[group, w] |= work[rank, w]
+                        for w in range(rhs_words):
+                            work_rhs[r, w] ^= work_rhs[rank, w]
 
         pivot_cols[rank] = c
         rank += 1
