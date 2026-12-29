@@ -1,0 +1,1350 @@
+{
+  "study": "adaptive",
+  "getqldpc": "0.4.0",
+  "baseline": "0.3.0",
+  "baseline_sha256": "39a879e3669f90f880dc8c0c6de491f6c13de96abdbc531f44542ff44f9db6e9",
+  "python": "3.12.13",
+  "os": "Windows-11-10.0.22631-SP0",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "scipy": "1.18.1",
+  "stim": "1.16.0",
+  "workers": 8,
+  "shots_per_seed": 2048,
+  "code": "mixed",
+  "basis": "Z",
+  "noise": "si1000",
+  "rounds": 3,
+  "decoder_seed": 403000,
+  "methods": [
+    "off",
+    "static",
+    "handoff",
+    "full_lsd",
+    "adaptive"
+  ],
+  "configs": {
+    "off": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.0,
+      "llr_clip": 35.0,
+      "relay_legs": 4,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 8,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256
+    },
+    "static": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.12,
+      "llr_clip": 35.0,
+      "relay_legs": 4,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 8,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256
+    },
+    "handoff": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.0,
+      "llr_clip": 35.0,
+      "relay_legs": 4,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 8,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 3,
+      "bp_risk_threshold": 10,
+      "adaptive_lsd": true
+    },
+    "full_lsd": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.06,
+      "llr_clip": 35.0,
+      "relay_legs": 4,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 8,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 3,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": false
+    },
+    "adaptive": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.06,
+      "llr_clip": 35.0,
+      "relay_legs": 4,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 8,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 3,
+      "bp_risk_threshold": 10,
+      "adaptive_lsd": true
+    }
+  },
+  "cells": [
+    {
+      "index": 0,
+      "code": "bb_36",
+      "schedule": "Archived",
+      "label": "BB-36 / Archived",
+      "p": 0.002,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        403100,
+        403101,
+        403102,
+        403103
+      ],
+      "faults": 3726,
+      "detectors": 108,
+      "observables": 4,
+      "depth": 7,
+      "decoders": {
+        "off": {
+          "failures": 51,
+          "ler": 0.0062255859375,
+          "ci95_low": 0.00473848194245755,
+          "ci95_high": 0.008175562253307523,
+          "failures_per_seed": [
+            11,
+            15,
+            13,
+            12
+          ],
+          "mean_iterations": 6.629638671875,
+          "shot_max_cluster_p99": 32.0,
+          "exits": {
+            "bp": 7465,
+            "relay": 400,
+            "post": 327
+          },
+          "failed_exits": {
+            "bp": 5,
+            "relay": 6,
+            "post": 40
+          },
+          "us_per_shot": 85.5988525390625,
+          "timings_us_per_shot": [
+            81.086767578125,
+            85.965673828125,
+            85.48515625,
+            84.761767578125,
+            81.417236328125,
+            85.71806640625,
+            92.431591796875,
+            85.712548828125
+          ]
+        },
+        "static": {
+          "failures": 56,
+          "ler": 0.0068359375,
+          "ci95_low": 0.005268313510080834,
+          "ci95_high": 0.008865861657012093,
+          "failures_per_seed": [
+            11,
+            13,
+            16,
+            16
+          ],
+          "mean_iterations": 9.761962890625,
+          "shot_max_cluster_p99": 34.0,
+          "exits": {
+            "bp": 6772,
+            "relay": 1009,
+            "post": 411
+          },
+          "failed_exits": {
+            "bp": 6,
+            "relay": 6,
+            "post": 44
+          }
+        },
+        "handoff": {
+          "failures": 56,
+          "ler": 0.0068359375,
+          "ci95_low": 0.005268313510080834,
+          "ci95_high": 0.008865861657012093,
+          "failures_per_seed": [
+            12,
+            15,
+            15,
+            14
+          ],
+          "mean_iterations": 5.335205078125,
+          "shot_max_cluster_p99": 32.0,
+          "exits": {
+            "bp": 7394,
+            "relay": 466,
+            "post": 332
+          },
+          "failed_exits": {
+            "bp": 4,
+            "relay": 9,
+            "post": 43
+          },
+          "damped_sweeps": 0,
+          "shortened_legs": 1775,
+          "local_eliminations": 535,
+          "local_elimination_columns": 18334,
+          "local_solves_skipped": 338,
+          "global_fallbacks": 0,
+          "risk": {
+            "tp": 9,
+            "fp": 438,
+            "fn": 4,
+            "tn": 7409,
+            "precision": 0.020134228187919462,
+            "recall": 0.6923076923076923
+          }
+        },
+        "full_lsd": {
+          "failures": 58,
+          "ler": 0.007080078125,
+          "ci95_low": 0.005481257610333419,
+          "ci95_high": 0.00914096994529065,
+          "failures_per_seed": [
+            12,
+            16,
+            15,
+            15
+          ],
+          "mean_iterations": 5.2188720703125,
+          "shot_max_cluster_p99": 32.0,
+          "exits": {
+            "bp": 7397,
+            "relay": 485,
+            "post": 310
+          },
+          "failed_exits": {
+            "bp": 5,
+            "relay": 9,
+            "post": 44
+          },
+          "damped_sweeps": 2553,
+          "shortened_legs": 1740,
+          "local_eliminations": 840,
+          "local_elimination_columns": 21355,
+          "local_solves_skipped": 0,
+          "global_fallbacks": 1
+        },
+        "adaptive": {
+          "failures": 58,
+          "ler": 0.007080078125,
+          "ci95_low": 0.005481257610333419,
+          "ci95_high": 0.00914096994529065,
+          "failures_per_seed": [
+            12,
+            16,
+            15,
+            15
+          ],
+          "mean_iterations": 5.2188720703125,
+          "shot_max_cluster_p99": 32.0,
+          "exits": {
+            "bp": 7397,
+            "relay": 485,
+            "post": 310
+          },
+          "failed_exits": {
+            "bp": 5,
+            "relay": 9,
+            "post": 44
+          },
+          "damped_sweeps": 2553,
+          "shortened_legs": 1740,
+          "local_eliminations": 515,
+          "local_elimination_columns": 19504,
+          "local_solves_skipped": 325,
+          "global_fallbacks": 1,
+          "risk": {
+            "tp": 9,
+            "fp": 459,
+            "fn": 5,
+            "tn": 7409,
+            "precision": 0.019230769230769232,
+            "recall": 0.6428571428571429
+          },
+          "us_per_shot": 67.5282470703125,
+          "timings_us_per_shot": [
+            62.124462890625,
+            67.01201171875,
+            68.74462890625,
+            68.300048828125,
+            64.653173828125,
+            67.078857421875,
+            68.542822265625,
+            67.97763671875
+          ]
+        }
+      },
+      "shots": 8192,
+      "effect": {
+        "shots": 8192,
+        "both_failed": 41,
+        "treatment_only": 17,
+        "control_only": 10,
+        "delta": 0.0008544921875,
+        "ci95_low": -0.0004592950979038226,
+        "ci95_high": 0.0022346238578794825,
+        "p_value": 0.24778856337070465,
+        "p_holm": 0.743365690112114
+      },
+      "pulse_effect": {
+        "shots": 8192,
+        "both_failed": 50,
+        "treatment_only": 8,
+        "control_only": 6,
+        "delta": 0.000244140625,
+        "ci95_low": -0.0007781258193943377,
+        "ci95_high": 0.001292271592378554,
+        "p_value": 0.79052734375,
+        "p_holm": 1.0
+      },
+      "rescued_by_old_exit": {
+        "bp": 0,
+        "relay": 0,
+        "post": 10
+      },
+      "introduced_by_new_exit": {
+        "bp": 0,
+        "relay": 2,
+        "post": 15
+      }
+    },
+    {
+      "index": 1,
+      "code": "bb_36",
+      "schedule": "Archived",
+      "label": "BB-36 / Archived",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        403110,
+        403111,
+        403112,
+        403113
+      ],
+      "faults": 3726,
+      "detectors": 108,
+      "observables": 4,
+      "depth": 7,
+      "decoders": {
+        "off": {
+          "failures": 206,
+          "ler": 0.025146484375,
+          "ci95_low": 0.021972065782777495,
+          "ci95_high": 0.02876603852415109,
+          "failures_per_seed": [
+            43,
+            54,
+            54,
+            55
+          ],
+          "mean_iterations": 12.7406005859375,
+          "shot_max_cluster_p99": 83.27000000000044,
+          "exits": {
+            "bp": 6556,
+            "relay": 863,
+            "post": 773
+          },
+          "failed_exits": {
+            "bp": 26,
+            "relay": 31,
+            "post": 149
+          },
+          "us_per_shot": 160.97402343750002,
+          "timings_us_per_shot": [
+            162.4107421875,
+            165.16484375,
+            159.8224609375,
+            152.56103515625,
+            159.096142578125,
+            169.887451171875,
+            162.1255859375,
+            150.704248046875
+          ]
+        },
+        "static": {
+          "failures": 227,
+          "ler": 0.0277099609375,
+          "ci95_low": 0.024370850048568538,
+          "ci95_high": 0.03149180433793704,
+          "failures_per_seed": [
+            57,
+            59,
+            60,
+            51
+          ],
+          "mean_iterations": 17.9844970703125,
+          "shot_max_cluster_p99": 90.09000000000015,
+          "exits": {
+            "bp": 5441,
+            "relay": 1738,
+            "post": 1013
+          },
+          "failed_exits": {
+            "bp": 12,
+            "relay": 28,
+            "post": 187
+          }
+        },
+        "handoff": {
+          "failures": 205,
+          "ler": 0.0250244140625,
+          "ci95_low": 0.02185805734294577,
+          "ci95_high": 0.028636020769717246,
+          "failures_per_seed": [
+            45,
+            55,
+            51,
+            54
+          ],
+          "mean_iterations": 9.8924560546875,
+          "shot_max_cluster_p99": 93.09000000000015,
+          "exits": {
+            "bp": 6414,
+            "relay": 1007,
+            "post": 771
+          },
+          "failed_exits": {
+            "bp": 24,
+            "relay": 30,
+            "post": 151
+          },
+          "damped_sweeps": 0,
+          "shortened_legs": 3916,
+          "local_eliminations": 1457,
+          "local_elimination_columns": 57961,
+          "local_solves_skipped": 882,
+          "global_fallbacks": 1,
+          "risk": {
+            "tp": 34,
+            "fp": 837,
+            "fn": 20,
+            "tn": 6530,
+            "precision": 0.03903559127439724,
+            "recall": 0.6296296296296297
+          }
+        },
+        "full_lsd": {
+          "failures": 228,
+          "ler": 0.02783203125,
+          "ci95_low": 0.02448528624346799,
+          "ci95_high": 0.031621394337303155,
+          "failures_per_seed": [
+            51,
+            64,
+            54,
+            59
+          ],
+          "mean_iterations": 9.78271484375,
+          "shot_max_cluster_p99": 90.0,
+          "exits": {
+            "bp": 6460,
+            "relay": 984,
+            "post": 748
+          },
+          "failed_exits": {
+            "bp": 22,
+            "relay": 32,
+            "post": 174
+          },
+          "damped_sweeps": 5947,
+          "shortened_legs": 3754,
+          "local_eliminations": 2227,
+          "local_elimination_columns": 60185,
+          "local_solves_skipped": 0,
+          "global_fallbacks": 1
+        },
+        "adaptive": {
+          "failures": 228,
+          "ler": 0.02783203125,
+          "ci95_low": 0.02448528624346799,
+          "ci95_high": 0.031621394337303155,
+          "failures_per_seed": [
+            51,
+            64,
+            54,
+            59
+          ],
+          "mean_iterations": 9.78271484375,
+          "shot_max_cluster_p99": 90.0,
+          "exits": {
+            "bp": 6460,
+            "relay": 984,
+            "post": 748
+          },
+          "failed_exits": {
+            "bp": 22,
+            "relay": 32,
+            "post": 174
+          },
+          "damped_sweeps": 5947,
+          "shortened_legs": 3754,
+          "local_eliminations": 1340,
+          "local_elimination_columns": 53949,
+          "local_solves_skipped": 887,
+          "global_fallbacks": 1,
+          "risk": {
+            "tp": 35,
+            "fp": 849,
+            "fn": 19,
+            "tn": 6541,
+            "precision": 0.03959276018099547,
+            "recall": 0.6481481481481481
+          },
+          "us_per_shot": 121.2322021484375,
+          "timings_us_per_shot": [
+            119.894580078125,
+            125.5654296875,
+            121.939892578125,
+            115.397900390625,
+            120.52451171875,
+            136.291845703125,
+            125.195654296875,
+            117.768603515625
+          ]
+        }
+      },
+      "shots": 8192,
+      "effect": {
+        "shots": 8192,
+        "both_failed": 169,
+        "treatment_only": 59,
+        "control_only": 37,
+        "delta": 0.002685546875,
+        "ci95_low": 0.00031681015562817685,
+        "ci95_high": 0.005109579460281648,
+        "p_value": 0.03154812025373351,
+        "p_holm": 0.15774060126866757
+      },
+      "pulse_effect": {
+        "shots": 8192,
+        "both_failed": 168,
+        "treatment_only": 60,
+        "control_only": 37,
+        "delta": 0.0028076171875,
+        "ci95_low": 0.00042814701018877716,
+        "ci95_high": 0.00524459313245838,
+        "p_value": 0.02499073659259804,
+        "p_holm": 0.1249536829629902
+      },
+      "rescued_by_old_exit": {
+        "bp": 1,
+        "relay": 2,
+        "post": 34
+      },
+      "introduced_by_new_exit": {
+        "bp": 0,
+        "relay": 2,
+        "post": 57
+      }
+    },
+    {
+      "index": 2,
+      "code": "bb_36",
+      "schedule": "Pilot",
+      "label": "BB-36 / Pilot",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          6,
+          1,
+          5,
+          3,
+          4,
+          2
+        ],
+        "tz": [
+          3,
+          2,
+          4,
+          1,
+          6,
+          0
+        ]
+      },
+      "sampler_seeds": [
+        403120,
+        403121,
+        403122,
+        403123
+      ],
+      "faults": 3636,
+      "detectors": 108,
+      "observables": 4,
+      "depth": 7,
+      "decoders": {
+        "off": {
+          "failures": 255,
+          "ler": 0.0311279296875,
+          "ci95_low": 0.027581520657141426,
+          "ci95_high": 0.03511386716880014,
+          "failures_per_seed": [
+            57,
+            73,
+            50,
+            75
+          ],
+          "mean_iterations": 14.1962890625,
+          "shot_max_cluster_p99": 177.1800000000003,
+          "exits": {
+            "bp": 6481,
+            "relay": 634,
+            "post": 1077
+          },
+          "failed_exits": {
+            "bp": 21,
+            "relay": 11,
+            "post": 223
+          },
+          "us_per_shot": 210.9995361328125,
+          "timings_us_per_shot": [
+            206.294775390625,
+            208.21875,
+            222.89365234375,
+            209.491455078125,
+            213.547265625,
+            209.436962890625,
+            222.152783203125,
+            212.5076171875
+          ]
+        },
+        "static": {
+          "failures": 268,
+          "ler": 0.03271484375,
+          "ci95_low": 0.029076397629069883,
+          "ci95_high": 0.036791330722324114,
+          "failures_per_seed": [
+            71,
+            66,
+            51,
+            80
+          ],
+          "mean_iterations": 19.134033203125,
+          "shot_max_cluster_p99": 120.0,
+          "exits": {
+            "bp": 5478,
+            "relay": 1430,
+            "post": 1284
+          },
+          "failed_exits": {
+            "bp": 7,
+            "relay": 24,
+            "post": 237
+          }
+        },
+        "handoff": {
+          "failures": 257,
+          "ler": 0.0313720703125,
+          "ci95_low": 0.02781133791439098,
+          "ci95_high": 0.035372102300081726,
+          "failures_per_seed": [
+            61,
+            74,
+            50,
+            72
+          ],
+          "mean_iterations": 11.37109375,
+          "shot_max_cluster_p99": 158.1800000000003,
+          "exits": {
+            "bp": 6303,
+            "relay": 799,
+            "post": 1090
+          },
+          "failed_exits": {
+            "bp": 19,
+            "relay": 14,
+            "post": 224
+          },
+          "damped_sweeps": 0,
+          "shortened_legs": 4160,
+          "local_eliminations": 2107,
+          "local_elimination_columns": 112658,
+          "local_solves_skipped": 1206,
+          "global_fallbacks": 33,
+          "risk": {
+            "tp": 16,
+            "fp": 706,
+            "fn": 17,
+            "tn": 6363,
+            "precision": 0.0221606648199446,
+            "recall": 0.48484848484848486
+          }
+        },
+        "full_lsd": {
+          "failures": 247,
+          "ler": 0.0301513671875,
+          "ci95_low": 0.026662871246022648,
+          "ci95_high": 0.03408030702579436,
+          "failures_per_seed": [
+            62,
+            65,
+            48,
+            72
+          ],
+          "mean_iterations": 11.17578125,
+          "shot_max_cluster_p99": 146.27000000000044,
+          "exits": {
+            "bp": 6301,
+            "relay": 865,
+            "post": 1026
+          },
+          "failed_exits": {
+            "bp": 18,
+            "relay": 16,
+            "post": 213
+          },
+          "damped_sweeps": 6848,
+          "shortened_legs": 4152,
+          "local_eliminations": 3084,
+          "local_elimination_columns": 107624,
+          "local_solves_skipped": 0,
+          "global_fallbacks": 19
+        },
+        "adaptive": {
+          "failures": 247,
+          "ler": 0.0301513671875,
+          "ci95_low": 0.026662871246022648,
+          "ci95_high": 0.03408030702579436,
+          "failures_per_seed": [
+            62,
+            65,
+            48,
+            72
+          ],
+          "mean_iterations": 11.17578125,
+          "shot_max_cluster_p99": 146.27000000000044,
+          "exits": {
+            "bp": 6301,
+            "relay": 865,
+            "post": 1026
+          },
+          "failed_exits": {
+            "bp": 18,
+            "relay": 16,
+            "post": 213
+          },
+          "damped_sweeps": 6848,
+          "shortened_legs": 4152,
+          "local_eliminations": 1923,
+          "local_elimination_columns": 99802,
+          "local_solves_skipped": 1161,
+          "global_fallbacks": 19,
+          "risk": {
+            "tp": 17,
+            "fp": 742,
+            "fn": 17,
+            "tn": 6390,
+            "precision": 0.022397891963109356,
+            "recall": 0.5
+          },
+          "us_per_shot": 165.563525390625,
+          "timings_us_per_shot": [
+            159.39365234375,
+            162.861083984375,
+            170.402734375,
+            168.265966796875,
+            161.205322265625,
+            160.729736328125,
+            169.848046875,
+            170.34296875
+          ]
+        }
+      },
+      "shots": 8192,
+      "effect": {
+        "shots": 8192,
+        "both_failed": 191,
+        "treatment_only": 56,
+        "control_only": 64,
+        "delta": -0.0009765625,
+        "ci95_low": -0.003652308159636429,
+        "ci95_high": 0.001682904343308572,
+        "p_value": 0.5229909838899941,
+        "p_holm": 1.0
+      },
+      "pulse_effect": {
+        "shots": 8192,
+        "both_failed": 199,
+        "treatment_only": 48,
+        "control_only": 58,
+        "delta": -0.001220703125,
+        "ci95_low": -0.0037445938134097185,
+        "ci95_high": 0.0012812174634151195,
+        "p_value": 0.3821258105292203,
+        "p_holm": 1.0
+      },
+      "rescued_by_old_exit": {
+        "bp": 0,
+        "relay": 2,
+        "post": 62
+      },
+      "introduced_by_new_exit": {
+        "bp": 0,
+        "relay": 4,
+        "post": 52
+      }
+    },
+    {
+      "index": 3,
+      "code": "bb_36",
+      "schedule": "D7-290",
+      "label": "BB-36 / D7-290",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          0,
+          2,
+          4,
+          3,
+          1,
+          5
+        ],
+        "tz": [
+          3,
+          5,
+          1,
+          6,
+          4,
+          2
+        ]
+      },
+      "sampler_seeds": [
+        403130,
+        403131,
+        403132,
+        403133
+      ],
+      "faults": 3780,
+      "detectors": 108,
+      "observables": 4,
+      "depth": 7,
+      "decoders": {
+        "off": {
+          "failures": 228,
+          "ler": 0.02783203125,
+          "ci95_low": 0.02448528624346799,
+          "ci95_high": 0.031621394337303155,
+          "failures_per_seed": [
+            63,
+            52,
+            62,
+            51
+          ],
+          "mean_iterations": 14.093994140625,
+          "shot_max_cluster_p99": 96.09000000000015,
+          "exits": {
+            "bp": 6384,
+            "relay": 934,
+            "post": 874
+          },
+          "failed_exits": {
+            "bp": 23,
+            "relay": 26,
+            "post": 179
+          },
+          "us_per_shot": 191.41262207031252,
+          "timings_us_per_shot": [
+            194.37392578125,
+            197.360302734375,
+            190.64951171875,
+            181.28525390625,
+            192.280224609375,
+            192.175732421875,
+            189.4876953125,
+            182.888037109375
+          ]
+        },
+        "static": {
+          "failures": 275,
+          "ler": 0.0335693359375,
+          "ci95_low": 0.02988234026588799,
+          "ci95_high": 0.037693571445365004,
+          "failures_per_seed": [
+            81,
+            66,
+            67,
+            61
+          ],
+          "mean_iterations": 18.3023681640625,
+          "shot_max_cluster_p99": 83.0,
+          "exits": {
+            "bp": 5500,
+            "relay": 1591,
+            "post": 1101
+          },
+          "failed_exits": {
+            "bp": 14,
+            "relay": 33,
+            "post": 228
+          }
+        },
+        "handoff": {
+          "failures": 231,
+          "ler": 0.0281982421875,
+          "ci95_low": 0.024828702422646245,
+          "ci95_high": 0.03201005674092162,
+          "failures_per_seed": [
+            64,
+            52,
+            64,
+            51
+          ],
+          "mean_iterations": 10.511962890625,
+          "shot_max_cluster_p99": 90.0,
+          "exits": {
+            "bp": 6250,
+            "relay": 1078,
+            "post": 864
+          },
+          "failed_exits": {
+            "bp": 23,
+            "relay": 26,
+            "post": 182
+          },
+          "damped_sweeps": 0,
+          "shortened_legs": 4296,
+          "local_eliminations": 1507,
+          "local_elimination_columns": 62186,
+          "local_solves_skipped": 955,
+          "global_fallbacks": 2,
+          "risk": {
+            "tp": 29,
+            "fp": 871,
+            "fn": 20,
+            "tn": 6408,
+            "precision": 0.03222222222222222,
+            "recall": 0.5918367346938775
+          }
+        },
+        "full_lsd": {
+          "failures": 246,
+          "ler": 0.030029296875,
+          "ci95_low": 0.026548111263612867,
+          "ci95_high": 0.033951040813938564,
+          "failures_per_seed": [
+            68,
+            60,
+            61,
+            57
+          ],
+          "mean_iterations": 10.3865966796875,
+          "shot_max_cluster_p99": 93.09000000000015,
+          "exits": {
+            "bp": 6250,
+            "relay": 1115,
+            "post": 827
+          },
+          "failed_exits": {
+            "bp": 23,
+            "relay": 32,
+            "post": 191
+          },
+          "damped_sweeps": 6494,
+          "shortened_legs": 4201,
+          "local_eliminations": 2341,
+          "local_elimination_columns": 64584,
+          "local_solves_skipped": 0,
+          "global_fallbacks": 5
+        },
+        "adaptive": {
+          "failures": 246,
+          "ler": 0.030029296875,
+          "ci95_low": 0.026548111263612867,
+          "ci95_high": 0.033951040813938564,
+          "failures_per_seed": [
+            68,
+            60,
+            61,
+            57
+          ],
+          "mean_iterations": 10.3865966796875,
+          "shot_max_cluster_p99": 93.09000000000015,
+          "exits": {
+            "bp": 6250,
+            "relay": 1115,
+            "post": 827
+          },
+          "failed_exits": {
+            "bp": 23,
+            "relay": 32,
+            "post": 191
+          },
+          "damped_sweeps": 6494,
+          "shortened_legs": 4201,
+          "local_eliminations": 1397,
+          "local_elimination_columns": 58343,
+          "local_solves_skipped": 944,
+          "global_fallbacks": 5,
+          "risk": {
+            "tp": 35,
+            "fp": 883,
+            "fn": 20,
+            "tn": 6427,
+            "precision": 0.03812636165577342,
+            "recall": 0.6363636363636364
+          },
+          "us_per_shot": 141.4083984375,
+          "timings_us_per_shot": [
+            142.415625,
+            143.102880859375,
+            140.401171875,
+            133.28408203125,
+            139.394921875,
+            142.841064453125,
+            143.036376953125,
+            133.589697265625
+          ]
+        }
+      },
+      "shots": 8192,
+      "effect": {
+        "shots": 8192,
+        "both_failed": 176,
+        "treatment_only": 70,
+        "control_only": 52,
+        "delta": 0.002197265625,
+        "ci95_low": -0.00047294922528132426,
+        "ci95_high": 0.00490471584781826,
+        "p_value": 0.12342708698379867,
+        "p_holm": 0.4937083479351947
+      },
+      "pulse_effect": {
+        "shots": 8192,
+        "both_failed": 190,
+        "treatment_only": 56,
+        "control_only": 41,
+        "delta": 0.0018310546875,
+        "ci95_low": -0.0005593806804883557,
+        "ci95_high": 0.004257264858063907,
+        "p_value": 0.15481578503442855,
+        "p_holm": 0.6192631401377142
+      },
+      "rescued_by_old_exit": {
+        "bp": 1,
+        "relay": 5,
+        "post": 46
+      },
+      "introduced_by_new_exit": {
+        "bp": 0,
+        "relay": 6,
+        "post": 64
+      }
+    },
+    {
+      "index": 4,
+      "code": "bb_72",
+      "schedule": "Archived",
+      "label": "BB-72 / Archived",
+      "p": 0.003,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seeds": [
+        403140,
+        403141,
+        403142,
+        403143
+      ],
+      "faults": 7560,
+      "detectors": 216,
+      "observables": 12,
+      "depth": 7,
+      "decoders": {
+        "off": {
+          "failures": 132,
+          "ler": 0.01611328125,
+          "ci95_low": 0.013604726848707178,
+          "ci95_high": 0.019075439082569152,
+          "failures_per_seed": [
+            34,
+            35,
+            39,
+            24
+          ],
+          "mean_iterations": 19.1494140625,
+          "shot_max_cluster_p99": 87.27000000000044,
+          "exits": {
+            "bp": 5926,
+            "relay": 817,
+            "post": 1449
+          },
+          "failed_exits": {
+            "bp": 31,
+            "relay": 15,
+            "post": 86
+          },
+          "us_per_shot": 536.70556640625,
+          "timings_us_per_shot": [
+            536.60625,
+            536.8048828125,
+            535.5533203125,
+            532.785546875,
+            533.3861328125,
+            545.012109375,
+            543.956884765625,
+            545.046630859375
+          ]
+        },
+        "static": {
+          "failures": 144,
+          "ler": 0.017578125,
+          "ci95_low": 0.014950240388205305,
+          "ci95_high": 0.020658239874257876,
+          "failures_per_seed": [
+            35,
+            34,
+            39,
+            36
+          ],
+          "mean_iterations": 25.2022705078125,
+          "shot_max_cluster_p99": 109.0,
+          "exits": {
+            "bp": 4350,
+            "relay": 2314,
+            "post": 1528
+          },
+          "failed_exits": {
+            "bp": 17,
+            "relay": 21,
+            "post": 106
+          }
+        },
+        "handoff": {
+          "failures": 128,
+          "ler": 0.015625,
+          "ci95_low": 0.013157465834525223,
+          "ci95_high": 0.01854659531968882,
+          "failures_per_seed": [
+            36,
+            32,
+            34,
+            26
+          ],
+          "mean_iterations": 15.419189453125,
+          "shot_max_cluster_p99": 87.0,
+          "exits": {
+            "bp": 5750,
+            "relay": 1008,
+            "post": 1434
+          },
+          "failed_exits": {
+            "bp": 28,
+            "relay": 21,
+            "post": 79
+          },
+          "damped_sweeps": 0,
+          "shortened_legs": 4667,
+          "local_eliminations": 1626,
+          "local_elimination_columns": 55993,
+          "local_solves_skipped": 1523,
+          "global_fallbacks": 10,
+          "risk": {
+            "tp": 24,
+            "fp": 878,
+            "fn": 25,
+            "tn": 5831,
+            "precision": 0.026607538802660754,
+            "recall": 0.4897959183673469
+          }
+        },
+        "full_lsd": {
+          "failures": 134,
+          "ler": 0.016357421875,
+          "ci95_low": 0.013828598992734087,
+          "ci95_high": 0.019339619327073385,
+          "failures_per_seed": [
+            37,
+            35,
+            36,
+            26
+          ],
+          "mean_iterations": 14.5362548828125,
+          "shot_max_cluster_p99": 76.18000000000029,
+          "exits": {
+            "bp": 5851,
+            "relay": 1113,
+            "post": 1228
+          },
+          "failed_exits": {
+            "bp": 31,
+            "relay": 25,
+            "post": 78
+          },
+          "damped_sweeps": 7879,
+          "shortened_legs": 4470,
+          "local_eliminations": 2637,
+          "local_elimination_columns": 57329,
+          "local_solves_skipped": 0,
+          "global_fallbacks": 7
+        },
+        "adaptive": {
+          "failures": 134,
+          "ler": 0.016357421875,
+          "ci95_low": 0.013828598992734087,
+          "ci95_high": 0.019339619327073385,
+          "failures_per_seed": [
+            37,
+            35,
+            36,
+            26
+          ],
+          "mean_iterations": 14.5362548828125,
+          "shot_max_cluster_p99": 76.18000000000029,
+          "exits": {
+            "bp": 5851,
+            "relay": 1113,
+            "post": 1228
+          },
+          "failed_exits": {
+            "bp": 31,
+            "relay": 25,
+            "post": 78
+          },
+          "damped_sweeps": 7879,
+          "shortened_legs": 4470,
+          "local_eliminations": 1287,
+          "local_elimination_columns": 48446,
+          "local_solves_skipped": 1350,
+          "global_fallbacks": 7,
+          "risk": {
+            "tp": 29,
+            "fp": 973,
+            "fn": 27,
+            "tn": 5935,
+            "precision": 0.028942115768463075,
+            "recall": 0.5178571428571429
+          },
+          "us_per_shot": 417.14729003906245,
+          "timings_us_per_shot": [
+            440.267236328125,
+            410.146826171875,
+            399.0791015625,
+            425.80546875,
+            431.89892578125,
+            407.65029296875,
+            399.168994140625,
+            424.14775390625
+          ]
+        }
+      },
+      "shots": 8192,
+      "effect": {
+        "shots": 8192,
+        "both_failed": 106,
+        "treatment_only": 28,
+        "control_only": 26,
+        "delta": 0.000244140625,
+        "ci95_low": -0.0015823972326492936,
+        "ci95_high": 0.002079540721335226,
+        "p_value": 0.8919231511047488,
+        "p_holm": 1.0
+      },
+      "pulse_effect": {
+        "shots": 8192,
+        "both_failed": 112,
+        "treatment_only": 22,
+        "control_only": 16,
+        "delta": 0.000732421875,
+        "ci95_low": -0.0008122910414843588,
+        "ci95_high": 0.0023097067680871225,
+        "p_value": 0.417692190836533,
+        "p_holm": 1.0
+      },
+      "rescued_by_old_exit": {
+        "bp": 1,
+        "relay": 4,
+        "post": 21
+      },
+      "introduced_by_new_exit": {
+        "bp": 0,
+        "relay": 4,
+        "post": 24
+      }
+    }
+  ],
+  "shots_sha256": "a834531f5e0f2e068c64ef9c694e633dcbfb9aca37231266a38a3a065ab5167b"
+}

@@ -56,6 +56,26 @@ class PointEvaluationResult:
     us_per_shot: float
     decode_us_per_shot: float = 0.0
     shot_max_cluster_p99: float = 0.0
+    adaptive_diagnostics: dict | None = None
+
+
+def bp_risk_metrics(stages, flags, failures) -> dict:
+    """Evaluate a label-free screen only on shots accepted by initial or relay BP."""
+    stages = np.asarray(stages)
+    flags = np.asarray(flags, dtype=bool)
+    failures = np.asarray(failures, dtype=bool)
+    if stages.ndim != 1 or stages.shape != flags.shape or flags.shape != failures.shape:
+        raise ValueError("Expected one stage, flag and failure indicator per shot")
+    accepted = stages < 2
+    tp = int((accepted & flags & failures).sum())
+    fp = int((accepted & flags & ~failures).sum())
+    fn = int((accepted & ~flags & failures).sum())
+    tn = int((accepted & ~flags & ~failures).sum())
+    return {
+        "tp": tp, "fp": fp, "fn": fn, "tn": tn,
+        "precision": tp / (tp + fp) if tp + fp else None,
+        "recall": tp / (tp + fn) if tp + fn else None,
+    }
 
 
 @dataclass
@@ -225,6 +245,12 @@ def evaluate_pipeline_curve(
             total_iters = 0
             all_cluster_sizes: list[int] = []
             shot_maxima: list[int] = []
+            screening = decoder_config.bp_risk_threshold > 0
+            diagnostics = dict.fromkeys((
+                "damped_sweeps", "shortened_legs", "local_eliminations", "local_elimination_columns",
+                "local_solves_skipped", "global_fallbacks",
+            ), 0) if screening or decoder_config.adaptive_lsd or decoder_config.cycle4_window else None
+            stages, flags, failed = [], [], []
             decode_seconds = 0.0
 
             t_start = time.perf_counter()
@@ -233,10 +259,18 @@ def evaluate_pipeline_curve(
                 dets, obs = sampler.sample(shots=cur_batch, separate_observables=True)
                 syndromes = dets.astype(np.uint8)
                 decode_start = time.perf_counter()
-                preds, tel = decoder.decode_batch(syndromes, workers=workers)
+                preds, tel = decoder.decode_batch(syndromes, workers=workers, trace=screening)
                 decode_seconds += time.perf_counter() - decode_start
 
-                batch_fails = int(np.sum(np.any(preds != obs.astype(np.uint8), axis=1)))
+                errors = np.any(preds != obs.astype(np.uint8), axis=1)
+                batch_fails = int(errors.sum())
+                if diagnostics is not None:
+                    for field in diagnostics:
+                        diagnostics[field] += getattr(tel, field)
+                if screening:
+                    stages.extend(tel.shot_stages)
+                    flags.extend(tel.shot_bp_risk)
+                    failed.extend(errors.tolist())
                 shots_done += cur_batch
                 failures += batch_fails
                 leg0_conv += tel.bp_leg0_converged
@@ -252,6 +286,8 @@ def evaluate_pipeline_curve(
         finally:
             decoder.close()
         block_ler = failures / shots_done
+        if screening:
+            diagnostics["risk"] = bp_risk_metrics(stages, flags, failed)
         ci_lo, ci_hi = wilson_ci95(failures, shots_done)
         if block_ler >= 1.0:
             per_round = 1.0
@@ -289,6 +325,7 @@ def evaluate_pipeline_curve(
                 us_per_shot=(elapsed * 1e6) / shots_done,
                 decode_us_per_shot=decode_seconds * 1e6 / shots_done,
                 shot_max_cluster_p99=float(np.percentile(shot_maxima, 99)),
+                adaptive_diagnostics=diagnostics,
             )
         )
 
@@ -483,6 +520,27 @@ def save_benchmark_artifacts(
                     f"{100.0 * pt.pure_bp_conv_rate:.2f}% | {pt.mean_bp_iters:.2f} | "
                     f"{pt.cluster_p99_size:.0f} / {pt.cluster_max_size:.0f} | "
                     f"{pt.shot_max_cluster_p99:.0f} | {pt.decode_us_per_shot:.1f} / {pt.us_per_shot:.1f} |"
+                )
+
+        adaptive = [(r.label, pt) for r in reports for pt in r.points if pt.adaptive_diagnostics]
+        if adaptive:
+            lines.extend([
+                "", "## 3. Adaptive decoding diagnostics", "",
+                "Risk metrics cover only initial and Relay BP exits. A dash means no denominator or screening disabled.",
+                "", "| Pipeline | $p$ | Damped sweeps | Shortened legs | Local eliminations | Skipped | Global fallbacks | BP recall | BP precision |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for label, pt in adaptive:
+                d = pt.adaptive_diagnostics
+                risk = d.get("risk", {})
+                recall, precision = [
+                    f"{risk[k]:.2%}" if risk.get(k) is not None else "—"
+                    for k in ("recall", "precision")
+                ]
+                lines.append(
+                    f"| {label} | {pt.p:.4f} | {d['damped_sweeps']} | {d['shortened_legs']} | "
+                    f"{d['local_eliminations']} | {d['local_solves_skipped']} | "
+                    f"{d['global_fallbacks']} | {recall} | {precision} |"
                 )
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -46,6 +46,10 @@ class DecoderConfig:
     osd_order: int = 10  # CS sweep window lambda (weight-1 on all free + weight-2 on top osd_order)
     cluster_growth_step: int = 4  # frontier variables absorbed per expansion step
     max_cluster_vars: int = 256  # safety fallback threshold
+    # Zero disables feedback. A positive window measures progress in serial BP sweeps.
+    cycle4_window: int = 0
+    bp_risk_threshold: int = 0  # zero disables screening of converged BP outputs
+    adaptive_lsd: bool = False
 
 
 @dataclass
@@ -64,6 +68,15 @@ class DecodingTelemetry:
     # Empty unless decode_batch(trace=True) requested per-shot diagnostics.
     shot_stages: list[int] = field(default_factory=list)
     shot_iterations: list[int] = field(default_factory=list)
+    shot_damped_sweeps: list[int] = field(default_factory=list)
+    shot_bp_risk: list[bool] = field(default_factory=list)
+    damped_sweeps: int = 0
+    shortened_legs: int = 0
+    bp_risk_count: int = 0
+    local_eliminations: int = 0
+    local_elimination_columns: int = 0
+    local_solves_skipped: int = 0
+    global_fallbacks: int = 0
 
     @property
     def pure_bp_convergence_rate(self) -> float:
@@ -247,6 +260,7 @@ def _bp_serial_nms_leg(
     v2c_scratch: np.ndarray,
     posterior: np.ndarray,
     hard_est: np.ndarray,
+    feedback=None,
 ) -> tuple[bool, int]:
     """Run one leg of O(|E|) Horizontal Check-Layered Serial Normalized Min-Sum BP.
 
@@ -254,7 +268,20 @@ def _bp_serial_nms_leg(
     immediately after each check layer finishes while strictly preserving the exact
     extrinsic accumulator invariant `posterior[j] == anchor[j] + sum_{d in N(j)} c2v[d->j]`.
     """
+    # Each leg starts undamped. A stalled window schedules one cycle-weighted
+    # sweep. If the next window still fails to improve, yield to Relay or LSD.
+    best_residual = num_det + 1
+    stalled = False
+    pulse = False
     for it in range(1, max_iter + 1):
+        gains = var_alphas
+        if feedback is not None:
+            plain, window, counts = feedback
+            if pulse:
+                counts[0] += 1
+                pulse = False
+            else:
+                gains = plain
         for ord_d in range(num_det):
             d = chk_order[ord_d]
             start = chk_ptr[d]
@@ -297,7 +324,7 @@ def _bp_serial_nms_leg(
                 s_edge = sign_prod if val >= 0.0 else -sign_prod
                 mag = min2 if idx == min1_pos else min1
 
-                raw_c2v = var_alphas[j] * mag * float(s_edge)
+                raw_c2v = gains[j] * mag * float(s_edge)
                 if raw_c2v > llr_clip:
                     raw_c2v = llr_clip
                 elif raw_c2v < -llr_clip:
@@ -311,7 +338,20 @@ def _bp_serial_nms_leg(
         for j in range(num_faults):
             hard_est[j] = np.uint8(1) if posterior[j] < 0.0 else np.uint8(0)
 
-        if _check_syndrome_satisfied(num_det, chk_ptr, chk_edges, hard_est, syndrome):
+        if feedback is not None and it < max_iter and it % window == 0:
+            residual = _count_unsatisfied_checks(num_det, chk_ptr, chk_edges, hard_est, syndrome)
+            if residual == 0:
+                return True, it
+            if residual < best_residual:
+                best_residual = residual
+                stalled = False
+            elif stalled:
+                counts[1] += 1
+                return False, it
+            else:
+                stalled = True
+                pulse = True
+        elif _check_syndrome_satisfied(num_det, chk_ptr, chk_edges, hard_est, syndrome):
             return True, it
 
     return False, max_iter
@@ -344,6 +384,7 @@ def _run_relay_bp_shot_inplace(
     anchor: np.ndarray,
     prev_hard: np.ndarray,
     best_posterior: np.ndarray,
+    feedback=None,
 ) -> tuple[bool, int, int]:
     """Execute Leg-0 Cycle-Aware BP + Disordered Memory Relay-BP reusing preallocated buffers."""
     any_syn = False
@@ -377,6 +418,7 @@ def _run_relay_bp_shot_inplace(
             v2c_msgs,
             posterior,
             hard_est,
+            feedback,
         )
     else:
         for j in range(num_faults):
@@ -460,6 +502,7 @@ def _run_relay_bp_shot_inplace(
                 v2c_msgs,
                 posterior,
                 hard_est,
+                feedback,
             )
         else:
             conv_r, it_r = _bp_parallel_nms_leg(
@@ -517,6 +560,7 @@ def _run_relay_bp_single_shot(
     relay_legs: int,
     relay_iter_per_leg: int,
     relay_gammas: np.ndarray,
+    feedback=None,
 ) -> tuple[np.ndarray, np.ndarray, bool, int, int]:
     """Single-shot convenience wrapper around `_run_relay_bp_shot_inplace`."""
     nnz = chk_edges.shape[0]
@@ -555,6 +599,7 @@ def _run_relay_bp_single_shot(
         anchor,
         prev_hard,
         best_posterior,
+        feedback,
     )
     return hard_est, posterior, conv, stage, total_iters
 
@@ -566,6 +611,18 @@ def _predict_observables(obs_matrix: np.ndarray, hard: np.ndarray, out: np.ndarr
         if hard[j]:
             for i in range(out.size):
                 out[i] ^= obs_matrix[i, j]
+
+
+@njit(cache=True, nogil=True)
+def _bp_risk(hard, prior_llrs, stage, iters, threshold, expected_cost):
+    """Flag an unusually costly, late BP solution without access to logical labels."""
+    if stage == 2 or (stage == 0 and iters < threshold):
+        return False
+    cost = 0.0
+    for j in range(hard.size):
+        if hard[j]:
+            cost += prior_llrs[j]
+    return cost >= expected_cost
 
 
 @njit(cache=True, nogil=True)
@@ -590,6 +647,8 @@ def _run_relay_bp_batch_numba(
     relay_legs: int,
     relay_iter_per_leg: int,
     relay_gammas: np.ndarray,
+    feedback=None,
+    screening=None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[int, np.ndarray]]]:
     """Decode a block reusing BP scratch arrays and retaining posteriors only for pending shots."""
     n_shots = syndromes.shape[0]
@@ -612,6 +671,9 @@ def _run_relay_bp_batch_numba(
     for s in range(n_shots):
         if not syndromes[s].any():
             continue
+        shot_feedback = None
+        if feedback is not None:
+            shot_feedback = (feedback[0], feedback[1], feedback[2][s])
         conv, stg, it_used = _run_relay_bp_shot_inplace(
             num_det,
             num_faults,
@@ -638,11 +700,15 @@ def _run_relay_bp_batch_numba(
             anchor,
             prev_hard,
             best_posterior,
+            shot_feedback,
         )
         stages[s] = stg
         iters_arr[s] = it_used
         if conv:
             _predict_observables(obs_matrix, hard_est, obs_preds[s])
+            if screening is not None:
+                threshold, expected_cost, flags = screening
+                flags[s] = _bp_risk(hard_est, prior_llrs, stg, it_used, threshold, expected_cost)
         else:
             pending.append((s, posterior.copy()))
 
@@ -902,6 +968,39 @@ def _select_frontier_numba(
 
 
 @njit(cache=True, nogil=True)
+def _peel_local_word(
+    packed: np.ndarray, target: np.ndarray, n_cols: int
+) -> tuple[int, np.uint64]:
+    """Peel forced bits in a one-word cluster. Return -1 (conflict), 0 (stalled), or 1 (unique)."""
+    known = np.uint64(0)
+    ones = np.uint64(0)
+    fixed = 0
+    while True:
+        before = fixed
+        for r in range(target.size):
+            row = packed[r, 0]
+            missing = row & ~known
+            if missing and (missing & (missing - np.uint64(1))):
+                continue  # This check still has multiple unknowns.
+            rhs = int(target[r])
+            active = row & ones
+            while active:
+                rhs ^= 1
+                active &= active - np.uint64(1)
+            if not missing:
+                if rhs:
+                    return -1, ones
+            else:
+                known |= missing
+                fixed += 1
+                if rhs:
+                    ones |= missing
+        # Even the last assignment must be checked against earlier rows.
+        if fixed == before:
+            return (1 if fixed == n_cols else 0), ones
+
+
+@njit(cache=True, nogil=True)
 def _solve_localized_clusters_numba(
     syndrome: np.ndarray,
     bp_hard: np.ndarray,
@@ -917,8 +1016,12 @@ def _solve_localized_clusters_numba(
     osd_order: int,
     cluster_growth_step: int,
     max_cluster_vars: int,
+    adaptive: bool = False,
+    budget_stats: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """GIL-free Numba Localized Cluster OSD-CS (LSD / Ambiguity Clustering) solver."""
+    """Local LSD. Accumulate local OSD calls, columns, calls avoided and global fallbacks."""
+    if budget_stats is not None and budget_stats.size != 4:
+        raise ValueError("Expected four LSD budget counters")
     fault_est = bp_hard.copy()
     s_res = _residual_syndrome(syndrome, fault_est, var_ptr, var_chks)
 
@@ -975,6 +1078,8 @@ def _solve_localized_clusters_numba(
             break
 
         if var_count[cid] > max_cluster_vars or safety_guard > num_vars + 32:
+            if budget_stats is not None:
+                budget_stats[3] += 1
             global_sol, ok = _osd_cs_solve_packed(
                 packed_h_dem,
                 num_det,
@@ -1145,6 +1250,23 @@ def _solve_localized_clusters_numba(
         for r in range(m_loc):
             det_local_row[d_arr[r]] = -1
 
+        # Spend no Gaussian elimination effort on proven conflicts or unique
+        # solutions. Ambiguous and multiword clusters keep the full OSD budget.
+        if adaptive and n_words == 1:
+            state, ones = _peel_local_word(packed_sub, target_local, n_loc)
+            if state != 0:
+                if budget_stats is not None:
+                    budget_stats[2] += 1
+                if state == 1:
+                    clusters_solved[cid] = True
+                    cluster_has_sol[cid] = True
+                    for c_i in range(n_loc):
+                        cand_sol[v_arr[c_i]] = (ones >> np.uint64(c_i)) & np.uint64(1)
+                continue
+
+        if budget_stats is not None:
+            budget_stats[0] += 1
+            budget_stats[1] += n_loc
         e_loc, is_solvable = _osd_cs_solve_packed(
             packed_sub,
             m_loc,
@@ -1196,12 +1318,24 @@ class CoDesignedQLDPCDecoder:
         self.dem = dem_graph
         self.config = config or DecoderConfig()
         self.rng = np.random.default_rng(seed)
+        for key in ("cycle4_window", "bp_risk_threshold"):
+            value = getattr(self.config, key)
+            if not isinstance(value, (int, np.integer)) or value < 0:
+                raise ValueError(f"{key} must be a nonnegative integer")
+        if not np.isfinite(self.config.cycle4_damping) or self.config.cycle4_damping < 0:
+            raise ValueError("cycle4_damping must be nonnegative and finite")
+        if self.config.cycle4_window and self.config.bp_schedule != "serial":
+            raise ValueError("Dynamic four-cycle damping requires serial BP")
+        if self.config.adaptive_lsd and self.config.post_mode != "localized_cluster":
+            raise ValueError("Adaptive LSD requires localized_cluster post-processing")
 
         # Precompute per-variable cycle-aware NMS scaling factors
         c4 = self.dem.edge_cycle4_counts.astype(np.float64)
         self.var_alphas = (
             self.config.nms_alpha / (1.0 + self.config.cycle4_damping * np.log1p(c4))
         ).astype(np.float64)
+        self._plain_alphas = np.full_like(self.var_alphas, self.config.nms_alpha)
+        self._expected_cost = float(self.dem.priors @ self.dem.prior_llrs)
 
         # Order check layers by increasing degree
         chk_degs = self.dem.chk_ptr[1:] - self.dem.chk_ptr[:-1]
@@ -1289,6 +1423,8 @@ class CoDesignedQLDPCDecoder:
             self.config.relay_legs,
             self.config.relay_iter_per_leg,
             self.relay_gammas,
+            (self._plain_alphas, self.config.cycle4_window, np.zeros(2, dtype=np.int64))
+            if self.config.cycle4_window else None,
         )
 
         cluster_sizes: list[int] = []
@@ -1336,6 +1472,9 @@ class CoDesignedQLDPCDecoder:
             self.config.osd_order,
             self.config.cluster_growth_step,
             self.config.max_cluster_vars,
+            self.config.adaptive_lsd,
+            # Match the batch kernel signature during single-shot JIT warmup.
+            np.zeros(4, dtype=np.int64),
         )
         return fault_est, sizes_arr.tolist()
 
@@ -1347,6 +1486,8 @@ class CoDesignedQLDPCDecoder:
         Workers share read-only decoder parameters. Results and telemetry follow input order.
         With trace=True, shot_stages and shot_iterations match decode_detailed for each
         input. Stages are 0 (initial BP), 1 (relay BP) and 2 (post-processing).
+        Dynamic damping and risk screening add shot_damped_sweeps and shot_bp_risk
+        respectively when enabled. A risk flag is advisory and never changes a correction.
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1370,11 +1511,20 @@ class CoDesignedQLDPCDecoder:
             total.post_invocations += stats.post_invocations
             total.total_bp_iterations += stats.total_bp_iterations
             total.num_clusters_total += stats.num_clusters_total
+            total.damped_sweeps += stats.damped_sweeps
+            total.shortened_legs += stats.shortened_legs
+            total.bp_risk_count += stats.bp_risk_count
+            total.local_eliminations += stats.local_eliminations
+            total.local_elimination_columns += stats.local_elimination_columns
+            total.local_solves_skipped += stats.local_solves_skipped
+            total.global_fallbacks += stats.global_fallbacks
             total.cluster_sizes.extend(stats.cluster_sizes)
             total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
             if trace:
                 total.shot_stages.extend(stats.shot_stages)
                 total.shot_iterations.extend(stats.shot_iterations)
+                total.shot_damped_sweeps.extend(stats.shot_damped_sweeps)
+                total.shot_bp_risk.extend(stats.shot_bp_risk)
         return out, total
 
     def _decode_block(
@@ -1387,8 +1537,16 @@ class CoDesignedQLDPCDecoder:
             if trace:
                 telemetry.shot_stages = [0] * n_shots
                 telemetry.shot_iterations = [0] * n_shots
+                if self.config.cycle4_window:
+                    telemetry.shot_damped_sweeps = [0] * n_shots
+                if self.config.bp_risk_threshold:
+                    telemetry.shot_bp_risk = [False] * n_shots
             return np.zeros((n_shots, self.dem.num_observables), dtype=np.uint8), telemetry
 
+        window = self.config.cycle4_window
+        threshold = self.config.bp_risk_threshold
+        counters = np.zeros((n_shots, 2), dtype=np.int64) if window else None
+        flags = np.zeros(n_shots, dtype=np.bool_) if threshold else None
         obs_out, stages, iters_arr, pending = _run_relay_bp_batch_numba(
             syn_batch,
             self.dem.num_detectors,
@@ -1410,8 +1568,21 @@ class CoDesignedQLDPCDecoder:
             self.config.relay_legs,
             self.config.relay_iter_per_leg,
             self.relay_gammas,
+            (self._plain_alphas, window, counters) if window else None,
+            (threshold, self._expected_cost, flags) if threshold else None,
         )
 
+        if counters is not None:
+            if not self.config.cycle4_damping:
+                counters[:, 0] = 0  # Early handoff without gain changes.
+            telemetry.damped_sweeps = int(counters[:, 0].sum())
+            telemetry.shortened_legs = int(counters[:, 1].sum())
+            if trace:
+                telemetry.shot_damped_sweeps = counters[:, 0].tolist()
+        if flags is not None:
+            telemetry.bp_risk_count = int(flags.sum())
+            if trace:
+                telemetry.shot_bp_risk = flags.tolist()
         telemetry.total_bp_iterations = int(np.sum(iters_arr))
         telemetry.bp_leg0_converged = int(np.sum(stages == 0))
         telemetry.relay_converged = int(np.sum(stages == 1))
@@ -1420,6 +1591,7 @@ class CoDesignedQLDPCDecoder:
             telemetry.shot_stages = stages.tolist()
             telemetry.shot_iterations = iters_arr.tolist()
 
+        budget = np.zeros(4, dtype=np.int64)
         for s_idx, post in pending:
             syn = syn_batch[s_idx]
 
@@ -1453,6 +1625,8 @@ class CoDesignedQLDPCDecoder:
                         self.config.osd_order,
                         self.config.cluster_growth_step,
                         self.config.max_cluster_vars,
+                        self.config.adaptive_lsd,
+                        budget,
                     )
                     c_sizes = sizes_arr.tolist()
 
@@ -1461,6 +1635,8 @@ class CoDesignedQLDPCDecoder:
             telemetry.num_clusters_total += len(c_sizes)
             telemetry.cluster_sizes.extend(c_sizes)
 
+        (telemetry.local_eliminations, telemetry.local_elimination_columns,
+         telemetry.local_solves_skipped, telemetry.global_fallbacks) = budget.tolist()
         return obs_out, telemetry
 
 
@@ -1513,3 +1689,19 @@ def make_codesigned_relay_lsd_config(
         post_mode="localized_cluster",
         osd_order=osd_order,
     )
+
+
+def make_adaptive_relay_lsd_config(
+    *, cycle4_damping: float = 0.06, cycle4_window: int = 3,
+    bp_risk_threshold: int = 10, adaptive_lsd: bool = True,
+) -> DecoderConfig:
+    """Opt in to residual-triggered serial BP, convergence screening and LSD peeling.
+
+    A window of zero uses static gains. Set damping to zero with a positive
+    window to isolate early handoff without any gain changes.
+    """
+    cfg = make_codesigned_relay_lsd_config(0.85, 0.20, cycle4_damping)
+    cfg.cycle4_window = cycle4_window
+    cfg.bp_risk_threshold = bp_risk_threshold
+    cfg.adaptive_lsd = adaptive_lsd
+    return cfg

@@ -1,0 +1,128 @@
+{
+  "shots": 40960,
+  "shots_with_damping": 9977,
+  "risk": {
+    "tp": 125,
+    "fp": 3906,
+    "fn": 88,
+    "tn": 32702,
+    "precision": 0.031009675018605805,
+    "recall": 0.5868544600938967
+  },
+  "bp_risk_threshold": 10,
+  "early_bp_misses": 84,
+  "exits": {
+    "bp": {
+      "shots": 32259,
+      "failures": 99,
+      "flagged": 668,
+      "flagged_failures": 15
+    },
+    "relay": {
+      "shots": 4562,
+      "failures": 114,
+      "flagged": 3363,
+      "flagged_failures": 110
+    },
+    "post": {
+      "shots": 4139,
+      "failures": 700,
+      "flagged": 0,
+      "flagged_failures": 0
+    }
+  },
+  "transitions": {
+    "off": {
+      "rows": [
+        "bp",
+        "relay",
+        "post"
+      ],
+      "columns": [
+        "bp",
+        "relay",
+        "post"
+      ],
+      "rescued": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          5,
+          8
+        ],
+        [
+          5,
+          28,
+          140
+        ]
+      ],
+      "introduced": [
+        [
+          0,
+          4,
+          17
+        ],
+        [
+          0,
+          10,
+          43
+        ],
+        [
+          0,
+          4,
+          152
+        ]
+      ]
+    },
+    "handoff": {
+      "rows": [
+        "bp",
+        "relay",
+        "post"
+      ],
+      "columns": [
+        "bp",
+        "relay",
+        "post"
+      ],
+      "rescued": [
+        [
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          4,
+          5
+        ],
+        [
+          3,
+          23,
+          121
+        ]
+      ],
+      "introduced": [
+        [
+          0,
+          1,
+          6
+        ],
+        [
+          0,
+          13,
+          31
+        ],
+        [
+          0,
+          5,
+          138
+        ]
+      ]
+    }
+  }
+}

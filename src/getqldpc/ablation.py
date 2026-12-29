@@ -89,7 +89,7 @@ def _decoder(report, graph, method):
 
 
 def _circuit(report, cell):
-    code = AVAILABLE_PRESETS[report["code"]]()
+    code = AVAILABLE_PRESETS[cell.get("code", report["code"])]()
     schedule = build_bb_algebraic_schedule(code, **cell["params"])
     circuit = compile_projective_encoding_circuit(
         code, schedule, rounds=report["rounds"], basis=report["basis"],
@@ -103,12 +103,21 @@ def _circuit(report, cell):
 
 def _decode(dec, syndromes, workers):
     pred, t = dec.decode_batch(syndromes, workers=workers, trace=True)
-    return {
+    return _trace_arrays(pred, t)
+
+
+def _trace_arrays(pred, t):
+    trace = {
         "pred": np.packbits(pred, axis=1),
         "stage": np.asarray(t.shot_stages, dtype=np.uint8),
         "iterations": np.asarray(t.shot_iterations, dtype=np.int32),
         "max_cluster": np.asarray(t.shot_max_cluster_sizes, dtype=np.int32),
     }
+    if getattr(t, "shot_bp_risk", None):
+        trace["risk"] = np.asarray(t.shot_bp_risk, dtype=np.bool_)
+    if getattr(t, "shot_damped_sweeps", None):
+        trace["damped"] = np.asarray(t.shot_damped_sweeps, dtype=np.int32)
+    return trace
 
 
 def _counts(stages):
@@ -223,6 +232,11 @@ def run_ablation(
                 arrays[f"{index}_{key}"] = value
             report["cells"].append(cell)
     _analyze(report)
+    _save_report(output_dir, report, arrays)
+    return report
+
+
+def _save_report(output_dir, report, arrays):
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     archive = output_dir / "shots.npz"
@@ -231,7 +245,6 @@ def run_ablation(
     (output_dir / "report.json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
-    return report
 
 
 def _load_report(directory):
@@ -294,10 +307,12 @@ def replay(
                     decoders={},
                 )
             for name in ([method] if method else methods):
-                stored = {
-                    key: data[prefix + name + "_" + key]
-                    for key in ("pred", "stage", "iterations", "max_cluster")
-                }
+                keys = ["pred", "stage", "iterations", "max_cluster"]
+                if report["configs"][name].get("bp_risk_threshold"):
+                    keys.append("risk")
+                if report["configs"][name].get("cycle4_window"):
+                    keys.append("damped")
+                stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
                     if values.shape != shape:
@@ -317,7 +332,11 @@ def replay(
                     actual = _decode(dec, syndromes[ids], workers)
                 finally:
                     dec.close()
+                if actual.keys() != stored.keys():
+                    raise ValueError(f"Replay trace fields disagree at cell {cell['index']}, {name}")
                 for key, values in actual.items():
+                    if values.shape != stored[key][ids].shape:
+                        raise ValueError(f"Replay trace shape mismatch at cell {cell['index']}, {name}, {key}")
                     diff = values != stored[key][ids]
                     if np.any(diff):
                         bad = ids[np.nonzero(diff)[0][0]]
@@ -343,6 +362,10 @@ def replay(
                         "iterations": int(actual["iterations"][0]),
                         "max_cluster": int(actual["max_cluster"][0]),
                     }
+                    if "risk" in actual:
+                        result["decoders"][name]["bp_risk"] = bool(actual["risk"][0])
+                    if "damped" in actual:
+                        result["decoders"][name]["damped_sweeps"] = int(actual["damped"][0])
     return result
 
 
@@ -369,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--seeds", type=int, default=4, help="Independent sampler seeds per cell")
     run.add_argument("--shots-per-seed", type=int, default=2048)
     check.add_argument("--cell", type=int, dest="cell_index", help="Zero-based cell index")
-    check.add_argument("--method", choices=list(_configs(0.12)))
+    check.add_argument("--method", help="One decoder key from report.json")
     group = check.add_mutually_exclusive_group()
     group.add_argument("--shot", type=int, help="Inspect one zero-based shot within --cell")
     group.add_argument("--all-shots", action="store_true", help="Include successes too")
@@ -383,7 +406,11 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            plot_ablation(report, directory / "comparison.png")
+            if report.get("study") == "adaptive":
+                from .adaptive_plot import plot_report
+                plot_report(report, directory / "comparison.png")
+            else:
+                plot_ablation(report, directory / "comparison.png")
             print(f"Results in {directory.resolve()}")
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
