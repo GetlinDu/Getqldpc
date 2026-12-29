@@ -16,6 +16,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from itertools import repeat
+from math import copysign
 from typing import Literal
 import weakref
 import numpy as np
@@ -62,6 +63,7 @@ class DecoderConfig:
     expansion_threshold: float = 0.0  # zero disables candidate expansion
     transfer_strategy: Literal["off", "bp", "balanced", "prior"] = "off"
     memory_distance: int = 0  # nominal BB distance, zero disables the memory preset
+    refine_recovery: bool = False
 
 
 @dataclass
@@ -97,6 +99,8 @@ class DecodingTelemetry:
     shot_budget_slots: list[int] = field(default_factory=list)
     memory_retries: int = 0
     shot_memory_retries: list[int] = field(default_factory=list)
+    refinement_sweeps: int = 0
+    shot_refinement_sweeps: list[int] = field(default_factory=list)
     shot_expanded: list[bool] = field(default_factory=list)
     shot_probe_raw_risk: list[float] = field(default_factory=list)
     shot_probe_risk: list[float] = field(default_factory=list)
@@ -336,8 +340,25 @@ def _bp_serial_nms_leg(
             min2 = 1e30
             min1_pos = -1
 
-            # Pass 1: compute up-to-date extrinsic v2c messages and find two minima
-            for idx in range(start, end):
+            # Merge a sorted pair into the two running minima. This halves
+            # the dependency chain on high-degree checks, retaining first ties.
+            tail = start
+            if llr_clip > 0.:
+                for idx in range(start, end - 1, 2):
+                    left = posterior[chk_edges[idx]] - c2v_msgs[idx]
+                    right = posterior[chk_edges[idx + 1]] - c2v_msgs[idx + 1]
+                    v2c_scratch[idx - start] = left
+                    v2c_scratch[idx - start + 1] = right
+                    negative ^= (left < 0.) ^ (right < 0.)
+                    a, b = abs(left), abs(right)
+                    small, large = min(a, b), max(a, b)
+                    pos = idx + (b < a)
+                    min1_pos = pos if small < min1 else min1_pos
+                    min2 = min(min2, large, max(small, min1))
+                    min1 = min(min1, small)
+                    tail = idx + 2
+            # Handle an odd tail and preserve scalar nonpositive clipping.
+            for idx in range(tail, end):
                 j = chk_edges[idx]
                 val = posterior[j] - c2v_msgs[idx]
                 # Positive clipping preserves the sign used in the second pass.
@@ -346,7 +367,7 @@ def _bp_serial_nms_leg(
                 v2c_scratch[idx - start] = val
 
                 negative ^= val < 0.0
-                aval = -val if val < 0.0 else val
+                aval = abs(val)
                 # The larger of the old minimum and this input competes
                 # for second place. Retain the first index on equal minima.
                 min1_pos = idx if aval < min1 else min1_pos
@@ -374,8 +395,8 @@ def _bp_serial_nms_leg(
                     j = chk_edges[idx]
                     old_c2v = c2v_msgs[idx]
                     msg = other if idx == min1_pos else common
-                    if not (v2c_scratch[idx - start] >= 0.0):
-                        msg = -msg
+                    # Adding zero makes both signs of zero nonnegative.
+                    msg *= copysign(1., v2c_scratch[idx - start] + 0.)
                     new_c2v = msg + damping * old_c2v
                     c2v_msgs[idx] = new_c2v
                     posterior[j] += new_c2v - old_c2v
@@ -1447,6 +1468,8 @@ class CoDesignedQLDPCDecoder:
             raise ValueError("Unknown transfer_strategy")
         if self.config.transfer_strategy != "off" and not self.config.calibrate_posterior:
             raise ValueError("Transfer search requires posterior calibration")
+        if self.config.refine_recovery and not self.config.memory_distance:
+            raise ValueError("Recovery refinement requires memory calibration")
         if self.config.memory_distance:
             _check_memory_distance(self.config.memory_distance)
             if self.config.transfer_strategy != "balanced":
@@ -1473,6 +1496,9 @@ class CoDesignedQLDPCDecoder:
         chk_degs = self.dem.chk_ptr[1:] - self.dem.chk_ptr[:-1]
         self.chk_order = np.argsort(chk_degs, kind="stable").astype(np.int64)
         self._max_check_degree = int(chk_degs.max(initial=0))
+        if self.config.refine_recovery:
+            self._reverse_order = self.chk_order[::-1].copy()
+            self._refine_gain = np.full_like(self.var_alphas, .60)
 
         # Pre-pack H_DEM once for zero-repacking global OSD-CS and fallback solves
         self._packed_h_dem = (
@@ -1527,7 +1553,7 @@ class CoDesignedQLDPCDecoder:
             obs_pred: (num_observables,) uint8 predicted logical observable flips.
             fault_est: (num_faults,) uint8 estimated spacetime fault vector.
             stage: 0 (Leg-0 BP), 1 (Relay-BP), 2 (Post-processor).
-            bp_iters: total BP iterations used.
+            bp_iters: initial and Relay BP iterations, excluding optional post-processing sweeps.
             cluster_sizes: list of variable counts in solved local clusters (if any).
         """
         syn = np.asarray(syndrome, dtype=np.uint8) & 1
@@ -1597,6 +1623,16 @@ class CoDesignedQLDPCDecoder:
 
         return obs_pred, hard_est, stage, int(iters), cluster_sizes
 
+    def _refine_recovery(self, syndrome, candidate, width):
+        from .refinement import refine_recovery
+
+        return refine_recovery(
+            candidate, syndrome, self.dem.prior_llrs, self.dem.obs_matrix,
+            self.dem.var_ptr, self.dem.var_chks, self.dem.chk_ptr, self.dem.chk_edges,
+            self._reverse_order, self._refine_gain, self.config.llr_clip, self._max_check_degree,
+            self._expected_cost + self._cost_scale, self._basis, width, self.config.osd_order,
+        )
+
     def _solve_localized_clusters(
         self,
         syndrome: np.ndarray,
@@ -1621,8 +1657,12 @@ class CoDesignedQLDPCDecoder:
                 from .adaptive_list import solve_adaptive
                 candidate, solved, width, expanded, raw, risk, label = solve_adaptive(*args)
                 slots = retries = 0
+            sweeps = 0
+            if self.config.refine_recovery and solved and expanded and raw < 0.:
+                sweeps, extra = self._refine_recovery(syndrome, candidate, width)
+                slots += extra
             if diagnostics is not None:
-                diagnostics.extend((expanded, raw, risk, label, slots, retries))
+                diagnostics.extend((expanded, raw, risk, label, slots, retries, sweeps))
             if solved:
                 budget[4] += 1
                 return candidate, [width]
@@ -1684,6 +1724,8 @@ class CoDesignedQLDPCDecoder:
         The count includes assignments pruned by the prior-weight bound.
         Memory sums this budget across all expanded rankings. Its
         shot_memory_retries counts extra rankings after the first (0 to 2).
+        Refinement adds its assignments to the same budget and records
+        its reverse BP sweeps separately in shot_refinement_sweeps.
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1721,6 +1763,7 @@ class CoDesignedQLDPCDecoder:
             total.candidate_expansions += stats.candidate_expansions
             total.budget_slots += stats.budget_slots
             total.memory_retries += stats.memory_retries
+            total.refinement_sweeps += stats.refinement_sweeps
             total.cluster_sizes.extend(stats.cluster_sizes)
             total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
             if trace:
@@ -1736,6 +1779,7 @@ class CoDesignedQLDPCDecoder:
                 total.shot_expanded.extend(stats.shot_expanded)
                 total.shot_budget_slots.extend(stats.shot_budget_slots)
                 total.shot_memory_retries.extend(stats.shot_memory_retries)
+                total.shot_refinement_sweeps.extend(stats.shot_refinement_sweeps)
                 total.shot_probe_raw_risk.extend(stats.shot_probe_raw_risk)
                 total.shot_probe_risk.extend(stats.shot_probe_risk)
                 total.shot_probe_label.extend(stats.shot_probe_label)
@@ -1780,6 +1824,8 @@ class CoDesignedQLDPCDecoder:
             telemetry.shot_budget_slots = [0] * n_shots
         if trace and self.config.memory_distance:
             telemetry.shot_memory_retries = [0] * n_shots
+        if trace and self.config.refine_recovery:
+            telemetry.shot_refinement_sweeps = [0] * n_shots
         if trace and self.config.calibrate_posterior:
             telemetry.shot_expanded = [False] * n_shots
             telemetry.shot_probe_raw_risk = [-1.] * n_shots
@@ -1882,7 +1928,10 @@ class CoDesignedQLDPCDecoder:
                     details = [] if self.config.calibrate_posterior else None
                     fault_est, c_sizes = self._solve_localized_clusters(syn, fault_est, post, budget, details)
                     if details:
-                        expanded, raw, risk, label, slots, retries = details
+                        expanded, raw, risk, label, slots, retries, sweeps = details
+                        telemetry.refinement_sweeps += sweeps
+                        if trace and self.config.refine_recovery:
+                            telemetry.shot_refinement_sweeps[s_idx] = sweeps
                         telemetry.memory_retries += retries
                         if trace and self.config.memory_distance:
                             telemetry.shot_memory_retries[s_idx] = retries
@@ -2031,4 +2080,11 @@ def make_memory_relay_lsd_config(*, distance: int, expansion_threshold: float = 
     _check_memory_distance(distance)
     cfg = make_transfer_relay_lsd_config(expansion_threshold=expansion_threshold)
     cfg.memory_distance = int(distance)
+    return cfg
+
+
+def make_refined_relay_lsd_config(*, distance: int) -> DecoderConfig:
+    """Re-rank costly recoveries with a short reverse BP pass on the original prior."""
+    cfg = make_memory_relay_lsd_config(distance=distance)
+    cfg.refine_recovery = True
     return cfg

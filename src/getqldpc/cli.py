@@ -20,7 +20,7 @@ from .decoder import (
     make_accuracy_relay_lsd_config, make_adaptive_relay_lsd_config,
     make_baseline_bplsd_config, make_baseline_bposd_config, make_calibrated_relay_lsd_config,
     make_guarded_relay_lsd_config, make_memory_relay_lsd_config, make_posterior_relay_lsd_config,
-    make_transfer_relay_lsd_config,
+    make_refined_relay_lsd_config, make_transfer_relay_lsd_config,
 )
 
 
@@ -80,6 +80,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=6,
         help="Number of Stage-2 decoder hyperparameter trials (default: 6).",
+    )
+    parser.add_argument(
+        "--refined", action="store_true",
+        help="Add v1.1 Refined Relay-LSD with reverse BP on costly recoveries.",
     )
     parser.add_argument(
         "--memory", action="store_true",
@@ -168,8 +172,9 @@ def main(argv: list[str] | None = None) -> int:
     if any(not (0.0 < p < 0.5) for p in args.p_values):
         parser.error("--p-values entries must lie strictly in (0, 0.5)")
     code = AVAILABLE_PRESETS[args.code]()
-    if args.memory and code.nominal_distance not in (6, 10, 12):
-        parser.error("--memory requires bb_36, bb_72, bb_90 or bb_144")
+    for option in ("memory", "refined"):
+        if getattr(args, option) and code.nominal_distance not in (6, 10, 12):
+            parser.error(f"--{option} requires bb_36, bb_72, bb_90 or bb_144")
     print("=" * 78)
     print(f"[1/3] Loaded QLDPC Code: {code.summary()}")
     print(
@@ -243,6 +248,10 @@ def main(argv: list[str] | None = None) -> int:
         pipelines.append(("Co-Designed Circuit + Memory Relay-LSD", cd_res.optimized_schedule,
                           cd_res.optimized_coherent_encoder,
                           make_memory_relay_lsd_config(distance=code.nominal_distance)))
+    if args.refined:
+        pipelines.append(("Co-Designed Circuit + Refined Relay-LSD", cd_res.optimized_schedule,
+                          cd_res.optimized_coherent_encoder,
+                          make_refined_relay_lsd_config(distance=code.nominal_distance)))
     print(f"[3/3] Benchmarking {len(pipelines)} Pipelines across p = {args.p_values} (max_shots={args.max_shots})...")
     reports = []
     for label, sched, coh_enc, dec_cfg in pipelines:

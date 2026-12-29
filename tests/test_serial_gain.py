@@ -81,7 +81,12 @@ def test_large_row_two_minima_with_nonzero_incoming_messages(tied):
 
 
 @pytest.mark.parametrize("uniform", [True, False])
-@pytest.mark.parametrize("values", [[-1e80], [9., -1e80], [-2., -9., 18.], [-0., 0., -7.]])
+@pytest.mark.parametrize("values", [
+    [-1e80], [9., -1e80], [-2., -9., 18.], [-0., 0., -7.],
+    # Pair merges with a later minimum, equal pair minima, and an odd tail.
+    [5., -1.5, .5, .25, -3., 2.], [2., -.5, -.5, 1., 6.], [7., 2., -1., 3., -.125],
+    [-1e80, 1e80, -0., -9., -2., 1e90], [-1e80, 1e80, 9., -1e80],
+])
 def test_deferred_clipping_preserves_exclusion_and_parity(uniform, values):
     post = np.array(values)
     n = len(post)

@@ -41,7 +41,8 @@ def test_separate_training_and_evaluation_across_round_counts():
         d = codes[c["code"]]
         assert c["rounds"] == (3 if c["arm"] == "fixed" else d)
         assert c["detectors"] == c["rounds"] * int(c["code"].split("_")[1])
-        assert c["distance"] == d and c["configs"]["memory"] == asdict(make_memory_relay_lsd_config(distance=d))
+        assert c["distance"] == d and dict(c["configs"]["memory"], refine_recovery=False) == asdict(
+            make_memory_relay_lsd_config(distance=d))
         assert c["configs"]["transfer"] == old["configs"]["transfer"]
         count = 16 if c["arm"] == "fixed" else 8
         assert c["shots"] == 512 * count and c["decoder_seeds"] == relay

@@ -129,6 +129,8 @@ def _trace_arrays(pred, t):
         trace["budget_slots"] = np.asarray(t.shot_budget_slots, dtype=np.int64)
     if getattr(t, "shot_memory_retries", None):
         trace["memory_retries"] = np.asarray(t.shot_memory_retries, dtype=np.uint8)
+    if getattr(t, "shot_refinement_sweeps", None):
+        trace["refinement_sweeps"] = np.asarray(t.shot_refinement_sweeps, dtype=np.uint8)
     if getattr(t, "shot_expanded", None):
         trace["expanded"] = np.asarray(t.shot_expanded, dtype=np.bool_)
         trace["probe_label"] = np.asarray(t.shot_probe_label, dtype=np.uint64)
@@ -362,6 +364,8 @@ def replay(
                     keys.append("budget_slots")
                 if config.get("memory_distance"):
                     keys.append("memory_retries")
+                if config.get("refine_recovery"):
+                    keys.append("refinement_sweeps")
                 stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
@@ -426,6 +430,8 @@ def replay(
                         result["decoders"][name]["budget_slots"] = int(actual["budget_slots"][0])
                     if "memory_retries" in actual:
                         result["decoders"][name]["memory_retries"] = int(actual["memory_retries"][0])
+                    if "refinement_sweeps" in actual:
+                        result["decoders"][name]["refinement_sweeps"] = int(actual["refinement_sweeps"][0])
                     if "expanded" in actual:
                         for key in ("expanded", "probe_label", "probe_raw_risk", "probe_risk"):
                             result["decoders"][name][key] = actual[key][0].item()
@@ -474,7 +480,10 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "memory":
+            if report.get("study") == "refined":
+                from .refined_plot import plot_study
+                plot_study(report, directory)
+            elif report.get("study") == "memory":
                 from .memory_plot import plot_report
                 plot_report(report, directory / "comparison.png")
                 diagnostics = directory / "diagnostics.json"

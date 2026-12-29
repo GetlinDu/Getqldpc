@@ -28,6 +28,17 @@ def posterior_list(packed, m, k, syndrome, soft, prior, order, obs, triple_limit
     return _posterior_list(packed, m, k, syndrome, soft, prior, order, obs, triple_limit, True)
 
 
+@njit(cache=True, inline="always")
+def _add_pivots(cost, bits, pivot_cost, offset):
+    """Add selected priors in pivot order to preserve floating-point ties."""
+    while bits:
+        # Count the bits below the lowest set bit, then remove it.
+        below = (bits & -bits) - np.uint64(1)
+        cost += pivot_cost[offset + np.int64(popcount_uint64(below))]
+        bits &= bits - np.uint64(1)
+    return cost
+
+
 @njit(cache=True, nogil=True)
 def _posterior_list(packed, m, k, syndrome, soft, prior, order, obs, triple_limit, prune):
     if order <= 0 or k == 0 or obs.shape[0] > 64:
@@ -75,30 +86,42 @@ def _posterior_list(packed, m, k, syndrome, soft, prior, order, obs, triple_limi
     free_labels[0] = 0
     base_label = np.uint64(0)
 
-    # Transpose just the selected RREF columns, packing 64 pivot bits per word.
+    # Transpose only set bits in the selected columns of the sparse RREF.
+    # Each free bit flips a fixed set of pivots. XOR their logical labels
+    # into its label once, so every pattern needs only three label lookups.
     words = (rank + 63) >> 6
     base = np.zeros(words, dtype=np.uint64)
     window = np.zeros((singles + 1, words), dtype=np.uint64)
     prices = np.zeros(singles + 1)
-    for r in range(rank):
-        base[r >> 6] |= target[r, 0] << np.uint64(r & 63)
-        if uniform and target[r, 0]:
-            base_label ^= labels[pivots[r]]
+    pivot_cost = prior[pivots]
+    masks = np.zeros(reduced.shape[1], dtype=np.uint64)
+    indices = np.empty(k, dtype=np.int64)
     for a in range(1, singles + 1):
         col = free[a]
         prices[a] = prior[col]
-        for r in range(rank):
-            bit = (reduced[r, col >> 6] >> np.uint64(col & 63)) & np.uint64(1)
-            window[a, r >> 6] |= bit << np.uint64(r & 63)
-            if uniform and bit:
-                # Include the logical effect of this free column's pivot flips.
-                free_labels[a] ^= labels[pivots[r]]
+        indices[col] = a
+        masks[col >> 6] |= np.uint64(1) << np.uint64(col & 63)
+    for r in range(rank):
+        flip = np.uint64(1) << np.uint64(r & 63)
+        label = labels[pivots[r]]
+        if target[r, 0]:
+            base[r >> 6] |= flip
+            base_label ^= label
+        for w in range(len(masks)):
+            bits = reduced[r, w] & masks[w]
+            while bits:
+                below = (bits & -bits) - np.uint64(1)
+                col = (w << 6) + np.int64(popcount_uint64(below))
+                a = indices[col]
+                window[a, r >> 6] |= flip
+                free_labels[a] ^= label
+                bits &= bits - np.uint64(1)
 
     # Use the cheapest pivot cost as a lower bound before scanning set bits.
     lower = np.inf
     if prune and rank:
-        for col in pivots:
-            lower = min(lower, prior[col])
+        for price in pivot_cost:
+            lower = min(lower, price)
     triples = min(triple_limit, pairs)
     n = 1 + singles + pairs * (pairs - 1) // 2 + triples * (triples - 1) * (triples - 2) // 6
     costs = np.empty(n)
@@ -106,37 +129,41 @@ def _posterior_list(packed, m, k, syndrome, soft, prior, order, obs, triple_limi
     choices = np.empty((n, 3), dtype=np.int64)
     t = 0
     minimum = np.inf
+    # For 65–128 pivots (including three-round BB-36), keep both words
+    # in registers across the weight bound and exact cost accumulation.
+    two_words = words == 2 and prune and lower > 0. and not uniform
     for a in range(triples + 1):
         limit = triples if a else pairs
         for b in range(a + 1 if a else 0, limit + 1):
             for c in range(b + 1 if b else 0, (limit if b else singles) + 1):
                 cost = prices[a] + prices[b] + prices[c]
-                weight = 0
-                if prune and rank and lower > 0.:
-                    for w in range(words):
-                        bits = base[w] ^ window[a, w] ^ window[b, w] ^ window[c, w]
-                        weight += np.int64(popcount_uint64(bits))
+                if two_words:
+                    lo = base[0] ^ window[a, 0] ^ window[b, 0] ^ window[c, 0]
+                    hi = base[1] ^ window[a, 1] ^ window[b, 1] ^ window[c, 1]
+                    weight = np.int64(popcount_uint64(lo)) + np.int64(popcount_uint64(hi))
                     if cost + lower * weight > minimum + 40.:
                         continue
-                label = free_labels[a] ^ free_labels[b] ^ free_labels[c]
-                if uniform:
-                    cost = costs_by_weight[weight + (a != 0) + (b != 0) + (c != 0)]
-                    label ^= base_label
-                for w in range(0 if uniform else words):
-                    bits = base[w] ^ window[a, w] ^ window[b, w] ^ window[c, w]
-                    while bits:
-                        # Count the bits below the lowest set bit, then remove it.
-                        below = (bits & -bits) - np.uint64(1)
-                        r = (w << 6) + np.int64(popcount_uint64(below))
-                        col = pivots[r]
-                        cost += prior[col]
-                        label ^= labels[col]
-                        bits &= bits - np.uint64(1)
+                    cost = _add_pivots(cost, lo, pivot_cost, 0)
+                    cost = _add_pivots(cost, hi, pivot_cost, 64)
+                else:
+                    weight = 0
+                    if prune and rank and lower > 0.:
+                        for w in range(words):
+                            bits = base[w] ^ window[a, w] ^ window[b, w] ^ window[c, w]
+                            weight += np.int64(popcount_uint64(bits))
+                        if cost + lower * weight > minimum + 40.:
+                            continue
+                    if uniform:
+                        cost = costs_by_weight[weight + (a != 0) + (b != 0) + (c != 0)]
+                    else:
+                        for w in range(words):
+                            bits = base[w] ^ window[a, w] ^ window[b, w] ^ window[c, w]
+                            cost = _add_pivots(cost, bits, pivot_cost, w << 6)
                 if prune and cost > minimum + 40.:
                     continue
                 minimum = min(minimum, cost)
                 costs[t] = cost
-                classes[t] = label
+                classes[t] = base_label ^ free_labels[a] ^ free_labels[b] ^ free_labels[c]
                 choices[t, 0], choices[t, 1], choices[t, 2] = a, b, c
                 t += 1
 
@@ -144,9 +171,12 @@ def _posterior_list(packed, m, k, syndrome, soft, prior, order, obs, triple_limi
     size = 1
     while size < 2 * t:
         size *= 2
+    # XOR of byte-sized labels can occupy at most 256 distinct slots.
+    if obs.shape[0] <= 8 and labels.max() < 256:
+        size = min(256, size)
     slots = np.full(size, -1, dtype=np.int64)
-    masses = np.zeros(t)
-    best = np.empty(t, dtype=np.int64)
+    masses = np.zeros(min(size, t))
+    best = np.empty(min(size, t), dtype=np.int64)
     groups = 0
     for i in range(t):
         if prune and costs[i] > minimum + 40.:

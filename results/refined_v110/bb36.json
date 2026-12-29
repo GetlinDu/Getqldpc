@@ -1,0 +1,538 @@
+{
+  "study": "bb36_timing",
+  "source": "results/memory_v100",
+  "shots_sha256": "50c29d57bd2bf822a1efcb29e67f6da13051cad0e285a802c27fae5af691b62d",
+  "report_sha256": "1751f74e74436fcf919f6fe3c43b4c6f590862ecc81cc387283639a671428c0c",
+  "versions": {
+    "transfer": "0.9.0",
+    "memory": "1.0.0",
+    "refined": "1.1.0"
+  },
+  "wheels_sha256": {
+    "transfer": "3e3173e1ca15e2876a529c66f8b55e4009f1dfd7451289e3549fa0dde9726f0f",
+    "memory": "bae7039c34b7835459ade62c2ab18189cdce58be9b2b6a828492f61087bd706b"
+  },
+  "python": "3.12.13",
+  "os": "Windows-11-10.0.22631-SP0",
+  "numpy": "2.5.5",
+  "numba": "0.68.1",
+  "scipy": "1.18.1",
+  "stim": "1.16.0",
+  "workers": 8,
+  "code": "bb_36",
+  "basis": "Z",
+  "noise": "si1000",
+  "methods": [
+    "transfer",
+    "memory",
+    "refined"
+  ],
+  "configs": {
+    "transfer": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.0,
+      "fast_posterior_threshold": 0.54,
+      "posterior_osd": true,
+      "calibrate_posterior": true,
+      "expansion_threshold": 0.35,
+      "transfer_strategy": "balanced"
+    },
+    "memory": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.0,
+      "fast_posterior_threshold": 0.54,
+      "posterior_osd": true,
+      "calibrate_posterior": true,
+      "expansion_threshold": 0.05,
+      "transfer_strategy": "balanced",
+      "memory_distance": 6
+    },
+    "refined": {
+      "bp_max_iter": 24,
+      "bp_schedule": "serial",
+      "nms_alpha": 0.85,
+      "bp_damping": 0.2,
+      "cycle4_damping": 0.03,
+      "llr_clip": 35.0,
+      "relay_legs": 2,
+      "relay_iter_per_leg": 10,
+      "relay_gamma_min": -0.2,
+      "relay_gamma_max": 0.65,
+      "post_mode": "localized_cluster",
+      "osd_order": 64,
+      "cluster_growth_step": 4,
+      "max_cluster_vars": 256,
+      "cycle4_window": 2,
+      "bp_risk_threshold": 0,
+      "adaptive_lsd": true,
+      "cycle4_rebound_only": true,
+      "review_candidates": true,
+      "shortlist_size": 256,
+      "fast_review_ratio": 1.0,
+      "fast_posterior_threshold": 0.54,
+      "posterior_osd": true,
+      "calibrate_posterior": true,
+      "expansion_threshold": 0.05,
+      "transfer_strategy": "balanced",
+      "memory_distance": 6,
+      "refine_recovery": true
+    }
+  },
+  "batch_size": 512,
+  "timing_orders": [
+    [
+      "transfer",
+      "memory",
+      "refined"
+    ],
+    [
+      "memory",
+      "refined",
+      "transfer"
+    ],
+    [
+      "refined",
+      "transfer",
+      "memory"
+    ],
+    [
+      "refined",
+      "memory",
+      "transfer"
+    ],
+    [
+      "memory",
+      "transfer",
+      "refined"
+    ],
+    [
+      "transfer",
+      "refined",
+      "memory"
+    ],
+    [
+      "transfer",
+      "refined",
+      "memory"
+    ],
+    [
+      "memory",
+      "transfer",
+      "refined"
+    ],
+    [
+      "refined",
+      "memory",
+      "transfer"
+    ],
+    [
+      "refined",
+      "transfer",
+      "memory"
+    ],
+    [
+      "memory",
+      "refined",
+      "transfer"
+    ],
+    [
+      "transfer",
+      "memory",
+      "refined"
+    ]
+  ],
+  "aggregation": "Shot-weighted mean of the per-setting medians",
+  "cells": [
+    {
+      "index": 0,
+      "rounds": 3,
+      "p": 0.002,
+      "shots": 8192,
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "timed_offsets": [
+        0,
+        4096
+      ],
+      "decoders": {
+        "transfer": {
+          "timings_us_per_shot": [
+            33.5658203125,
+            31.4146484375,
+            30.36015625,
+            32.269140625,
+            30.3357421875,
+            30.209375,
+            44.29375,
+            29.88125,
+            29.851171875,
+            29.0021484375,
+            29.2736328125,
+            29.452734375
+          ],
+          "us_per_shot": 30.27255859375
+        },
+        "memory": {
+          "timings_us_per_shot": [
+            29.2296875,
+            31.3845703125,
+            29.236328125,
+            30.512109375,
+            29.4154296875,
+            32.823828125,
+            28.5783203125,
+            29.25390625,
+            34.4603515625,
+            28.13046875,
+            28.925,
+            28.7572265625
+          ],
+          "us_per_shot": 29.2451171875
+        },
+        "refined": {
+          "timings_us_per_shot": [
+            26.9166015625,
+            28.0595703125,
+            30.9029296875,
+            27.5646484375,
+            28.544140625,
+            27.3244140625,
+            26.6130859375,
+            26.2248046875,
+            26.9337890625,
+            26.12734375,
+            26.7513671875,
+            26.2466796875
+          ],
+          "us_per_shot": 26.9251953125
+        }
+      }
+    },
+    {
+      "index": 1,
+      "rounds": 3,
+      "p": 0.003,
+      "shots": 8192,
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "timed_offsets": [
+        0,
+        4096
+      ],
+      "decoders": {
+        "transfer": {
+          "timings_us_per_shot": [
+            56.510546875,
+            58.6341796875,
+            55.9396484375,
+            55.72421875,
+            57.117578125,
+            56.81796875,
+            52.0328125,
+            51.3109375,
+            51.140234375,
+            50.62734375,
+            52.6921875,
+            51.6873046875
+          ],
+          "us_per_shot": 54.208203125
+        },
+        "memory": {
+          "timings_us_per_shot": [
+            57.6873046875,
+            56.0767578125,
+            56.1767578125,
+            56.8115234375,
+            56.1921875,
+            56.4294921875,
+            51.4443359375,
+            51.9916015625,
+            52.4513671875,
+            54.230859375,
+            52.114453125,
+            51.609375
+          ],
+          "us_per_shot": 55.15380859375
+        },
+        "refined": {
+          "timings_us_per_shot": [
+            50.802734375,
+            50.7072265625,
+            51.8853515625,
+            52.423828125,
+            50.21171875,
+            50.691015625,
+            47.9171875,
+            49.64375,
+            47.7509765625,
+            47.792578125,
+            47.548046875,
+            51.3884765625
+          ],
+          "us_per_shot": 50.4513671875
+        }
+      }
+    },
+    {
+      "index": 2,
+      "rounds": 3,
+      "p": 0.004,
+      "shots": 8192,
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "timed_offsets": [
+        0,
+        4096
+      ],
+      "decoders": {
+        "transfer": {
+          "timings_us_per_shot": [
+            81.485546875,
+            80.605078125,
+            83.3998046875,
+            80.8447265625,
+            82.758203125,
+            81.5013671875,
+            81.7896484375,
+            81.93203125,
+            80.479296875,
+            80.97890625,
+            80.8765625,
+            81.522265625
+          ],
+          "us_per_shot": 81.49345703124999
+        },
+        "memory": {
+          "timings_us_per_shot": [
+            87.8640625,
+            89.6298828125,
+            90.2521484375,
+            88.7341796875,
+            86.074609375,
+            91.0734375,
+            85.0546875,
+            84.4203125,
+            85.1234375,
+            87.376171875,
+            85.7857421875,
+            85.5908203125
+          ],
+          "us_per_shot": 86.72539062499999
+        },
+        "refined": {
+          "timings_us_per_shot": [
+            79.3810546875,
+            79.6662109375,
+            80.4037109375,
+            79.676171875,
+            81.2580078125,
+            78.946875,
+            78.23125,
+            80.362890625,
+            77.964453125,
+            79.8958984375,
+            79.03515625,
+            79.6197265625
+          ],
+          "us_per_shot": 79.64296875
+        }
+      }
+    },
+    {
+      "index": 12,
+      "rounds": 6,
+      "p": 0.002,
+      "shots": 4096,
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "timed_offsets": [
+        0,
+        2048
+      ],
+      "decoders": {
+        "transfer": {
+          "timings_us_per_shot": [
+            126.90234375,
+            126.6501953125,
+            130.649609375,
+            126.418359375,
+            126.81796875,
+            127.2646484375,
+            118.65859375,
+            117.8068359375,
+            119.7970703125,
+            124.8580078125,
+            118.25625,
+            118.5701171875
+          ],
+          "us_per_shot": 125.63818359375
+        },
+        "memory": {
+          "timings_us_per_shot": [
+            121.0896484375,
+            119.884765625,
+            119.8701171875,
+            121.3853515625,
+            120.361328125,
+            119.9447265625,
+            118.1958984375,
+            117.7404296875,
+            115.5083984375,
+            117.54375,
+            114.1419921875,
+            117.9427734375
+          ],
+          "us_per_shot": 119.0330078125
+        },
+        "refined": {
+          "timings_us_per_shot": [
+            113.8986328125,
+            112.4376953125,
+            113.7857421875,
+            114.3046875,
+            115.4193359375,
+            114.458203125,
+            106.505859375,
+            106.739453125,
+            106.6083984375,
+            113.4310546875,
+            108.3322265625,
+            106.2072265625
+          ],
+          "us_per_shot": 112.93437499999999
+        }
+      }
+    },
+    {
+      "index": 13,
+      "rounds": 6,
+      "p": 0.003,
+      "shots": 4096,
+      "decoder_seeds": [
+        1030000,
+        1030001
+      ],
+      "timed_offsets": [
+        0,
+        2048
+      ],
+      "decoders": {
+        "transfer": {
+          "timings_us_per_shot": [
+            183.880078125,
+            184.259375,
+            181.5671875,
+            180.4091796875,
+            179.4455078125,
+            181.2259765625,
+            211.6927734375,
+            212.2353515625,
+            212.901953125,
+            220.047265625,
+            221.2203125,
+            225.7421875
+          ],
+          "us_per_shot": 197.97607421875
+        },
+        "memory": {
+          "timings_us_per_shot": [
+            178.112890625,
+            177.033984375,
+            176.8728515625,
+            178.4107421875,
+            178.6666015625,
+            177.7990234375,
+            224.264453125,
+            216.84765625,
+            217.13671875,
+            217.747265625,
+            211.9990234375,
+            210.7984375
+          ],
+          "us_per_shot": 194.73251953125
+        },
+        "refined": {
+          "timings_us_per_shot": [
+            164.884375,
+            166.796484375,
+            165.666796875,
+            172.069140625,
+            167.1443359375,
+            168.261328125,
+            196.494921875,
+            215.9173828125,
+            202.15625,
+            195.68828125,
+            213.2373046875,
+            196.0814453125
+          ],
+          "us_per_shot": 183.8787109375
+        }
+      }
+    }
+  ],
+  "by_rounds": {
+    "3": {
+      "shots": 24576,
+      "us_per_shot": {
+        "transfer": 55.324739583333326,
+        "memory": 57.04143880208333,
+        "refined": 52.33984375
+      }
+    },
+    "6": {
+      "shots": 8192,
+      "us_per_shot": {
+        "transfer": 161.80712890625,
+        "memory": 156.882763671875,
+        "refined": 148.40654296875
+      }
+    }
+  }
+}

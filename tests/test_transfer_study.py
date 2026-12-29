@@ -24,7 +24,7 @@ def test_frozen_setup_and_disjoint_training_seeds():
     assert report["versions"]["calibrated"] == "0.8.0" and report["getqldpc"] == "0.9.0"
     source = ablation._load_report(ROOT / "results/calibrated_v080")
     assert report["configs"]["calibrated"] == source["configs"]["calibrated"]
-    assert dict(report["configs"]["transfer"], memory_distance=0) == asdict(make_transfer_relay_lsd_config())
+    assert dict(report["configs"]["transfer"], memory_distance=0, refine_recovery=False) == asdict(make_transfer_relay_lsd_config())
     assert (report["basis"], report["rounds"], report["noise"]) == ("Z", 3, "si1000")
     assert report["fit_max_p"] == .004
     assert len(fit["cells"]) == 15 and fit["shots_per_cell"] == 4096

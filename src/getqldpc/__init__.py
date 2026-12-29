@@ -21,6 +21,7 @@ from .decoder import (
     make_calibrated_relay_lsd_config,
     make_transfer_relay_lsd_config,
     make_memory_relay_lsd_config,
+    make_refined_relay_lsd_config,
 )
 from .dem_analysis import DEMHypergraph, DEMTopologicalReport, analyze_dem_topology
 from .encoding import (
@@ -30,8 +31,9 @@ from .encoding import (
     compile_projective_encoding_circuit,
     synthesize_coherent_encoder,
 )
+from .window import SlidingWindowDecoder, WindowCommit, WindowStream, projective_round_sizes
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 __all__ = [
     "__version__",
@@ -49,6 +51,10 @@ __all__ = [
     "DEMTopologicalReport",
     "analyze_dem_topology",
     "DecoderConfig",
+    "SlidingWindowDecoder",
+    "WindowCommit",
+    "WindowStream",
+    "projective_round_sizes",
     "make_accuracy_relay_lsd_config",
     "CoDesignedQLDPCDecoder",
     "make_adaptive_relay_lsd_config",
@@ -60,6 +66,7 @@ __all__ = [
     "make_calibrated_relay_lsd_config",
     "make_transfer_relay_lsd_config",
     "make_memory_relay_lsd_config",
+    "make_refined_relay_lsd_config",
     "CoDesignConfig",
     "CoDesignResult",
     "JointCircuitDecoderOptimizer",
