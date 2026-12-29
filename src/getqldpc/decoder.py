@@ -21,6 +21,7 @@ import weakref
 import numpy as np
 from numba import njit
 
+from .bp_review import BPReview, needs_review
 from .dem_analysis import DEMHypergraph
 from .gf2 import pack_bits_uint64, rref_packed_ordered, unpack_bits_uint64
 
@@ -50,6 +51,9 @@ class DecoderConfig:
     cycle4_window: int = 0
     bp_risk_threshold: int = 0  # zero disables screening of converged BP outputs
     adaptive_lsd: bool = False
+    cycle4_rebound_only: bool = False  # a plateau counts as a stall but does not trigger damping
+    review_candidates: bool = False  # compare same-syndrome logical classes before returning
+    shortlist_size: int = 0  # zero retains the original LSD path
 
 
 @dataclass
@@ -77,6 +81,11 @@ class DecodingTelemetry:
     local_elimination_columns: int = 0
     local_solves_skipped: int = 0
     global_fallbacks: int = 0
+    review_ambiguous: int = 0
+    review_changed: int = 0
+    shortlist_solved: int = 0
+    shot_review_ambiguous: list[bool] = field(default_factory=list)
+    shot_review_changed: list[bool] = field(default_factory=list)
 
     @property
     def pure_bp_convergence_rate(self) -> float:
@@ -276,7 +285,7 @@ def _bp_serial_nms_leg(
     for it in range(1, max_iter + 1):
         gains = var_alphas
         if feedback is not None:
-            plain, window, counts = feedback
+            plain, window, counts, rebound_only = feedback
             if pulse:
                 counts[0] += 1
                 pulse = False
@@ -350,7 +359,9 @@ def _bp_serial_nms_leg(
                 return False, it
             else:
                 stalled = True
-                pulse = True
+                # A flat residual can represent a nearly solved cluster. In
+                # rebound mode only a strict increase triggers a gain change.
+                pulse = not rebound_only or residual > best_residual
         elif _check_syndrome_satisfied(num_det, chk_ptr, chk_edges, hard_est, syndrome):
             return True, it
 
@@ -647,10 +658,11 @@ def _run_relay_bp_batch_numba(
     relay_legs: int,
     relay_iter_per_leg: int,
     relay_gammas: np.ndarray,
+    review_groups: np.ndarray,
     feedback=None,
     screening=None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[int, np.ndarray]]]:
-    """Decode a block reusing BP scratch arrays and retaining posteriors only for pending shots."""
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[int, np.ndarray]], list[tuple[int, np.ndarray]]]:
+    """Keep posteriors for failed BP and hard decisions only for shortlisted reviews."""
     n_shots = syndromes.shape[0]
     n_obs = obs_matrix.shape[0]
     obs_preds = np.zeros((n_shots, n_obs), dtype=np.uint8)
@@ -668,12 +680,13 @@ def _run_relay_bp_batch_numba(
     best_posterior = np.empty(num_faults, dtype=np.float64)
 
     pending = []
+    reviews = []
     for s in range(n_shots):
         if not syndromes[s].any():
             continue
         shot_feedback = None
         if feedback is not None:
-            shot_feedback = (feedback[0], feedback[1], feedback[2][s])
+            shot_feedback = (feedback[0], feedback[1], feedback[2][s], feedback[3])
         conv, stg, it_used = _run_relay_bp_shot_inplace(
             num_det,
             num_faults,
@@ -705,14 +718,17 @@ def _run_relay_bp_batch_numba(
         stages[s] = stg
         iters_arr[s] = it_used
         if conv:
-            _predict_observables(obs_matrix, hard_est, obs_preds[s])
+            if review_groups.size and needs_review(hard_est, review_groups):
+                reviews.append((s, hard_est.copy()))
+            else:
+                _predict_observables(obs_matrix, hard_est, obs_preds[s])
             if screening is not None:
                 threshold, expected_cost, flags = screening
                 flags[s] = _bp_risk(hard_est, prior_llrs, stg, it_used, threshold, expected_cost)
         else:
             pending.append((s, posterior.copy()))
 
-    return obs_preds, stages, iters_arr, pending
+    return obs_preds, stages, iters_arr, pending, reviews
 
 
 # ---------------------------------------------------------------------------
@@ -1318,7 +1334,7 @@ class CoDesignedQLDPCDecoder:
         self.dem = dem_graph
         self.config = config or DecoderConfig()
         self.rng = np.random.default_rng(seed)
-        for key in ("cycle4_window", "bp_risk_threshold"):
+        for key in ("cycle4_window", "bp_risk_threshold", "shortlist_size"):
             value = getattr(self.config, key)
             if not isinstance(value, (int, np.integer)) or value < 0:
                 raise ValueError(f"{key} must be a nonnegative integer")
@@ -1326,8 +1342,14 @@ class CoDesignedQLDPCDecoder:
             raise ValueError("cycle4_damping must be nonnegative and finite")
         if self.config.cycle4_window and self.config.bp_schedule != "serial":
             raise ValueError("Dynamic four-cycle damping requires serial BP")
+        if self.config.cycle4_rebound_only and not self.config.cycle4_window:
+            raise ValueError("Rebound gating requires a positive cycle4_window")
+        if self.config.shortlist_size and self.config.post_mode != "localized_cluster":
+            raise ValueError("Shortlist decoding requires localized_cluster fallback")
         if self.config.adaptive_lsd and self.config.post_mode != "localized_cluster":
             raise ValueError("Adaptive LSD requires localized_cluster post-processing")
+        self._review = BPReview(self.dem) if self.config.review_candidates else None
+        self._review_groups = self._review.groups if self._review else np.empty(0, dtype=np.int64)
 
         # Precompute per-variable cycle-aware NMS scaling factors
         c4 = self.dem.edge_cycle4_counts.astype(np.float64)
@@ -1423,7 +1445,8 @@ class CoDesignedQLDPCDecoder:
             self.config.relay_legs,
             self.config.relay_iter_per_leg,
             self.relay_gammas,
-            (self._plain_alphas, self.config.cycle4_window, np.zeros(2, dtype=np.int64))
+            (self._plain_alphas, self.config.cycle4_window, np.zeros(2, dtype=np.int64),
+             self.config.cycle4_rebound_only)
             if self.config.cycle4_window else None,
         )
 
@@ -1445,6 +1468,8 @@ class CoDesignedQLDPCDecoder:
                     syn, hard_est, posterior
                 )
 
+        if self._review and needs_review(hard_est, self._review_groups):
+            self._review.review(hard_est)
         obs_pred = np.zeros(self.dem.num_observables, dtype=np.uint8)
         _predict_observables(self.dem.obs_matrix, hard_est, obs_pred)
 
@@ -1455,8 +1480,21 @@ class CoDesignedQLDPCDecoder:
         syndrome: np.ndarray,
         bp_hard: np.ndarray,
         posterior: np.ndarray,
+        budget: np.ndarray | None = None,
     ) -> tuple[np.ndarray, list[int]]:
-        """Divide-and-Conquer Localized Cluster OSD-CS (BP-LSD / Ambiguity Clustering)."""
+        """Try optional bounded OSD, then solve unresolved syndromes with local LSD."""
+        if budget is None:
+            budget = np.zeros(5, dtype=np.int64)
+        if self.config.shortlist_size:
+            from .shortlist import solve_shortlist
+
+            candidate, solved = solve_shortlist(
+                self.dem.var_ptr, self.dem.var_chks, syndrome, self.dem.prior_llrs,
+                posterior, self.config.shortlist_size, self.config.osd_order,
+            )
+            if solved:
+                budget[4] += 1
+                return candidate, [min(self.config.shortlist_size, self.dem.num_faults)]
         fault_est, sizes_arr = _solve_localized_clusters_numba(
             syndrome,
             bp_hard,
@@ -1473,8 +1511,7 @@ class CoDesignedQLDPCDecoder:
             self.config.cluster_growth_step,
             self.config.max_cluster_vars,
             self.config.adaptive_lsd,
-            # Match the batch kernel signature during single-shot JIT warmup.
-            np.zeros(4, dtype=np.int64),
+            budget[:4],
         )
         return fault_est, sizes_arr.tolist()
 
@@ -1488,6 +1525,9 @@ class CoDesignedQLDPCDecoder:
         input. Stages are 0 (initial BP), 1 (relay BP) and 2 (post-processing).
         Dynamic damping and risk screening add shot_damped_sweeps and shot_bp_risk
         respectively when enabled. A risk flag is advisory and never changes a correction.
+        With review_candidates enabled, shot_review_ambiguous marks competing logical
+        classes and shot_review_changed records revisions on any exit. A revision is
+        not a guarantee that the final logical prediction is correct.
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1518,6 +1558,9 @@ class CoDesignedQLDPCDecoder:
             total.local_elimination_columns += stats.local_elimination_columns
             total.local_solves_skipped += stats.local_solves_skipped
             total.global_fallbacks += stats.global_fallbacks
+            total.review_ambiguous += stats.review_ambiguous
+            total.review_changed += stats.review_changed
+            total.shortlist_solved += stats.shortlist_solved
             total.cluster_sizes.extend(stats.cluster_sizes)
             total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
             if trace:
@@ -1525,7 +1568,17 @@ class CoDesignedQLDPCDecoder:
                 total.shot_iterations.extend(stats.shot_iterations)
                 total.shot_damped_sweeps.extend(stats.shot_damped_sweeps)
                 total.shot_bp_risk.extend(stats.shot_bp_risk)
+                total.shot_review_ambiguous.extend(stats.shot_review_ambiguous)
+                total.shot_review_changed.extend(stats.shot_review_changed)
         return out, total
+
+    def _review_candidate(self, hard, index, telemetry, trace) -> None:
+        ambiguous, changed = self._review.review(hard)
+        telemetry.review_ambiguous += int(ambiguous)
+        telemetry.review_changed += int(changed)
+        if trace:
+            telemetry.shot_review_ambiguous[index] = ambiguous
+            telemetry.shot_review_changed[index] = changed
 
     def _decode_block(
         self, syn_batch: np.ndarray, trace: bool = False
@@ -1541,13 +1594,16 @@ class CoDesignedQLDPCDecoder:
                     telemetry.shot_damped_sweeps = [0] * n_shots
                 if self.config.bp_risk_threshold:
                     telemetry.shot_bp_risk = [False] * n_shots
+                if self._review:
+                    telemetry.shot_review_ambiguous = [False] * n_shots
+                    telemetry.shot_review_changed = [False] * n_shots
             return np.zeros((n_shots, self.dem.num_observables), dtype=np.uint8), telemetry
 
         window = self.config.cycle4_window
         threshold = self.config.bp_risk_threshold
         counters = np.zeros((n_shots, 2), dtype=np.int64) if window else None
         flags = np.zeros(n_shots, dtype=np.bool_) if threshold else None
-        obs_out, stages, iters_arr, pending = _run_relay_bp_batch_numba(
+        obs_out, stages, iters_arr, pending, reviews = _run_relay_bp_batch_numba(
             syn_batch,
             self.dem.num_detectors,
             self.dem.num_faults,
@@ -1568,10 +1624,19 @@ class CoDesignedQLDPCDecoder:
             self.config.relay_legs,
             self.config.relay_iter_per_leg,
             self.relay_gammas,
-            (self._plain_alphas, window, counters) if window else None,
+            self._review_groups,
+            (self._plain_alphas, window, counters, self.config.cycle4_rebound_only) if window else None,
             (threshold, self._expected_cost, flags) if threshold else None,
         )
 
+        if self._review:
+            if trace:
+                telemetry.shot_review_ambiguous = [False] * n_shots
+                telemetry.shot_review_changed = [False] * n_shots
+            for s_idx, hard in reviews:
+                # Project exactly once. The XOR accumulator needs a zero output.
+                self._review_candidate(hard, s_idx, telemetry, trace)
+                _predict_observables(self.dem.obs_matrix, hard, obs_out[s_idx])
         if counters is not None:
             if not self.config.cycle4_damping:
                 counters[:, 0] = 0  # Early handoff without gain changes.
@@ -1591,7 +1656,7 @@ class CoDesignedQLDPCDecoder:
             telemetry.shot_stages = stages.tolist()
             telemetry.shot_iterations = iters_arr.tolist()
 
-        budget = np.zeros(4, dtype=np.int64)
+        budget = np.zeros(5, dtype=np.int64)
         for s_idx, post in pending:
             syn = syn_batch[s_idx]
 
@@ -1610,33 +1675,18 @@ class CoDesignedQLDPCDecoder:
                 fault_est = (post < 0.0).astype(np.uint8)
                 c_sizes = []
                 if self.config.post_mode == "localized_cluster":
-                    fault_est, sizes_arr = _solve_localized_clusters_numba(
-                        syn,
-                        fault_est,
-                        post,
-                        self.dem.num_detectors,
-                        self.dem.num_faults,
-                        self.dem.chk_ptr,
-                        self.dem.chk_edges,
-                        self.dem.var_ptr,
-                        self.dem.var_chks,
-                        self._packed_h_dem,
-                        self.dem.prior_llrs,
-                        self.config.osd_order,
-                        self.config.cluster_growth_step,
-                        self.config.max_cluster_vars,
-                        self.config.adaptive_lsd,
-                        budget,
-                    )
-                    c_sizes = sizes_arr.tolist()
+                    fault_est, c_sizes = self._solve_localized_clusters(syn, fault_est, post, budget)
 
+            if self._review and needs_review(fault_est, self._review_groups):
+                self._review_candidate(fault_est, s_idx, telemetry, trace)
             _predict_observables(self.dem.obs_matrix, fault_est, obs_out[s_idx])
             telemetry.shot_max_cluster_sizes[s_idx] = max(c_sizes, default=0)
             telemetry.num_clusters_total += len(c_sizes)
             telemetry.cluster_sizes.extend(c_sizes)
 
         (telemetry.local_eliminations, telemetry.local_elimination_columns,
-         telemetry.local_solves_skipped, telemetry.global_fallbacks) = budget.tolist()
+         telemetry.local_solves_skipped, telemetry.global_fallbacks,
+         telemetry.shortlist_solved) = budget.tolist()
         return obs_out, telemetry
 
 
@@ -1704,4 +1754,17 @@ def make_adaptive_relay_lsd_config(
     cfg.cycle4_window = cycle4_window
     cfg.bp_risk_threshold = bp_risk_threshold
     cfg.adaptive_lsd = adaptive_lsd
+    return cfg
+
+
+def make_accuracy_relay_lsd_config() -> DecoderConfig:
+    """Review BP alternatives, then try bounded OSD before falling back to LSD."""
+    cfg = make_adaptive_relay_lsd_config(
+        cycle4_window=2, cycle4_damping=0.03, bp_risk_threshold=0,
+    )
+    cfg.cycle4_rebound_only = True
+    cfg.relay_legs = 2
+    cfg.review_candidates = True
+    cfg.shortlist_size = 256
+    cfg.osd_order = 64
     return cfg

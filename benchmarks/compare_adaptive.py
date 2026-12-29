@@ -28,19 +28,19 @@ from getqldpc.benchmark import bp_risk_metrics
 from getqldpc.encoding import get_universal_bb_depth7_schedules
 
 
-def load_baseline(wheel, directory):
+def load_baseline(wheel, directory, version="0.3.0"):
     with ZipFile(wheel) as archive:
         for name in archive.namelist():
             if name.startswith("getqldpc/") and name.endswith(".py"):
                 archive.extract(name, directory)
     spec = importlib.util.spec_from_file_location(
-        "getqldpc_v030", directory / "getqldpc" / "__init__.py"
+        "getqldpc_v" + version.replace(".", ""), directory / "getqldpc" / "__init__.py"
     )
     package = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = package
     spec.loader.exec_module(package)
-    if package.__version__ != "0.3.0" or current.__version__ != "0.4.0":
-        raise ValueError("Use a v0.3.0 wheel in a v0.4.0 environment")
+    if package.__version__ != version:
+        raise ValueError(f"Expected a v{version} wheel")
     return package
 
 
@@ -114,6 +114,8 @@ def _measure(report, cell, baseline):
 
 
 def compare(baseline, digest, output, workers, size):
+    if current.__version__ != "0.4.0":
+        raise ValueError("Run the v0.4 comparison in a v0.4.0 environment")
     adaptive = current.make_adaptive_relay_lsd_config()
     configs = {
         "off": baseline.make_codesigned_relay_lsd_config(0.85, 0.20, 0.0),

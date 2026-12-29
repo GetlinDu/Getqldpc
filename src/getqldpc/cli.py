@@ -16,7 +16,10 @@ from .benchmark import (
 )
 from .codes import AVAILABLE_PRESETS
 from .codesign import CoDesignConfig, JointCircuitDecoderOptimizer
-from .decoder import make_adaptive_relay_lsd_config, make_baseline_bplsd_config, make_baseline_bposd_config
+from .decoder import (
+    make_accuracy_relay_lsd_config, make_adaptive_relay_lsd_config,
+    make_baseline_bplsd_config, make_baseline_bposd_config,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -75,6 +78,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=6,
         help="Number of Stage-2 decoder hyperparameter trials (default: 6).",
+    )
+    parser.add_argument(
+        "--accuracy", action="store_true",
+        help="Also evaluate v0.5 Relay-LSD with logical-class review and bounded OSD.",
     )
     parser.add_argument(
         "--adaptive", action="store_true",
@@ -169,7 +176,8 @@ def main(argv: list[str] | None = None) -> int:
     print("      Co-Design Optimization Summary:")
     print(json.dumps(cd_res.summary_dict(), indent=2))
 
-    print(f"[3/3] Benchmarking {3 + int(args.adaptive)} Pipelines across p = {args.p_values} (max_shots={args.max_shots})...")
+    count = 3 + int(args.adaptive) + int(args.accuracy)
+    print(f"[3/3] Benchmarking {count} Pipelines across p = {args.p_values} (max_shots={args.max_shots})...")
     pipelines = [
         (
             "Baseline Circuit + Flooding BP-OSD",
@@ -194,6 +202,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.adaptive:
         pipelines.append(("Co-Designed Circuit + Adaptive Relay-LSD", cd_res.optimized_schedule,
                           cd_res.optimized_coherent_encoder, make_adaptive_relay_lsd_config()))
+    if args.accuracy:
+        pipelines.append(("Co-Designed Circuit + Accuracy Relay-LSD", cd_res.optimized_schedule,
+                          cd_res.optimized_coherent_encoder, make_accuracy_relay_lsd_config()))
     reports = []
     for label, sched, coh_enc, dec_cfg in pipelines:
         print(f"  -> Evaluating: {label} ...", flush=True)

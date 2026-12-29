@@ -11,6 +11,7 @@ from .codesign import CoDesignConfig, CoDesignResult, JointCircuitDecoderOptimiz
 from .decoder import (
     CoDesignedQLDPCDecoder,
     DecoderConfig,
+    make_accuracy_relay_lsd_config,
     make_adaptive_relay_lsd_config,
     make_baseline_bplsd_config,
     make_baseline_bposd_config,
@@ -25,7 +26,7 @@ from .encoding import (
     synthesize_coherent_encoder,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "__version__",
@@ -43,6 +44,7 @@ __all__ = [
     "DEMTopologicalReport",
     "analyze_dem_topology",
     "DecoderConfig",
+    "make_accuracy_relay_lsd_config",
     "CoDesignedQLDPCDecoder",
     "make_adaptive_relay_lsd_config",
     "make_baseline_bposd_config",

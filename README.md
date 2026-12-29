@@ -8,10 +8,10 @@
 
 Rather than treating fault-tolerant gate scheduling and belief-propagation decoding as isolated stages, `Getqldpc` searches over parallel CNOT schedule manifolds and sparse coherent encoding pivot spaces that strictly satisfy Heisenberg ancilla non-entanglement invariants. Using the **low-weight hook logical trap spectrum (64-bit Zobrist $W_1\text{–}W_4$ census)** and **probability-weighted 4-cycle distribution** of the spacetime Detector Error Model (DEM) hypergraph as an analytical bridge, it performs two-stage closed-loop joint optimization together with a **cycle-aware horizontally layered serial `Cycle-Relay-LSD` decoder**.
 
-**New in v0.4.0** — [Adaptive Relay-LSD](#9-adaptive-decoding-in-v040) ran **1.27–1.35× faster** than v0.3.0 Relay-LSD with four-cycle damping off on five held-out BB-36 and BB-72 cases. It skipped 41.9% of local eliminations compared with full LSD on the same BP outputs. Logical failures went from 872 to 913 in 40,960 paired shots. The new preset is opt-in.
+**New in v0.5.0** — [Same-syndrome review and bounded OSD](#10-decoder-accuracy-in-v050) reduced block logical failures by **17.1% vs v0.3.0** and **19.2% vs v0.4.0** on 40,960 paired BB-36 and BB-72 shots. Batch decoding was **1.39–1.64× faster than v0.4.0** across five cases. Use `--accuracy` to add this preset.
 
 <p align="center">
-  <img src="results/adaptive_v040/comparison.png" alt="Matched decoding times, changes in block logical error rate with paired intervals, and BP risk recall and precision across five circuits" width="1050" />
+  <img src="results/accuracy_v050/comparison.png" alt="Block logical error rate, median batch decoding time per shot and paired 95% intervals for v0.5.0 against v0.3.0 and v0.4.0" width="1100" />
 </p>
 
 ---
@@ -32,6 +32,7 @@ Rather than treating fault-tolerant gate scheduling and belief-propagation decod
 7. [Decoder Performance in v0.2.0](#7-decoder-performance-in-v020)
 8. [Four-Cycle Damping in v0.3.0](#8-four-cycle-damping-in-v030)
 9. [Adaptive Decoding in v0.4.0](#9-adaptive-decoding-in-v040)
+10. [Decoder Accuracy in v0.5.0](#10-decoder-accuracy-in-v050)
 
 ---
 
@@ -174,11 +175,17 @@ Getqldpc/
 │       ├── ablation_stats.py       # Paired risk differences, intervals, tests and Holm correction
 │       ├── ablation_plot.py        # Error-rate heatmaps and paired intervals
 │       ├── adaptive_plot.py        # Adaptive timing, accuracy and BP screening comparison
+│       ├── bp_review.py            # Bounded same-syndrome search and logical-class scoring
+│       ├── shortlist.py            # Prior-adjusted column selection and packed OSD
+│       ├── accuracy_plot.py        # Three-version timing and accuracy comparison
 │       └── cli.py                  # getqldpc command-line interface entry point
 ├── tests/
 │   ├── test_ablation.py            # Sampling, decoder controls and offline replay
 │   ├── test_ablation_stats.py      # Published intervals and sparse paired counts
 │   ├── test_adaptive_*.py          # Residual feedback, local budgets, risk metrics and replay
+│   ├── test_accuracy_*.py          # Three-version study, adaptive controls and consistency
+│   ├── test_bp_review.py           # Alternative logical classes, prior mass and ties
+│   ├── test_shortlist.py           # Reachability, word boundaries and column selection
 │   ├── test_shot_trace.py          # Per-shot diagnostics across worker counts
 │   ├── test_getqldpc_suite.py      # Algebra, commutativity and end-to-end co-design
 │   ├── test_decoder_batch.py       # Batch, worker and single-shot equivalence
@@ -190,6 +197,7 @@ Getqldpc/
 └── results/                        # Pre-computed benchmark reports, optimization traces & comparison figures
     ├── ablation_v030/              # BB-36 experiment and BB-72 transfer check
     ├── adaptive_v040/              # Calibration, held-out timings, failure analysis and replay data
+    ├── accuracy_v050/              # Version comparison, ablations and independent fast BP check
     ├── decoder_v020.json
     ├── decoder_v020.png
     ├── bb_36_projective_si1000.md
@@ -244,6 +252,7 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 | `--stage1-budget` | Positive integer | `48` | Number of Stage-1 topological short-cycle & Zobrist trap SA evaluations |
 | `--stage2-trials` | Positive integer | `6` | Number of Stage-2 candidate decoder hyperparameter trials |
 | `--adaptive` | Flag | Off | Also evaluate Adaptive Relay-LSD on the selected schedule and report BP risk and LSD diagnostics |
+| `--accuracy` | Flag | Off | Also evaluate v0.5.0 Relay-LSD with logical-class review, selective damping and bounded OSD |
 | `--workers` | Positive integer | `1` | CPU workers for batch decoding in validation and benchmarking. Batches of 64 shots or fewer run on one worker. |
 | `--val-shots` | Positive integer | `1000` | Common-random-number validation shots per Stage-2 candidate |
 | `--max-shots` | Positive integer | `4000` | Maximum Monte Carlo shots per physical error-rate point in final evaluation |
@@ -470,6 +479,10 @@ Cell and shot indices start at zero. Filter by `--method c4` to replay one decod
 
 **When to use it.** The adaptive preset reduced batch decoding time in all five held-out cases. The strongest accuracy control, v0.3.0 Relay-LSD with four-cycle damping off, had fewer failures in four cases. Keep that control when selecting a schedule. Use `--adaptive` to add the new decoder to a benchmark without changing the optimizer or its search budget.
 
+<p align="center">
+  <img src="results/adaptive_v040/comparison.png" alt="Matched decoding times, changes in block logical error rate with paired intervals, and BP risk recall and precision across five circuits" width="1050" />
+</p>
+
 ### 9.1 What changes during decoding
 
 - **Dynamic four-cycle damping.** Each serial BP leg starts at the ordinary NMS gain of 0.85. Every three sweeps the decoder counts unsatisfied checks. The first checkpoint establishes a reference. A checkpoint that fails to beat the best count triggers one sweep with the cycle-weighted gain from [Section 1.4](#14-cycle-aware-horizontally-layered-serial-cycle-relay-lsd-decoder), using β = 0.06. A second consecutive stall hands off to the next Relay leg or LSD. Improvement clears the stall. The original iteration caps remain in place.
@@ -543,3 +556,91 @@ uv run python benchmarks/analyze_adaptive.py --output-dir results/my_adaptive
 ```
 
 The comparison uses the frozen preset independently of any new calibration result. Replay uses stored samples and requires only v0.4.0. Fresh Stim samples and throughput can vary across environments.
+
+---
+
+## 10. Decoder Accuracy in v0.5.0
+
+**Can we reduce logical errors while keeping the throughput gain?** On 40,960 fresh matched shots, the v0.5.0 preset produced 692 block failures (1.689%), compared with 835 (2.039%) on v0.3.0 and 856 (2.090%) on v0.4.0. The relative reductions were **17.1% and 19.2%** for this mix of circuits. Every case ran faster. Three of the five cases had significantly fewer failures against both references after correction for multiple testing.
+
+### 10.1 What the decoder checks
+
+1. **Fast BP convergence.** A correction can reproduce the measured syndrome and still predict the wrong logical bits. The decoder looks for three or four active, high-prior faults in a connected component of degree-three DEM columns. It searches for disjoint replacements of equal or smaller weight with exactly the same detector parity. It sums relative prior odds within each logical class, including the original solution. A different class must win outright to change the decision. Ties retain the original correction. No observed logical label enters the decoder.
+2. **Selective four-cycle damping.** Every two sweeps, compare the number of unsatisfied checks with the best count in the current leg. Only a strict rise on the first stalled checkpoint triggers a single damped sweep (β = 0.03). A flat count does not trigger a pulse. Two consecutive stalls hand off to the next leg or post-processing. The preset allows two Relay legs.
+3. **Bounded post-processing.** Rank DEM columns by posterior LLR plus prior LLR. Try packed OSD-CS on the 256 lowest-scoring columns, retaining every detector row and using the original prior cost for candidate selection. The pair search covers the first 64 free columns. If the selected columns cannot span the syndrome, fall back to adaptive LSD. The same logical-class review also applies to Relay and post-processing outputs.
+
+The [review implementation](src/getqldpc/bp_review.py) restricts the prior LLR to within 1.4 of the graph minimum and limits each eligible detector to eight selected neighbors. It skips oversized searches. These choices keep the review local and can miss other logical classes. A flag means that a competing class exists. A change can help or hurt.
+
+### 10.2 Three-version experiment
+
+The v0.4.0 archives informed development. A separate [5,120-shot calibration](results/accuracy_v050/calibration.json) compared seven schedules for BP updates. The selected setting and its no-pulse control tied at 107 failures. The selected setting took 37,422 iterations versus 37,554. We froze the preset before the final experiment.
+
+Each row uses **8,192 shots** from four new Stim seeds. All six configurations see the same four batches. These are projective Z-basis circuits with three rounds of SI1000 noise and depth-7 schedules. The [comparison script](benchmarks/compare_accuracy.py) loads the actual v0.3.0 zero-damping decoder and v0.4.0 adaptive decoder from wheels. Fresh inputs explain why their counts differ from Section 9.
+
+| Code and schedule | p | v0.3 failures | v0.4 failures | v0.5 failures | Speedup vs v0.3 / v0.4 | Holm p vs v0.3 / v0.4 |
+|---|---:|---:|---:|---:|---:|---:|
+| BB-36 Archived | 0.002 | 47 | 43 | 32 | 1.70× / 1.39× | 0.0803 / 0.135 |
+| BB-36 Archived | 0.003 | 220 | 230 | 169 | 1.98× / 1.53× | 5.84e−6 / 1.62e−8 |
+| BB-36 Pilot | 0.003 | 230 | 226 | 183 | 1.99× / 1.61× | 0.00105 / 0.00210 |
+| BB-36 D7-290 | 0.003 | 210 | 230 | 206 | 2.06× / 1.64× | 0.793 / 0.135 |
+| BB-72 Archived | 0.003 | 128 | 127 | 102 | 1.91× / 1.58× | 0.00517 / 0.0153 |
+
+The [figure](results/accuracy_v050/comparison.png) shows pointwise 95% paired Newcombe intervals for v0.5.0 minus each reference. Exact two-sided McNemar tests use Holm correction over ten version comparisons. The [report](results/accuracy_v050/report.json) includes every timing, package version, wheel digest, decoder configuration and paired failure count.
+
+**Timing.** We warmed each decoder on all samples, rotated the starting version by batch and reversed the order on the second pass. The figure shows the median of eight timed `decode_batch` calls per version and case, divided by the batch size. Timing includes candidate review, with tracing off. It excludes graph construction, sampling, compilation and correctness checks. The host used Windows 11, an Intel Core i9-14900KF and eight workers on logical CPUs 0, 2, …, 14. Results measure throughput on this host. Mean BP iterations per shot fell from 13.26 on v0.3.0 and 10.10 on v0.4.0 to 6.67.
+
+### 10.3 Where the improvement came from
+
+The three controls below keep the other v0.5.0 settings fixed. Gains overlap and cannot be added together. The 15 per-case control comparisons form a separate Holm family.
+
+| Control | Control failures | Rescued by v0.5 | Introduced by v0.5 | Cases with adjusted p < 0.05 |
+|---|---:|---:|---:|---:|
+| Skip the same-syndrome review | 709 | 36 | 19 | 0 / 5 |
+| Disable pulses, retain early handoff | 738 | 143 | 97 | 0 / 5 |
+| Replace the shortlist and wider OSD search with order-8 LSD | 850 | 220 | 62 | 4 / 5 |
+
+The strongest evidence favors the **post-processing change**. The shortlist solved 5,929 of 5,969 post-processing cases and 40 required LSD. The effect of the damping pulses alone remains uncertain. The new preset used 17,688 damped sweeps, down from 29,157 on v0.4.0.
+
+**Fast BP** means initial BP acceptance before iteration 10. Among 30,990 such decisions, the unreviewed decoder made 75 logical errors. Of 48 flags, 25 were true errors (52.1% precision, 33.3% recall). Review rescued 12 shots and introduced six failures, leaving 69. The Relay-only count went from 59 to 61. Keep these small discordant counts in mind when interpreting the overall improvement.
+
+An [independent fast BP check](results/accuracy_v050/fast_bp.json) used another 262,144 shots at `p = 0.003`, equally split between the three BB-36 schedules and BB-72 Archived. Of 189,484 fast exits, the review flagged 415 and identified 208 of the original 528 errors (**50.1% precision, 39.4% recall**). Across 106 revised decisions it rescued 56, introduced 46 failures and left four wrong under both decisions. Fast BP failures fell to 518. The effect varied by schedule. No individual comparison passed Holm correction across the four tests. These samples are separate from the three-version comparison.
+
+| Fast BP sample | Fast exits | Errors before → after review | Rescued / introduced |
+|---|---:|---:|---:|
+| BB-36 Archived | 49,580 | 132 → 129 | 15 / 12 |
+| BB-36 Pilot | 48,993 | 82 → 83 | 14 / 15 |
+| BB-36 D7-290 | 47,681 | 156 → 157 | 14 / 15 |
+| BB-72 Archived | 43,230 | 158 → 149 | 13 / 4 |
+
+### 10.4 Use and reproduce the results
+
+```python
+from getqldpc import CoDesignedQLDPCDecoder, make_accuracy_relay_lsd_config
+
+# Reuse dem_graph and dets from Section 5.
+dec = CoDesignedQLDPCDecoder(dem_graph, make_accuracy_relay_lsd_config(), seed=503000)
+try:
+    pred, stats = dec.decode_batch(dets, workers=8, trace=True)
+    print(stats.review_ambiguous, stats.review_changed, stats.shortlist_solved)
+    print(stats.shot_review_ambiguous, stats.shot_review_changed)
+finally:
+    dec.close()
+```
+
+The [archive](results/accuracy_v050/shots.npz) supports offline replay with v0.5.0. Cell 0, shot 2434 is a successful correction after six iterations. Shot 4526 is a harmful change after two. Compare `accuracy` and `unreviewed` on both. `--accuracy` adds the preset to the normal optimizer output and leaves the existing search space unchanged.
+
+```bash
+uv run getqldpc --code bb_36 --adaptive --accuracy --workers 8 --output-dir results/my_run
+uv run getqldpc-ablation replay --output-dir results/accuracy_v050 --cell 0 --shot 2434
+uv run getqldpc-ablation replay --output-dir results/accuracy_v050 --cell 0 --shot 4526
+uv run getqldpc-ablation replay --output-dir results/accuracy_v050 --workers 8 --all-shots
+uv run getqldpc-ablation plot --output-dir results/accuracy_v050
+```
+
+For new timings, build trusted wheels from the [v0.3.0 source](https://github.com/GetlinDu/Getqldpc/tree/26b8952d2e107914b41ff10bb1cc291993c3246b) and [v0.4.0 source](https://github.com/GetlinDu/Getqldpc/tree/f4a91073a0d8e383a204a876e4ad2ac0e3a27fcb) with `uv build --wheel` in separate checkouts. Put both wheels in the v0.5.0 project root. Calibration records the search separately. The comparison and fast BP check use the frozen v0.5.0 preset. Fresh sampling can vary across Stim versions and CPU architectures.
+
+```bash
+uv run python benchmarks/calibrate_accuracy.py --workers 8 --output-dir results/my_accuracy
+uv run python benchmarks/compare_accuracy.py --v030 getqldpc-0.3.0-py3-none-any.whl --v040 getqldpc-0.4.0-py3-none-any.whl --workers 8 --output-dir results/my_accuracy
+uv run python benchmarks/check_fast_bp.py --workers 8 --output-dir results/my_accuracy
+```

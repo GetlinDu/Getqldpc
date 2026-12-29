@@ -1,0 +1,328 @@
+{
+  "basis": "Z",
+  "rounds": 3,
+  "noise": "si1000",
+  "decoder_seed": 502000,
+  "cells": [
+    {
+      "code": "bb_36",
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "p": 0.003,
+      "seed": 502100,
+      "shots": 2048
+    },
+    {
+      "code": "bb_36",
+      "params": {
+        "tx": [
+          6,
+          1,
+          5,
+          3,
+          4,
+          2
+        ],
+        "tz": [
+          3,
+          2,
+          4,
+          1,
+          6,
+          0
+        ]
+      },
+      "p": 0.003,
+      "seed": 502101,
+      "shots": 2048
+    },
+    {
+      "code": "bb_72",
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "p": 0.003,
+      "seed": 502102,
+      "shots": 1024
+    }
+  ],
+  "trials": [
+    {
+      "config": {
+        "bp_max_iter": 24,
+        "bp_schedule": "serial",
+        "nms_alpha": 0.85,
+        "bp_damping": 0.2,
+        "cycle4_damping": 0.06,
+        "llr_clip": 35.0,
+        "relay_legs": 4,
+        "relay_iter_per_leg": 10,
+        "relay_gamma_min": -0.2,
+        "relay_gamma_max": 0.65,
+        "post_mode": "localized_cluster",
+        "osd_order": 64,
+        "cluster_growth_step": 4,
+        "max_cluster_vars": 256,
+        "cycle4_window": 3,
+        "bp_risk_threshold": 0,
+        "adaptive_lsd": true,
+        "cycle4_rebound_only": false,
+        "review_candidates": true,
+        "shortlist_size": 256
+      },
+      "failures": [
+        41,
+        55,
+        16
+      ],
+      "iterations": 57495,
+      "damped_sweeps": 4174,
+      "post": 604
+    },
+    {
+      "config": {
+        "bp_max_iter": 24,
+        "bp_schedule": "serial",
+        "nms_alpha": 0.85,
+        "bp_damping": 0.2,
+        "cycle4_damping": 0.0,
+        "llr_clip": 35.0,
+        "relay_legs": 2,
+        "relay_iter_per_leg": 10,
+        "relay_gamma_min": -0.2,
+        "relay_gamma_max": 0.65,
+        "post_mode": "localized_cluster",
+        "osd_order": 64,
+        "cluster_growth_step": 4,
+        "max_cluster_vars": 256,
+        "cycle4_window": 2,
+        "bp_risk_threshold": 0,
+        "adaptive_lsd": true,
+        "cycle4_rebound_only": true,
+        "review_candidates": true,
+        "shortlist_size": 256
+      },
+      "failures": [
+        43,
+        51,
+        13
+      ],
+      "iterations": 37554,
+      "damped_sweeps": 0,
+      "post": 874
+    },
+    {
+      "config": {
+        "bp_max_iter": 24,
+        "bp_schedule": "serial",
+        "nms_alpha": 0.85,
+        "bp_damping": 0.2,
+        "cycle4_damping": 0.03,
+        "llr_clip": 35.0,
+        "relay_legs": 2,
+        "relay_iter_per_leg": 10,
+        "relay_gamma_min": -0.2,
+        "relay_gamma_max": 0.65,
+        "post_mode": "localized_cluster",
+        "osd_order": 64,
+        "cluster_growth_step": 4,
+        "max_cluster_vars": 256,
+        "cycle4_window": 2,
+        "bp_risk_threshold": 0,
+        "adaptive_lsd": true,
+        "cycle4_rebound_only": true,
+        "review_candidates": true,
+        "shortlist_size": 256
+      },
+      "failures": [
+        40,
+        54,
+        13
+      ],
+      "iterations": 37422,
+      "damped_sweeps": 2536,
+      "post": 857
+    },
+    {
+      "config": {
+        "bp_max_iter": 24,
+        "bp_schedule": "serial",
+        "nms_alpha": 0.85,
+        "bp_damping": 0.2,
+        "cycle4_damping": 0.06,
+        "llr_clip": 35.0,
+        "relay_legs": 2,
+        "relay_iter_per_leg": 10,
+        "relay_gamma_min": -0.2,
+        "relay_gamma_max": 0.65,
+        "post_mode": "localized_cluster",
+        "osd_order": 64,
+        "cluster_growth_step": 4,
+        "max_cluster_vars": 256,
+        "cycle4_window": 2,
+        "bp_risk_threshold": 0,
+        "adaptive_lsd": true,
+        "cycle4_rebound_only": true,
+        "review_candidates": true,
+        "shortlist_size": 256
+      },
+      "failures": [
+        44,
+        55,
+        12
+      ],
+      "iterations": 37299,
+      "damped_sweeps": 2516,
+      "post": 825
+    },
+    {
+      "config": {
+        "bp_max_iter": 24,
+        "bp_schedule": "serial",
+        "nms_alpha": 0.85,
+        "bp_damping": 0.2,
+        "cycle4_damping": 0.03,
+        "llr_clip": 35.0,
+        "relay_legs": 1,
+        "relay_iter_per_leg": 10,
+        "relay_gamma_min": -0.2,
+        "relay_gamma_max": 0.65,
+        "post_mode": "localized_cluster",
+        "osd_order": 64,
+        "cluster_growth_step": 4,
+        "max_cluster_vars": 256,
+        "cycle4_window": 2,
+        "bp_risk_threshold": 0,
+        "adaptive_lsd": true,
+        "cycle4_rebound_only": true,
+        "review_candidates": true,
+        "shortlist_size": 256
+      },
+      "failures": [
+        42,
+        55,
+        12
+      ],
+      "iterations": 30235,
+      "damped_sweeps": 1901,
+      "post": 957
+    },
+    {
+      "config": {
+        "bp_max_iter": 24,
+        "bp_schedule": "serial",
+        "nms_alpha": 0.85,
+        "bp_damping": 0.2,
+        "cycle4_damping": 0.06,
+        "llr_clip": 35.0,
+        "relay_legs": 1,
+        "relay_iter_per_leg": 10,
+        "relay_gamma_min": -0.2,
+        "relay_gamma_max": 0.65,
+        "post_mode": "localized_cluster",
+        "osd_order": 64,
+        "cluster_growth_step": 4,
+        "max_cluster_vars": 256,
+        "cycle4_window": 2,
+        "bp_risk_threshold": 0,
+        "adaptive_lsd": true,
+        "cycle4_rebound_only": true,
+        "review_candidates": true,
+        "shortlist_size": 256
+      },
+      "failures": [
+        46,
+        52,
+        13
+      ],
+      "iterations": 30390,
+      "damped_sweeps": 1885,
+      "post": 937
+    },
+    {
+      "config": {
+        "bp_max_iter": 24,
+        "bp_schedule": "serial",
+        "nms_alpha": 0.85,
+        "bp_damping": 0.2,
+        "cycle4_damping": 0.03,
+        "llr_clip": 35.0,
+        "relay_legs": 2,
+        "relay_iter_per_leg": 10,
+        "relay_gamma_min": -0.2,
+        "relay_gamma_max": 0.65,
+        "post_mode": "localized_cluster",
+        "osd_order": 64,
+        "cluster_growth_step": 4,
+        "max_cluster_vars": 256,
+        "cycle4_window": 3,
+        "bp_risk_threshold": 0,
+        "adaptive_lsd": true,
+        "cycle4_rebound_only": true,
+        "review_candidates": true,
+        "shortlist_size": 256
+      },
+      "failures": [
+        39,
+        55,
+        14
+      ],
+      "iterations": 45191,
+      "damped_sweeps": 1992,
+      "post": 857
+    }
+  ],
+  "selected": {
+    "bp_max_iter": 24,
+    "bp_schedule": "serial",
+    "nms_alpha": 0.85,
+    "bp_damping": 0.2,
+    "cycle4_damping": 0.03,
+    "llr_clip": 35.0,
+    "relay_legs": 2,
+    "relay_iter_per_leg": 10,
+    "relay_gamma_min": -0.2,
+    "relay_gamma_max": 0.65,
+    "post_mode": "localized_cluster",
+    "osd_order": 64,
+    "cluster_growth_step": 4,
+    "max_cluster_vars": 256,
+    "cycle4_window": 2,
+    "bp_risk_threshold": 0,
+    "adaptive_lsd": true,
+    "cycle4_rebound_only": true,
+    "review_candidates": true,
+    "shortlist_size": 256
+  }
+}

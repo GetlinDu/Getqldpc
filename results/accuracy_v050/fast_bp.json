@@ -1,0 +1,270 @@
+{
+  "getqldpc": "0.5.0",
+  "stim": "1.16.0",
+  "basis": "Z",
+  "rounds": 3,
+  "noise": "si1000",
+  "code": "mixed",
+  "config": {
+    "bp_max_iter": 24,
+    "bp_schedule": "serial",
+    "nms_alpha": 0.85,
+    "bp_damping": 0.2,
+    "cycle4_damping": 0.03,
+    "llr_clip": 35.0,
+    "relay_legs": 2,
+    "relay_iter_per_leg": 10,
+    "relay_gamma_min": -0.2,
+    "relay_gamma_max": 0.65,
+    "post_mode": "localized_cluster",
+    "osd_order": 64,
+    "cluster_growth_step": 4,
+    "max_cluster_vars": 256,
+    "cycle4_window": 2,
+    "bp_risk_threshold": 0,
+    "adaptive_lsd": true,
+    "cycle4_rebound_only": true,
+    "review_candidates": true,
+    "shortlist_size": 256
+  },
+  "decoder_seed": 505000,
+  "shots_per_seed": 4096,
+  "cells": [
+    {
+      "code": "bb_36",
+      "schedule": "Archived",
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "p": 0.003,
+      "sampler_seeds": [
+        505100,
+        505101,
+        505102,
+        505103,
+        505104,
+        505105,
+        505106,
+        505107,
+        505108,
+        505109,
+        505110,
+        505111,
+        505112,
+        505113,
+        505114,
+        505115
+      ],
+      "shots": 65536,
+      "fast_shots": 49580,
+      "errors_before": 132,
+      "errors_after": 129,
+      "flagged": 79,
+      "flagged_errors": 46,
+      "changed": 27,
+      "effect": {
+        "shots": 49580,
+        "both_failed": 117,
+        "treatment_only": 12,
+        "control_only": 15,
+        "delta": -6.0508269463493345e-05,
+        "ci95_low": -0.0002851023344988048,
+        "ci95_high": 0.00016071765492051924,
+        "p_value": 0.7011080384254456,
+        "p_holm": 1.0
+      }
+    },
+    {
+      "code": "bb_36",
+      "schedule": "Pilot",
+      "params": {
+        "tx": [
+          6,
+          1,
+          5,
+          3,
+          4,
+          2
+        ],
+        "tz": [
+          3,
+          2,
+          4,
+          1,
+          6,
+          0
+        ]
+      },
+      "p": 0.003,
+      "sampler_seeds": [
+        505120,
+        505121,
+        505122,
+        505123,
+        505124,
+        505125,
+        505126,
+        505127,
+        505128,
+        505129,
+        505130,
+        505131,
+        505132,
+        505133,
+        505134,
+        505135
+      ],
+      "shots": 65536,
+      "fast_shots": 48993,
+      "errors_before": 82,
+      "errors_after": 83,
+      "flagged": 82,
+      "flagged_errors": 37,
+      "changed": 31,
+      "effect": {
+        "shots": 48993,
+        "both_failed": 68,
+        "treatment_only": 15,
+        "control_only": 14,
+        "delta": 2.04110791337538e-05,
+        "ci95_low": -0.00021154514888995486,
+        "ci95_high": 0.0002536998750005924,
+        "p_value": 1.0,
+        "p_holm": 1.0
+      }
+    },
+    {
+      "code": "bb_36",
+      "schedule": "D7-290",
+      "params": {
+        "tx": [
+          0,
+          2,
+          4,
+          3,
+          1,
+          5
+        ],
+        "tz": [
+          3,
+          5,
+          1,
+          6,
+          4,
+          2
+        ]
+      },
+      "p": 0.003,
+      "sampler_seeds": [
+        505140,
+        505141,
+        505142,
+        505143,
+        505144,
+        505145,
+        505146,
+        505147,
+        505148,
+        505149,
+        505150,
+        505151,
+        505152,
+        505153,
+        505154,
+        505155
+      ],
+      "shots": 65536,
+      "fast_shots": 47681,
+      "errors_before": 156,
+      "errors_after": 157,
+      "flagged": 90,
+      "flagged_errors": 45,
+      "changed": 30,
+      "effect": {
+        "shots": 47681,
+        "both_failed": 142,
+        "treatment_only": 15,
+        "control_only": 14,
+        "delta": 2.0972714498437532e-05,
+        "ci95_low": -0.000217445248893804,
+        "ci95_high": 0.0002604291907793396,
+        "p_value": 1.0,
+        "p_holm": 1.0
+      }
+    },
+    {
+      "code": "bb_72",
+      "schedule": "Archived",
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "p": 0.003,
+      "sampler_seeds": [
+        505160,
+        505161,
+        505162,
+        505163,
+        505164,
+        505165,
+        505166,
+        505167,
+        505168,
+        505169,
+        505170,
+        505171,
+        505172,
+        505173,
+        505174,
+        505175
+      ],
+      "shots": 65536,
+      "fast_shots": 43230,
+      "errors_before": 158,
+      "errors_after": 149,
+      "flagged": 164,
+      "flagged_errors": 80,
+      "changed": 18,
+      "effect": {
+        "shots": 43230,
+        "both_failed": 145,
+        "treatment_only": 4,
+        "control_only": 13,
+        "delta": -0.00020818875780707842,
+        "ci95_low": -0.0004262937263481081,
+        "ci95_high": -3.3024176813051817e-06,
+        "p_value": 0.049041748046875,
+        "p_holm": 0.1961669921875
+      }
+    }
+  ]
+}

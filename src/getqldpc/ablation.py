@@ -117,6 +117,9 @@ def _trace_arrays(pred, t):
         trace["risk"] = np.asarray(t.shot_bp_risk, dtype=np.bool_)
     if getattr(t, "shot_damped_sweeps", None):
         trace["damped"] = np.asarray(t.shot_damped_sweeps, dtype=np.int32)
+    if getattr(t, "shot_review_ambiguous", None):
+        trace["ambiguous"] = np.asarray(t.shot_review_ambiguous, dtype=np.bool_)
+        trace["changed"] = np.asarray(t.shot_review_changed, dtype=np.bool_)
     return trace
 
 
@@ -312,6 +315,8 @@ def replay(
                     keys.append("risk")
                 if report["configs"][name].get("cycle4_window"):
                     keys.append("damped")
+                if report["configs"][name].get("review_candidates"):
+                    keys.extend(("ambiguous", "changed"))
                 stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
@@ -366,6 +371,9 @@ def replay(
                         result["decoders"][name]["bp_risk"] = bool(actual["risk"][0])
                     if "damped" in actual:
                         result["decoders"][name]["damped_sweeps"] = int(actual["damped"][0])
+                    if "ambiguous" in actual:
+                        result["decoders"][name]["review_ambiguous"] = bool(actual["ambiguous"][0])
+                        result["decoders"][name]["review_changed"] = bool(actual["changed"][0])
     return result
 
 
@@ -406,7 +414,10 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "adaptive":
+            if report.get("study") == "accuracy":
+                from .accuracy_plot import plot_report
+                plot_report(report, directory / "comparison.png")
+            elif report.get("study") == "adaptive":
                 from .adaptive_plot import plot_report
                 plot_report(report, directory / "comparison.png")
             else:

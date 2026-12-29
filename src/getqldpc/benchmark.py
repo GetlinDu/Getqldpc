@@ -11,7 +11,7 @@ physical error rates, computing:
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 from pathlib import Path
 import time
@@ -223,6 +223,16 @@ def evaluate_pipeline_curve(
                 warm_syn[1] = dem_graph.h_dem[:, 0]
                 decoder.decode_batch(warm_syn, workers=workers)
                 if decoder_config.post_mode == "localized_cluster":
+                    # A successful shortlist bypasses the fallback's Numba kernel.
+                    if decoder_config.shortlist_size:
+                        fallback = CoDesignedQLDPCDecoder(
+                            dem_graph, replace(decoder_config, shortlist_size=0, review_candidates=False),
+                            seed=seed,
+                        )
+                        fallback._solve_localized_clusters(
+                            warm_syn[1], np.zeros(dem_graph.num_faults, dtype=np.uint8),
+                            dem_graph.prior_llrs,
+                        )
                     decoder._solve_localized_clusters(
                         warm_syn[1],
                         np.zeros(dem_graph.num_faults, dtype=np.uint8),
@@ -249,7 +259,9 @@ def evaluate_pipeline_curve(
             diagnostics = dict.fromkeys((
                 "damped_sweeps", "shortened_legs", "local_eliminations", "local_elimination_columns",
                 "local_solves_skipped", "global_fallbacks",
-            ), 0) if screening or decoder_config.adaptive_lsd or decoder_config.cycle4_window else None
+                "review_ambiguous", "review_changed", "shortlist_solved",
+            ), 0) if (screening or decoder_config.adaptive_lsd or decoder_config.cycle4_window
+                      or decoder_config.review_candidates or decoder_config.shortlist_size) else None
             stages, flags, failed = [], [], []
             decode_seconds = 0.0
 
@@ -359,8 +371,8 @@ def plot_codesign_comparison(
 
     fig = Figure(figsize=(16.5, 5.2), dpi=160)
     axes = fig.subplots(1, 3)
-    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a"]
-    markers = ["s", "^", "o", "D"]
+    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4"]
+    markers = ["s", "^", "o", "D", "v"]
 
     # Panel 1: Logical Error Rate vs Physical Error Rate (log-log)
     ax0 = axes[0]
@@ -542,6 +554,20 @@ def save_benchmark_artifacts(
                     f"{d['local_eliminations']} | {d['local_solves_skipped']} | "
                     f"{d['global_fallbacks']} | {recall} | {precision} |"
                 )
+
+            reviews = [(label, pt) for label, pt in adaptive
+                       if pt.adaptive_diagnostics.get("shortlist_solved") or pt.adaptive_diagnostics.get("review_ambiguous")]
+            if reviews:
+                lines.extend([
+                    "", "## 4. Same-syndrome review and bounded OSD", "",
+                    "Changes count revised predictions. A change can also introduce a logical error.", "",
+                    "| Pipeline | $p$ | Ambiguous | Changed | Shortlist solved |",
+                    "|---|---:|---:|---:|---:|",
+                ])
+                for label, pt in reviews:
+                    d = pt.adaptive_diagnostics
+                    lines.append(f"| {label} | {pt.p:.4f} | {d['review_ambiguous']} | "
+                                 f"{d['review_changed']} | {d['shortlist_solved']} |")
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path
