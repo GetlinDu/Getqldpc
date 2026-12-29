@@ -28,12 +28,14 @@ from .encoding import (
     NoiseModelConfig,
     SyndromeSchedule,
     compile_coherent_verified_circuit,
+    build_bb_algebraic_schedule,
     compile_projective_encoding_circuit,
     synthesize_coherent_encoder,
 )
 from .window import SlidingWindowDecoder, WindowCommit, WindowStream, projective_round_sizes
+from .continuous import ContinuousCommit, ContinuousStream, ContinuousWindowDecoder
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 __all__ = [
     "__version__",
@@ -44,6 +46,7 @@ __all__ = [
     "build_hypergraph_product_code",
     "NoiseModelConfig",
     "SyndromeSchedule",
+    "build_bb_algebraic_schedule",
     "compile_projective_encoding_circuit",
     "compile_coherent_verified_circuit",
     "synthesize_coherent_encoder",
@@ -52,6 +55,9 @@ __all__ = [
     "analyze_dem_topology",
     "DecoderConfig",
     "SlidingWindowDecoder",
+    "ContinuousWindowDecoder",
+    "ContinuousCommit",
+    "ContinuousStream",
     "WindowCommit",
     "WindowStream",
     "projective_round_sizes",

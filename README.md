@@ -8,10 +8,10 @@
 
 Rather than treating fault-tolerant gate scheduling and belief-propagation decoding as isolated stages, `Getqldpc` searches over parallel CNOT schedule manifolds and sparse coherent encoding pivot spaces that strictly satisfy Heisenberg ancilla non-entanglement invariants. Using the **low-weight hook logical trap spectrum (64-bit Zobrist $W_1\text{–}W_4$ census)** and **probability-weighted 4-cycle distribution** of the spacetime Detector Error Model (DEM) hypergraph as an analytical bridge, it performs two-stage closed-loop joint optimization together with a **cycle-aware horizontally layered serial `Cycle-Relay-LSD` decoder**.
 
-**New in v1.1.0** — [Refined decoding and sliding windows](#16-refined-decoding-and-sliding-windows-in-v110) reduced BB-144 failures from **52 to 14** on 49,152 fresh three-round shots at 0.20% and 0.30% physical error. BB-36 used **11.4% less decoding time** across eight rates. The full 25-setting comparison recorded 705 fewer block failures and a 4.5% drop in time per shot. Try `--refined` or stream detector blocks through `SlidingWindowDecoder`.
+**New in v1.2.0** — [Continuous decoding and BB-288](#17-continuous-decoding-and-finite-size-scaling-in-v120) adds adaptive lookahead, optional reverse-order recovery and a streaming API that can start before the final round is known. The 12-round adaptive decoder with retries reduced block failures by **9.7%** versus v1.1 W6, at **43.9% higher decoding time**. The four-way comparison below separates the effects of changing width and retrying.
 
 <p align="center">
-  <img src="results/refined_v110/scaling.png" alt="Measured SI1000 error curves, finite-size crossings and effective distance profile intervals for v1.0.0 and v1.1.0" width="1150" />
+  <img src="results/continuous_v120/comparison.png" alt="Paired logical failures, adaptive width use and decode time at fixed and adaptive window widths for four BB codes" width="1150" />
 </p>
 
 ---
@@ -39,6 +39,7 @@ Rather than treating fault-tolerant gate scheduling and belief-propagation decod
 14. [Cross-Size Risk and Fixed-Budget Search in v0.9.0](#14-cross-size-risk-and-fixed-budget-search-in-v090)
 15. [Low-Noise Memory Decoding in v1.0.0](#15-low-noise-memory-decoding-in-v100)
 16. [Refined Decoding and Sliding Windows in v1.1.0](#16-refined-decoding-and-sliding-windows-in-v110)
+17. [Continuous Decoding and Finite-Size Scaling in v1.2.0](#17-continuous-decoding-and-finite-size-scaling-in-v120)
 
 ---
 
@@ -54,7 +55,7 @@ Implemented in `gf2.py` and `codes.py`:
 - **Canonical Symplectic Logical Basis Extraction & Coset Weight Reduction (`compute_css_logicals`)**:
   - For any CSS code satisfying $H_X H_Z^T = 0 \pmod 2$, automatically extracts quotient spaces $\ker(H_Z)/\mathrm{rowspan}(H_X)$ and $\ker(H_X)/\mathrm{rowspan}(H_Z)$, applying the `GF(2)` inverse of the symplectic Gram matrix $M = \tilde{L}_X \tilde{L}_Z^T$ to construct paired canonical logical operators $(L_X, L_Z)$ satisfying $L_X L_Z^T = I_k \pmod 2$.
   - **Randomized Information-Set Coset Weight Reduction (`reduce_coset_weight_gf2`)**: Compresses logical operator Hamming weights within stabilizer cosets without breaking $L_X L_Z^T = I_k \pmod 2$, alongside a randomized information-set distance upper-bound estimator (`estimate_distance_upper_bound`).
-- **Structured QLDPC Code Families & 7 Built-in Benchmark Presets**:
+- **Structured QLDPC Code Families & 8 Built-in Benchmark Presets**:
   - Supports **Bivariate Bicycle (BB)** codes over $\mathbb{F}_2[C_\ell \times C_m]$ for arbitrary group-algebra polynomials $A(x,y), B(x,y)$, **Hypergraph Product (HGP)** codes from arbitrary classical parity-check pairs $(H_1, H_2)$, and 1D circulant **Generalized Bicycle (GB)** codes.
 
 | Preset Key (`--code`) | Code Name | Parameters `[[n, k, d]]` | Check Counts `(m_X, m_Z)` | Max Check Weight | Primary Use Case |
@@ -64,6 +65,7 @@ Implemented in `gf2.py` and `codes.py`:
 | `bb_72` | `BB-[[72,12,6]]` | `[[72, 12, 6]]` | `(36, 36)` | 6 | IBM *Nature* 2024 high-rate biplanar benchmark code |
 | `bb_90` | `BB-[[90,8,10]]` | `[[90, 8, 10]]` | `(45, 45)` | 6 | Distance-10 hook-error resilience benchmark |
 | `bb_144` | `BB-[[144,12,12]]-Gross` | `[[144, 12, 12]]` | `(72, 72)` | 6 | Flagship IBM Gross code high-rate fault-tolerant memory |
+| `bb_288` | `BB-[[288,12,18]]` | `[[288, 12, 18]]` | `(144, 144)` | 6 | Held-out transfer and continuous memory |
 | `hgp_58` | `HGP-Hamming-[[58,16,3]]` | `[[58, 16, 3]]` | `(21, 21)` | 7 | General non-circulant CSS edge-coloring schedule benchmark |
 | `hgp_98` | `HGP-Circulant-[[98,18,4]]` | `[[98, 18, 4]]` | `(49, 49)` | 6 | Circulant HGP scaling & coherent encoding benchmark |
 
@@ -171,7 +173,7 @@ Getqldpc/
 │   └── getqldpc/
 │       ├── __init__.py             # Top-level public Python API exports
 │       ├── gf2.py                  # Numba uint64 bit-packed GF(2) algebra, symplectic logicals & coset reduction
-│       ├── codes.py                # BB / HGP / GB structured QLDPC constructors & 7 benchmark presets
+│       ├── codes.py                # BB / HGP / GB structured QLDPC constructors & 8 benchmark presets
 │       ├── encoding.py             # Heisenberg commutativity verifier, edge coloring/depth-7 schedules & Stim compilers
 │       ├── dem_analysis.py         # Spacetime DEM hypergraph extraction, 4-cycle spectrum & 64-bit Zobrist census
 │       ├── decoder.py              # Cycle-aware horizontally layered serial Cycle-Relay-LSD & BP-OSD decoders
@@ -198,6 +200,9 @@ Getqldpc/
 │       ├── refinement.py           # Reverse BP and two alternative OSD rankings
 │       ├── refined_plot.py         # Paired outcomes and scaling comparisons
 │       ├── window.py               # Streaming detector blocks and committed observable frames
+│       ├── continuous.py           # Reusable local models, adaptive lookahead and prefix commits
+│       ├── finite_size.py          # Joint binomial scaling model and fit diagnostics
+│       ├── continuous_plot.py      # Window ablation and fixed-round scaling figures
 │       └── cli.py                  # getqldpc command-line interface entry point
 ├── tests/
 │   ├── test_ablation.py            # Sampling, decoder controls and offline replay
@@ -211,6 +216,8 @@ Getqldpc/
 │   ├── test_memory_*.py            # Distance calibration, ranking retries and multi-round replay
 │   ├── test_refined_*.py           # Independent recovery, scaling, timings and archive checks
 │   ├── test_window.py              # Causal commits, boundary consistency and full-width equivalence
+│   ├── test_continuous*.py         # Streaming, global parity, retries and archive integrity
+│   ├── test_finite_size.py         # Synthetic crossings, rejected fits and likelihood intervals
 │   ├── test_rank_speed.py          # Sparse pivot updates and class table limits
 │   ├── test_bb36_timing.py         # Three-version timing protocol
 │   ├── test_ordered_rref.py        # Packed elimination with arbitrary column order
@@ -236,6 +243,7 @@ Getqldpc/
     ├── transfer_v090/              # Cross-size sweep, equal-budget rankings and scaling estimates
     ├── memory_v100/                # Low-noise fixed and distance-scaled runs, paired shots and risk scores
     ├── refined_v110/               # SI1000 sweep, BB-36 timings, streaming frames and replay data
+    ├── continuous_v120/            # Matched 12-round decoding, long streams and BB-288 scaling
     ├── decoder_v020.json
     ├── decoder_v020.png
     ├── bb_36_projective_si1000.md
@@ -281,7 +289,7 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 
 | Flag | Choices / Type | Default | Description |
 | :--- | :--- | :---: | :--- |
-| `--code` | `bb_18`, `bb_36`, `bb_72`, `bb_90`, `bb_144`, `hgp_58`, `hgp_98` | `bb_36` | Target QLDPC benchmark code preset |
+| `--code` | `bb_18`, `bb_36`, `bb_72`, `bb_90`, `bb_144`, `bb_288`, `hgp_58`, `hgp_98` | `bb_36` | Target QLDPC benchmark code preset |
 | `--encoding-mode` | `projective`, `coherent_verified` | `projective` | Fault-tolerant state preparation paradigm (projective stabilizer init vs. sparse coherent unitary + verification) |
 | `--basis` | `Z`, `X` | `Z` | Logical state preparation and transversal readout basis (`Z` for $\lvert 0\rangle_L^{\otimes k}$, `X` for $\lvert +\rangle_L^{\otimes k}$) |
 | `--rounds` | Positive integer | `3` | Number of fault-tolerant syndrome extraction (or post-encoding verification) rounds |
@@ -295,8 +303,8 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 | `--posterior` | Flag | Off | Also evaluate v0.7.0 Relay-LSD using logical-class probabilities on fast BP exits and OSD lists |
 | `--calibrated` | Flag | Off | Also evaluate v0.8.0 Relay-LSD with calibrated risk estimates and selective OSD expansion |
 | `--transfer` | Flag | Off | Also evaluate v0.9.0 Relay-LSD using cross-size risk and a common OSD search budget |
-| `--memory` | Flag | Off | Also evaluate v1.0.0 Memory Relay-LSD on BB-36/72/90/144. Set `--rounds` separately. |
-| `--refined` | Flag | Off | Add v1.1.0 Refined Relay-LSD on BB-36/72/90/144. For streaming, see [Section 16](#16-refined-decoding-and-sliding-windows-in-v110). |
+| `--memory` | Flag | Off | Also evaluate v1.0.0 Memory Relay-LSD on BB-36/72/90/144/288. Set `--rounds` separately. |
+| `--refined` | Flag | Off | Add v1.1.0 Refined Relay-LSD on BB-36/72/90/144/288. BB-288 uses the BB-144 risk fit. For adaptive windows use the [streaming API](#174-stream-a-record-and-reproduce-the-results). |
 | `--workers` | Positive integer | `1` | CPU workers for batch decoding in validation and benchmarking. Batches of 64 shots or fewer run on one worker. |
 | `--val-shots` | Positive integer | `1000` | Common-random-number validation shots per Stage-2 candidate |
 | `--max-shots` | Positive integer | `4000` | Maximum Monte Carlo shots per physical error-rate point in final evaluation |
@@ -1153,6 +1161,10 @@ uv run getqldpc-ablation replay --output-dir results/my_memory/low --workers 8 -
 
 ## 16. Refined Decoding and Sliding Windows in v1.1.0
 
+<p align="center">
+  <img src="results/refined_v110/scaling.png" alt="Measured SI1000 error curves, finite-size crossings and effective distance profile intervals for v1.0.0 and v1.1.0" width="1150" />
+</p>
+
 ### 16.1 BB-144 at low noise
 
 At 0.30% physical error, the initial 256-column list could not explain the syndrome for any of the 18 failures in the [v1.0 three-round BB-144 experiment](results/memory_v100/report.json). Risk calibration applies only to solved lists, so it could not address those failures. The [new preset](src/getqldpc/refinement.py) revisits expensive recoveries from an infeasible first list. It uses fresh BP messages in reverse check order to choose a different set of fault columns.
@@ -1292,4 +1304,128 @@ uv run python benchmarks/compare_refined.py --v100 getqldpc-1.0.0-py3-none-any.w
 uv run python benchmarks/compare_refined.py --v100 getqldpc-1.0.0-py3-none-any.whl --workers 8 --check-crossings --output-dir results/my_refined
 uv run python benchmarks/time_bb36.py --v090 getqldpc-0.9.0-py3-none-any.whl --v100 getqldpc-1.0.0-py3-none-any.whl --workers 8 --output-dir results/my_refined
 uv run python benchmarks/compare_windows.py --v100 getqldpc-1.0.0-py3-none-any.whl --workers 12 --output-dir results/my_refined/windows
+```
+
+---
+
+## 17. Continuous Decoding and Finite-Size Scaling in v1.2.0
+
+### 17.1 Which changes improve accuracy?
+
+The [paired experiment](benchmarks/compare_continuous.py) compares the original v1.1.0 wheel at fixed width 6 with three v1.2 policies. Each row uses the same 12-round detector records, logical observables and Relay seed across all four methods. A failure means at least one wrong logical bit at final readout. We used the archived depth-7 schedule, projective Z preparation, SI1000 noise and two independent sampler seeds per setting. A separate pilot at 0.40% informed the retry policy and is excluded from these results.
+
+| Code | Physical error | Records | v1.1 W6 | Adaptive width only | W6 + retry | Adaptive width + retry |
+|---|---:|---:|---:|---:|---:|---:|
+| BB-36 | 0.35% | 1,536 | 177 | 180 | 136 | 140 |
+| BB-36 | 0.50% | 1,536 | 602 | 612 | 533 | 548 |
+| BB-72 | 0.35% | 1,024 | 82 | 83 | 63 | 70 |
+| BB-72 | 0.50% | 1,024 | 421 | 424 | 398 | 408 |
+| BB-144 | 0.35% | 512 | 8 | 10 | 5 | 6 |
+| BB-144 | 0.50% | 512 | 149 | 141 | 139 | 130 |
+| BB-288 | 0.35% | 256 | 1 | 1 | 1 | 1 |
+| BB-288 | 0.50% | 256 | 53 | 51 | 51 | 45 |
+| **Total failures** | | **6,656** | **1,493** | **1,502** | **1,326** | **1,348** |
+
+**Accuracy and cost.** Adaptive width with retries reduced block LER from **22.43% to 20.25%** (9.71% relative). It rescued 332 records and introduced 187 failures. The paired change was −2.18 percentage points (95% CI −2.85 to −1.51, two-sided exact McNemar p = 2.00 × 10⁻¹⁰). The weighted time per 12-round record rose from **6.93 to 9.97 ms** (+43.9%). The adaptive plan used width 8 for 7,671 of 30,657 windows, attempted 15,248 retries and changed 6,146 local solutions.
+
+**What the controls show.** Retries account for most of the improvement. Width adaptation alone gave no clear gain over v1.1 (p = 0.688). Fixed W6 with retries had the lowest pooled count, 1,326. Its difference from adaptive width with retries was inconclusive (p = 0.243). BB-36 and BB-72 account for 77% of these records. Both favored fixed W6 with retries by count. The two larger codes favored the adaptive combination by count. Only the two BB-36 primary comparisons survived Holm correction across the eight settings.
+
+**BB-288 check.** Pooling the two BB-288 settings gives 54 → 46 failures on 512 records (p = 0.185). After seeing that result, we repeated the 0.50% setting on [1,024 independent records](results/continuous_v120/bb288/report.json) with two new Relay seeds. The batches gave 125 → 105 and 122 → 116 failures. Together this was **247 → 221** (24.12% → 21.58%, 82 rescued and 56 new). The paired change was −2.54 percentage points (95% CI −4.80 to −0.29, unadjusted p = 0.033). This selected follow-up supports a gain at one noise setting. It does not establish one across noise models or all seed choices.
+
+**Width selection.** Each stream commits two blocks at a time. It counts residual detector events in the first six available blocks after subtracting earlier commitments. At or above $\lceil \mu + 0.5\sigma \rceil$, it waits for eight blocks. The local DEM estimates each detector's odd-parity probability $q_i$. We use $\mu=\sum_i q_i$ and $\sigma^2=\sum_i q_i(1-q_i)$. Detector correlations make this a heuristic. The terminal window consumes the remaining blocks together.
+
+**Retry policy.** Both retry arms use the Refined preset. When post-processing returns a correction whose prior cost is at least the model mean minus half a standard deviation, we try a second decoding of that window. It uses the reverse check order, gain 0.60, damping 0.10 and up to nine BP sweeps. It skips Relay and recursive refinement. The replacement must satisfy the entire local syndrome and reduce prior cost by more than $10^{-9}$. A change in a provisional solution need not change the committed prefix. Every arm was checked against the original global detector and observable matrices on the 12-round records.
+
+**BB-288 transfer.** The new `bb_288` preset uses $\ell=m=12$, $A=x^3+y^2+y^7$ and $B=y^3+x+x^2$. The nominal parameters are `[[288,12,18]]` as listed in [Bravyi et al., Table 3](https://arxiv.org/pdf/2308.07915#page=8). The v1.1 wheel receives the same graph from the new circuit builder with its largest supported calibration, distance 12. The v1.2 distance-18 configuration intentionally reuses those frozen coefficients. BB-288 data did not enter that calibration.
+
+The [comparison figure](results/continuous_v120/comparison.png) shows pointwise paired 95% intervals and warm batch timings. The [report](results/continuous_v120/report.json) includes a Holm correction for the eight primary cell comparisons. Each timing is the median of four calls per method, with both orders on 48 records from each sampler seed. We used eight workers on logical CPUs 0, 2, …, 14 of an Intel Core i9-14900KF. Sampling, plan construction, lazy template initialization, JIT and parity checks ran outside the timer. The average weights each setting by its shot count. These values measure throughput on this workload.
+
+### 17.2 Long continuous streams
+
+The [online decoder](src/getqldpc/continuous.py) builds a reference circuit of at most 11 rounds for the default policy. It reuses local models for preparation, interior rounds and readout. Each stream retains only a syndrome buffer, frame and counters. The plan also holds the shared local decoder matrices. Its size depends on the code and maximum lookahead. Unlike a full-record plan, it needs no matrix proportional to the total number of rounds.
+
+The [long-run study](results/continuous_v120/long/report.json) used eight independent records per code at 0.20% physical error. The simulator sampled each full circuit. The decoder received one block at a time, with a final-round marker before readout. It made **14,291 commits over 28,672 check rounds**. The archive keeps the input, fault IDs, frame after each commit and widths for replay.
+
+| Code | Rounds per record | Detector bits per record | Stream buffer in detector entries | Commits | Failed records |
+|---|---:|---:|---:|---:|---:|
+| BB-36 | 1,024 | 36,864 | 288 | 4,086 | 4/8 |
+| BB-72 | 1,024 | 73,728 | 576 | 4,085 | 2/8 |
+| BB-144 | 1,024 | 147,456 | 1,152 | 4,083 | 0/8 |
+| BB-288 | 512 | 147,456 | 2,304 | 2,037 | 0/8 |
+
+These runs check bounded buffering and continuity. They give little precision on reliability. Even 0/8 has a Wilson 95% upper limit near 32.4% for whole-record failure. The test does not measure hardware latency, total peak memory or a per-round logical error rate.
+
+### 17.3 Threshold and effective distance
+
+To separate size effects from changes in logical qubit count, we compared BB-72, BB-144 and BB-288, all with $k=12$. This is a separate **three-round, full-history Refined** study. It tests cross-size transfer without window truncation. It cannot establish a threshold for arbitrarily long adaptive streams.
+
+The [primary grid](results/continuous_v120/scaling/report.json) has 135,168 records across 33 settings, with four sampler seeds and two Relay seeds per setting. The low-noise fit uses binomial likelihood for $P_L=A p^s$, including zero counts. Following Section 14, the distance proxy is $2s$. The plot shows 95% profile intervals. At the primary cutoff, BB-288 contributes only 16 failures. Removing 0.40% leaves five, below the reporting minimum. Raising the cutoff to 0.45% changes the BB-288 estimate from 17.52 to 15.07. The intervals describe a fitted slope over that range and do not establish a change in algebraic code distance.
+
+<p align="center">
+  <img src="results/continuous_v120/scaling/scaling.png" alt="Measured block error curves and effective distance profiles for three codes with 12 logical qubits" width="1150" />
+</p>
+
+The [joint binomial model](src/getqldpc/finite_size.py) fits a common crossing $p_c$ and exponent $\nu$ over the shared critical grid.
+
+$$
+\operatorname{logit}(P_L) = a + b (d/12)^{1/\nu} \log(p/p_c).
+$$
+
+The model uses nominal distance as the size variable. We require a positive slope, an interior crossing, $0 < 1/\nu < 4$, adequate expected counts, a binomial deviance goodness-of-fit p-value of at least 0.05, and bounded 95% profile intervals. The inference conditions on the chosen Relay seeds. The primary 0.50%–0.70% interval contained no pairwise crossing.
+
+An [independent follow-up](results/continuous_v120/scaling/followup/report.json) used 61,440 fresh records at five higher rates. Interpolation on log physical error gave BB-72/144 at **0.767%**, BB-72/288 at **0.727%** and BB-144/288 at **0.697%**. All three have overlapping pointwise Wilson intervals at one or both bracket endpoints. The common crossing model failed its fit check (deviance 56.05 on 11 degrees of freedom, p = 4.97 × 10⁻⁸). Dropping either endpoint also failed. **We withhold a common threshold and critical exponent.** More code sizes and experiments with rounds growing with distance would help distinguish finite-size corrections from a poor scaling model.
+
+<p align="center">
+  <img src="results/continuous_v120/scaling/followup/scaling.png" alt="Independent high-noise sweep with pairwise crossings and three rejected joint scaling fits" width="1150" />
+</p>
+
+### 17.4 Stream a record and reproduce the results
+
+This example uses Stim to supply one record. A live source can push detector blocks in measurement order without constructing a full-record graph.
+
+```python
+import getqldpc as q
+
+code = q.AVAILABLE_PRESETS["bb_72"]()
+schedule = q.build_bb_algebraic_schedule(code, (5, 1, 2, 6, 3, 0), (0, 3, 6, 1, 4, 5))
+noise = q.NoiseModelConfig(p=0.0035, model="si1000")
+cfg = q.make_refined_relay_lsd_config(distance=code.nominal_distance)
+plan = q.ContinuousWindowDecoder(code, schedule, cfg, noise=noise)
+rounds = 24
+circuit = q.compile_projective_encoding_circuit(code, schedule, rounds=rounds, noise=noise)
+record = circuit.compile_detector_sampler(seed=42).sample(1)[0]
+sizes = q.projective_round_sizes(code, rounds)
+try:
+    stream = plan.stream()
+    offset = 0
+    for i, size in enumerate(sizes[:-1]):
+        block = record[offset:offset + size]
+        for event in stream.push(block, last=(i == rounds - 1)):
+            print(event.stop_block, event.width, event.frame)
+        offset += size
+    prediction = stream.flush(record[offset:]).frame
+finally:
+    plan.close()
+```
+
+A single push can produce several commits as the window contracts. Each event exposes `fault_ids`, the cumulative `frame`, `retried` and `revised`. When an ending is unannounced, call `flush(readout)` directly. A prefix already committed using a bulk boundary stays fixed. Marking the last check with `last=True` enables the terminal template when the window ends exactly there. A contradictory prefix raises an error. Use a fresh stream for each record. To compare a fixed width of six with retries enabled, pass `min_width=6, max_width=6, retry=True`.
+
+The following commands replay the recorded decisions without resampling. The version comparison uses the installed code with the recorded v1.1 settings during replay. Build a trusted v1.1.0 wheel with `uv build --wheel` in [this checkout](https://github.com/GetlinDu/Getqldpc/tree/2a9301f529c50af72ec2fd8ebf3d87e973678678) to rerun the timed comparison.
+
+```bash
+uv run python benchmarks/compare_continuous.py --replay --output-dir results/continuous_v120
+uv run python benchmarks/compare_continuous.py --replay --confirm --output-dir results/continuous_v120
+uv run python benchmarks/continuous_memory.py --replay --output-dir results/continuous_v120/long
+uv run python benchmarks/compare_scaling.py --replay --output-dir results/continuous_v120/scaling
+uv run python benchmarks/compare_scaling.py --replay --followup --output-dir results/continuous_v120/scaling
+```
+
+Run the studies into a new directory. For timing, use an idle CPU with the same affinity across versions.
+
+```bash
+uv run python benchmarks/compare_continuous.py --v110 getqldpc-1.1.0-py3-none-any.whl --workers 8 --output-dir results/my_continuous
+uv run python benchmarks/compare_continuous.py --v110 getqldpc-1.1.0-py3-none-any.whl --confirm --workers 8 --output-dir results/my_continuous
+uv run python benchmarks/continuous_memory.py --workers 8 --output-dir results/my_continuous/long
+uv run python benchmarks/compare_scaling.py --workers 12 --output-dir results/my_continuous/scaling
+uv run python benchmarks/compare_scaling.py --workers 12 --followup --output-dir results/my_continuous/scaling
 ```

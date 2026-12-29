@@ -36,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--code",
         choices=sorted(AVAILABLE_PRESETS.keys()),
         default="bb_36",
-        help="Target QLDPC code preset (default: bb_36; options include bb_18, bb_36, bb_72, bb_90, bb_144, hgp_58, hgp_98).",
+        help="Target QLDPC code preset (default: bb_36).",
     )
     parser.add_argument(
         "--encoding-mode",
@@ -83,11 +83,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--refined", action="store_true",
-        help="Add v1.1 Refined Relay-LSD with reverse BP on costly recoveries.",
+        help="Add Refined Relay-LSD with reverse BP on costly recoveries. BB-288 reuses the BB-144 risk fit.",
     )
     parser.add_argument(
         "--memory", action="store_true",
-        help="Also evaluate v1.0 Memory Relay-LSD using the code distance (bb_36, bb_72, bb_90, bb_144).",
+        help="Also evaluate v1.0 Memory Relay-LSD using the code distance (bb_36, bb_72, bb_90, bb_144, bb_288).",
     )
     parser.add_argument(
         "--transfer", action="store_true",
@@ -173,8 +173,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--p-values entries must lie strictly in (0, 0.5)")
     code = AVAILABLE_PRESETS[args.code]()
     for option in ("memory", "refined"):
-        if getattr(args, option) and code.nominal_distance not in (6, 10, 12):
-            parser.error(f"--{option} requires bb_36, bb_72, bb_90 or bb_144")
+        if getattr(args, option) and code.nominal_distance not in (6, 10, 12, 18):
+            parser.error(f"--{option} requires bb_36, bb_72, bb_90, bb_144 or bb_288")
     print("=" * 78)
     print(f"[1/3] Loaded QLDPC Code: {code.summary()}")
     print(

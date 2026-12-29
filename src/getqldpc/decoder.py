@@ -2071,12 +2071,12 @@ def make_transfer_relay_lsd_config(*, strategy: str = "balanced", expansion_thre
 
 
 def _check_memory_distance(distance):
-    if not isinstance(distance, (int, np.integer)) or distance not in (6, 10, 12):
-        raise ValueError("Memory calibration requires BB distance 6, 10 or 12")
+    if not isinstance(distance, (int, np.integer)) or distance not in (6, 10, 12, 18):
+        raise ValueError("Memory decoding requires BB distance 6, 10, 12 or 18")
 
 
 def make_memory_relay_lsd_config(*, distance: int, expansion_threshold: float = .05) -> DecoderConfig:
-    """Use distance-conditioned list risk and bounded OSD retries for BB memory circuits."""
+    """Use distance-conditioned list risk and bounded retries. Distance 18 reuses the distance-12 fit."""
     _check_memory_distance(distance)
     cfg = make_transfer_relay_lsd_config(expansion_threshold=expansion_threshold)
     cfg.memory_distance = int(distance)

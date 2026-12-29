@@ -24,7 +24,8 @@ MEMORY_COEFFICIENTS = {
 
 def memory_map(distance, priors, rows):
     """Precompute graph features using expected fault count per detector."""
-    b, transfer, raw, load, size = MEMORY_COEFFICIENTS[distance]
+    # BB-288 is held out. Transfer the largest trained model without refitting.
+    b, transfer, raw, load, size = MEMORY_COEFFICIENTS[12 if distance == 18 else distance]
     m = max(1, rows)
     offset = b + load * log(max(1e-12, priors.sum() / m)) + size * log(m / 108.)
     return offset, transfer, raw

@@ -401,6 +401,18 @@ def preset_bb_144_12_12() -> CSSCode:
     )
 
 
+def preset_bb_288_12_18() -> CSSCode:
+    """BB [[288,12,18]] from Bravyi et al., arXiv:2308.07915, Table 3."""
+    return build_bivariate_bicycle_code(
+        ell=12,
+        m=12,
+        a_terms=[(3, 0), (0, 2), (0, 7)],
+        b_terms=[(0, 3), (1, 0), (2, 0)],
+        name="BB-[[288,12,18]]",
+        nominal_distance=18,
+    )
+
+
 def preset_hgp_hamming_58() -> CSSCode:
     """Hypergraph Product of standard 3x7 [7, 4, 3] Hamming parity-check matrix -> [[58, 16, 3]]."""
     h_ham = np.array(
@@ -430,6 +442,7 @@ AVAILABLE_PRESETS = {
     "bb_72": preset_bb_72_12_6,
     "bb_90": preset_bb_90_8_10,
     "bb_144": preset_bb_144_12_12,
+    "bb_288": preset_bb_288_12_18,
     "hgp_58": preset_hgp_hamming_58,
     "hgp_98": preset_hgp_simplex_98,
 }
