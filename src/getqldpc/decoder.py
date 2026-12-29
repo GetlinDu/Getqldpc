@@ -58,6 +58,8 @@ class DecoderConfig:
     fast_review_ratio: float = 1.0  # require a stronger winner only for initial BP before sweep 10
     fast_posterior_threshold: float = 0.0  # zero disables the fast BP list posterior
     posterior_osd: bool = False  # marginalize over the bounded OSD shortlist
+    calibrate_posterior: bool = False
+    expansion_threshold: float = 0.0  # zero disables candidate expansion
 
 
 @dataclass
@@ -88,6 +90,11 @@ class DecodingTelemetry:
     review_ambiguous: int = 0
     review_changed: int = 0
     shortlist_solved: int = 0
+    candidate_expansions: int = 0
+    shot_expanded: list[bool] = field(default_factory=list)
+    shot_probe_raw_risk: list[float] = field(default_factory=list)
+    shot_probe_risk: list[float] = field(default_factory=list)
+    shot_probe_label: list[int] = field(default_factory=list)
     shot_review_ambiguous: list[bool] = field(default_factory=list)
     shot_review_changed: list[bool] = field(default_factory=list)
     review_withheld: int = 0
@@ -289,6 +296,7 @@ def _bp_serial_nms_leg(
     # Each leg starts undamped. A stalled window schedules one cycle-weighted
     # sweep. If the next window still fails to improve, yield to Relay or LSD.
     best_residual = num_det + 1
+    magnitude_limit = llr_clip if llr_clip > 0.0 else 1e30
     stalled = False
     pulse = False
     # Check once per leg. Custom feedback can supply nonuniform plain gains.
@@ -326,10 +334,10 @@ def _bp_serial_nms_leg(
             for idx in range(start, end):
                 j = chk_edges[idx]
                 val = posterior[j] - c2v_msgs[idx]
-                if val > llr_clip:
-                    val = llr_clip
-                elif val < -llr_clip:
-                    val = -llr_clip
+                # The second pass only needs the sign. Positive clipping
+                # preserves it, so clip the magnitude in one operation.
+                if llr_clip <= 0.0:
+                    val = llr_clip if val > llr_clip else max(val, -llr_clip)
                 v2c_scratch[idx - start] = val
 
                 if val < 0.0:
@@ -337,12 +345,14 @@ def _bp_serial_nms_leg(
                     aval = -val
                 else:
                     aval = val
-                if aval < min1:
-                    min2 = min1
-                    min1 = aval
-                    min1_pos = idx
-                elif aval < min2:
-                    min2 = aval
+                aval = min(aval, magnitude_limit)
+                if aval < min2:
+                    if aval < min1:
+                        min2 = min1
+                        min1 = aval
+                        min1_pos = idx
+                    else:
+                        min2 = aval
 
             # Pass 2: emit new c2v messages and immediately update posterior[j] in-place
             if fixed_gain:
@@ -1416,6 +1426,14 @@ class CoDesignedQLDPCDecoder:
             raise ValueError("Posterior review requires review_candidates and fast_review_ratio=1")
         if self.config.posterior_osd and not self.config.shortlist_size:
             raise ValueError("Posterior OSD requires a positive shortlist_size")
+        if not 0. <= self.config.expansion_threshold <= 1.:
+            raise ValueError("expansion_threshold must be in [0, 1]")
+        if self.config.expansion_threshold and not self.config.calibrate_posterior:
+            raise ValueError("Candidate expansion requires calibrate_posterior")
+        if self.config.calibrate_posterior and not (
+            cutoff and self.config.posterior_osd and self.config.osd_order > 0
+        ):
+            raise ValueError("Calibration requires fast posterior review and positive-order posterior OSD")
         if self.config.adaptive_lsd and self.config.post_mode != "localized_cluster":
             raise ValueError("Adaptive LSD requires localized_cluster post-processing")
         self._review = None
@@ -1430,6 +1448,9 @@ class CoDesignedQLDPCDecoder:
         ).astype(np.float64)
         self._plain_alphas = np.full_like(self.var_alphas, self.config.nms_alpha)
         self._expected_cost = float(self.dem.priors @ self.dem.prior_llrs)
+        if self.config.calibrate_posterior:
+            p = self.dem.priors
+            self._cost_scale = max(1e-12, float(np.sqrt(np.sum(p * (1. - p) * self.dem.prior_llrs**2))))
 
         # Order check layers by increasing degree
         chk_degs = self.dem.chk_ptr[1:] - self.dem.chk_ptr[:-1]
@@ -1542,7 +1563,9 @@ class CoDesignedQLDPCDecoder:
 
         if self.config.fast_posterior_threshold and stage == 0 and iters < 10:
             if needs_review(hard_est, self._review_groups, 2):
-                self._review.review_posterior(hard_est, self.config.fast_posterior_threshold)
+                self._review.review_posterior(
+                    hard_est, self.config.fast_posterior_threshold, self.config.calibrate_posterior,
+                )
         elif self._review and needs_review(hard_est, self._review_groups):
             self._review.review_scored(hard_est, self._review_ratio(stage, iters))
         obs_pred = np.zeros(self.dem.num_observables, dtype=np.uint8)
@@ -1556,11 +1579,25 @@ class CoDesignedQLDPCDecoder:
         bp_hard: np.ndarray,
         posterior: np.ndarray,
         budget: np.ndarray | None = None,
+        diagnostics: list | None = None,
     ) -> tuple[np.ndarray, list[int]]:
         """Try optional bounded OSD, then solve unresolved syndromes with local LSD."""
         if budget is None:
             budget = np.zeros(5, dtype=np.int64)
-        if self.config.shortlist_size:
+        if self.config.calibrate_posterior and self.dem.num_observables <= 64:
+            from .adaptive_list import solve_adaptive
+
+            candidate, solved, width, expanded, raw, risk, label = solve_adaptive(
+                self.dem.var_ptr, self.dem.var_chks, syndrome, self.dem.prior_llrs,
+                posterior, self.dem.obs_matrix, self.config.shortlist_size, self.config.osd_order,
+                self._expected_cost, self._cost_scale, self.config.expansion_threshold,
+            )
+            if diagnostics is not None:
+                diagnostics.extend((expanded, raw, risk, label))
+            if solved:
+                budget[4] += 1
+                return candidate, [width]
+        elif self.config.shortlist_size:
             from .shortlist import solve_shortlist
 
             candidate, solved = solve_shortlist(
@@ -1610,6 +1647,10 @@ class CoDesignedQLDPCDecoder:
         For posterior review shot_fast_alternative records the largest alternative
         class probability on the local list. shot_fast_error_probability sums all
         alternative classes. A zero outside the reviewed set means no estimate.
+        The calibrated preset records shot_expanded and first-list OSD error
+        estimates before and after calibration in shot_probe_raw_risk and
+        shot_probe_risk (-1 if unavailable). For scored BP or OSD probes up to
+        64 observables, bit i of shot_probe_label is the original logical bit i.
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1644,6 +1685,7 @@ class CoDesignedQLDPCDecoder:
             total.review_changed += stats.review_changed
             total.review_withheld += stats.review_withheld
             total.shortlist_solved += stats.shortlist_solved
+            total.candidate_expansions += stats.candidate_expansions
             total.cluster_sizes.extend(stats.cluster_sizes)
             total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
             if trace:
@@ -1656,6 +1698,10 @@ class CoDesignedQLDPCDecoder:
                 total.shot_fast_review_ratio.extend(stats.shot_fast_review_ratio)
                 total.shot_fast_alternative.extend(stats.shot_fast_alternative)
                 total.shot_fast_error_probability.extend(stats.shot_fast_error_probability)
+                total.shot_expanded.extend(stats.shot_expanded)
+                total.shot_probe_raw_risk.extend(stats.shot_probe_raw_risk)
+                total.shot_probe_risk.extend(stats.shot_probe_risk)
+                total.shot_probe_label.extend(stats.shot_probe_label)
         return out, total
 
     def _review_ratio(self, stage, iters):
@@ -1664,7 +1710,11 @@ class CoDesignedQLDPCDecoder:
     def _review_candidate(self, hard, index, telemetry, trace, stage=2, iters=0) -> None:
         cutoff = self.config.fast_posterior_threshold
         if cutoff and stage == 0 and iters < 10:
-            ambiguous, changed, prob, risk = self._review.review_posterior(hard, cutoff)
+            calibrate = self.config.calibrate_posterior
+            if trace and calibrate and self.dem.num_observables <= 64:
+                from .adaptive_list import _label
+                telemetry.shot_probe_label[index] = _label(hard, self.dem.obs_matrix)
+            ambiguous, changed, prob, risk = self._review.review_posterior(hard, cutoff, calibrate)
             telemetry.review_withheld += int(prob > .5 and not changed)
             if trace:
                 telemetry.shot_fast_alternative[index] = prob
@@ -1689,6 +1739,11 @@ class CoDesignedQLDPCDecoder:
         telemetry.shot_max_cluster_sizes = [0] * n_shots
         if trace and self.config.fast_review_ratio > 1.0:
             telemetry.shot_fast_review_ratio = [0.0] * n_shots
+        if trace and self.config.calibrate_posterior:
+            telemetry.shot_expanded = [False] * n_shots
+            telemetry.shot_probe_raw_risk = [-1.] * n_shots
+            telemetry.shot_probe_risk = [-1.] * n_shots
+            telemetry.shot_probe_label = [0] * n_shots
         if trace and self.config.fast_posterior_threshold:
             telemetry.shot_fast_alternative = [0.0] * n_shots
             telemetry.shot_fast_error_probability = [0.0] * n_shots
@@ -1783,7 +1838,16 @@ class CoDesignedQLDPCDecoder:
                 fault_est = (post < 0.0).astype(np.uint8)
                 c_sizes = []
                 if self.config.post_mode == "localized_cluster":
-                    fault_est, c_sizes = self._solve_localized_clusters(syn, fault_est, post, budget)
+                    details = [] if self.config.calibrate_posterior else None
+                    fault_est, c_sizes = self._solve_localized_clusters(syn, fault_est, post, budget, details)
+                    if details:
+                        expanded, raw, risk, label = details
+                        telemetry.candidate_expansions += int(expanded)
+                        if trace:
+                            telemetry.shot_expanded[s_idx] = expanded
+                            telemetry.shot_probe_raw_risk[s_idx] = raw
+                            telemetry.shot_probe_risk[s_idx] = risk
+                            telemetry.shot_probe_label[s_idx] = label
 
             if self._review and needs_review(fault_est, self._review_groups):
                 self._review_candidate(fault_est, s_idx, telemetry, trace)
@@ -1890,4 +1954,12 @@ def make_posterior_relay_lsd_config(*, fast_posterior_threshold: float = .54) ->
     cfg = make_accuracy_relay_lsd_config()
     cfg.fast_posterior_threshold = fast_posterior_threshold
     cfg.posterior_osd = True
+    return cfg
+
+
+def make_calibrated_relay_lsd_config(*, expansion_threshold: float = .12) -> DecoderConfig:
+    """Calibrate BP and initial OSD class risks and expand uncertain OSD lists."""
+    cfg = make_posterior_relay_lsd_config()
+    cfg.calibrate_posterior = True
+    cfg.expansion_threshold = expansion_threshold
     return cfg

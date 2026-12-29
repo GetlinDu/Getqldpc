@@ -8,10 +8,10 @@
 
 Rather than treating fault-tolerant gate scheduling and belief-propagation decoding as isolated stages, `Getqldpc` searches over parallel CNOT schedule manifolds and sparse coherent encoding pivot spaces that strictly satisfy Heisenberg ancilla non-entanglement invariants. Using the **low-weight hook logical trap spectrum (64-bit Zobrist $W_1\text{–}W_4$ census)** and **probability-weighted 4-cycle distribution** of the spacetime Detector Error Model (DEM) hypergraph as an analytical bridge, it performs two-stage closed-loop joint optimization together with a **cycle-aware horizontally layered serial `Cycle-Relay-LSD` decoder**.
 
-**New in v0.7.0** — [Logical-class posteriors](#12-logical-class-posteriors-in-v070) reduced block logical errors by **3.02% vs v0.5.0** and **2.71% vs v0.6.0** on 327,680 paired shots. Fast BP rescued 39 errors and introduced 15. Median decoding time was **13.4–16.0% lower than v0.6.0** across five cases. Add `--posterior` to evaluate this preset.
+**New in v0.8.0** — [Calibrated decoding](#13-calibrated-decoding-in-v080) reduced block logical errors by **2.55% versus v0.7.0** on 147,456 paired shots across four BB codes and four noise models. Decoding time fell **11.6–29.2%** in all six circuit-level cases. Two abstract noise models cost 1.4–4.1% more time. Add `--calibrated` to evaluate the preset.
 
 <p align="center">
-  <img src="results/posterior_v070/comparison.png" alt="Three-version comparison of fast BP rescues, harmful changes, total block failures and decoding times" width="1100" />
+  <img src="results/calibrated_v080/comparison.png" alt="Paired block logical error rates, 95% intervals for changes and decoding times across eight BB code and noise settings" width="1150" />
 </p>
 
 ---
@@ -35,6 +35,7 @@ Rather than treating fault-tolerant gate scheduling and belief-propagation decod
 10. [Decoder Accuracy in v0.5.0](#10-decoder-accuracy-in-v050)
 11. [Fast BP Corrections and Damping in v0.6.0](#11-fast-bp-corrections-and-damping-in-v060)
 12. [Logical-Class Posteriors in v0.7.0](#12-logical-class-posteriors-in-v070)
+13. [Calibrated Decoding in v0.8.0](#13-calibrated-decoding-in-v080)
 
 ---
 
@@ -184,6 +185,8 @@ Getqldpc/
 │       ├── posterior.py            # Local BP candidates and logical-class probabilities
 │       ├── posterior_osd.py        # Class masses on a packed OSD list
 │       ├── posterior_plot.py       # Three-version accuracy and timing comparison
+│       ├── adaptive_list.py        # Initial OSD risk and selective list expansion
+│       ├── calibrated_plot.py      # Held-out code and noise comparison
 │       └── cli.py                  # getqldpc command-line interface entry point
 ├── tests/
 │   ├── test_ablation.py            # Sampling, decoder controls and offline replay
@@ -192,6 +195,7 @@ Getqldpc/
 │   ├── test_accuracy_*.py          # Three-version study, adaptive controls and consistency
 │   ├── test_guarded_*.py           # Review thresholds, alternative evidence and paired controls
 │   ├── test_posterior_*.py         # Class probabilities, OSD enumeration and study checks
+│   ├── test_calibrated_*.py        # Calibration, expansion, held-out transfer and replay
 │   ├── test_serial_gain.py         # Fixed-gain and sparse residual equivalence
 │   ├── test_bp_review.py           # Alternative logical classes, prior mass and ties
 │   ├── test_shortlist.py           # Reachability, word boundaries and column selection
@@ -209,6 +213,7 @@ Getqldpc/
     ├── accuracy_v050/              # Version comparison, ablations and independent fast BP check
     ├── guarded_v060/               # Fast BP decisions, damping controls and paired shots
     ├── posterior_v070/             # Calibration, paired outcomes and probability diagnostics
+    ├── calibrated_v080/            # Frozen fit, paired shots, risk diagnostics and expansion ablation
     ├── decoder_v020.json
     ├── decoder_v020.png
     ├── bb_36_projective_si1000.md
@@ -266,6 +271,7 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 | `--accuracy` | Flag | Off | Also evaluate v0.5.0 Relay-LSD with logical-class review, selective damping and bounded OSD |
 | `--guarded` | Flag | Off | Also evaluate v0.6.0 Relay-LSD and report how many fast BP changes were withheld |
 | `--posterior` | Flag | Off | Also evaluate v0.7.0 Relay-LSD using logical-class probabilities on fast BP exits and OSD lists |
+| `--calibrated` | Flag | Off | Also evaluate v0.8.0 Relay-LSD with calibrated risk estimates and selective OSD expansion |
 | `--workers` | Positive integer | `1` | CPU workers for batch decoding in validation and benchmarking. Batches of 64 shots or fewer run on one worker. |
 | `--val-shots` | Positive integer | `1000` | Common-random-number validation shots per Stage-2 candidate |
 | `--max-shots` | Positive integer | `4000` | Maximum Monte Carlo shots per physical error-rate point in final evaluation |
@@ -764,6 +770,10 @@ uv run python benchmarks/analyze_guarded.py --output-dir results/my_guarded
 
 Across 327,680 paired BB-36 and BB-72 shots, the posterior preset reduced block logical failures from **5,668 on v0.5.0 and 5,650 on v0.6.0 to 5,497**. Compared with v0.6.0, it rescued 19 more fast BP errors and introduced five fewer. Most of the overall gain came from post-processing.
 
+<p align="center">
+  <img src="results/posterior_v070/comparison.png" alt="Three-version comparison of fast BP rescues, harmful changes, total block failures and decoding times" width="1100" />
+</p>
+
 ### 12.1 How the decoder scores a logical class
 
 Different fault patterns can explain the same detector events. Let $S$ be the list of distinct patterns consistent with the observed syndrome, $L(e)$ the logical bits of pattern $e$, and $c_j$ the prior log odds of no fault versus a fault in DEM column $j$. Under the independent merged-column model, the decoder estimates
@@ -853,4 +863,78 @@ For fresh samples, build trusted wheels in separate checkouts of [v0.5.0](https:
 uv run python benchmarks/calibrate_posterior.py --workers 8 --output-dir results/my_posterior
 uv run python benchmarks/compare_posterior.py --v050 getqldpc-0.5.0-py3-none-any.whl --v060 getqldpc-0.6.0-py3-none-any.whl --workers 8 --output-dir results/my_posterior
 uv run python benchmarks/analyze_posterior.py --output-dir results/my_posterior
+```
+
+---
+
+## 13. Calibrated Decoding in v0.8.0
+
+### 13.1 What changes a decision
+
+A list can assign nearly all its mass to one logical class and still miss a cheaper explanation outside the list. v0.8.0 estimates the probability that the current class is wrong **before** changing the decision. The [fit](benchmarks/calibrate_risk.py) uses only the [v0.7.0 archive](results/posterior_v070) of BB-36 and BB-72 under SI1000. We froze the [coefficients](results/calibrated_v080/calibration.json) and the 0.12 expansion cutoff before the comparison. The decoder needs only the syndrome, graph and BP state at inference time.
+
+- **Fast BP.** On 597 exits with a competing class, we fit an inverse temperature of 0.732309. For BP error mass $r$, [the review](src/getqldpc/posterior.py) uses $\sigma(0.732309\,\mathrm{logit}(r))$, preserving relative weights among alternatives. A change still requires one alternative above 0.54.
+- **First OSD list.** On 47,579 solved lists, we fit $q=\sigma(-1.387942+0.249340\,\mathrm{logit}(1-P_{\max})+1.103424z)$. Here $P_{\max}$ is the winning class mass on the initial list. The representative's prior cost is standardized as $z=(C-\sum_j p_j c_j)/\sqrt{\sum_j p_j(1-p_j)c_j^2}$ using the independent DEM priors $p_j$ and costs from Section 12. Both fits clip logit inputs to $[10^{-6},1-10^{-6}]$.
+- **[Candidate expansion](src/getqldpc/adaptive_list.py).** Start with 256 columns. Expand once if the syndrome is unreachable, $q\geq0.12$, or the representative costs more than 1.5 times the expected prior cost. The new limit is the larger of 384 and the detector count plus 96, capped at the fault count. Pair and triple windows grow from 64 and 20 to 80 and 32. Expensive cases also get the prior-heavy ranking from v0.7.0. Keep the lowest-cost representative among list winners without pooling overlapping lists. Unresolved shots fall back to LSD. With more than 64 observables the decoder uses the previous minimum-cost OSD path.
+- **Runtime.** Serial BP clips magnitudes while preserving signs. The [OSD kernel](src/getqldpc/posterior_osd.py) skips patterns whose weight is below $e^{-40}$ times the best weight seen. It uses a lower bound on pivot cost to avoid scanning uncompetitive patterns. When all prior costs are equal and positive, it looks up cost by Hamming weight and precomputes each free column's logical effect.
+
+### 13.2 Transfer across codes and noise models
+
+The [paired comparison](benchmarks/compare_calibrated.py) runs the actual v0.7.0 wheel and v0.8.0 on identical detector events and Relay weights. All eight cases use projective Z preparation, three rounds and the archived depth-7 schedule. Each case uses four Relay seeds, with independent Stim batches of 1,024 shots. Sampler and Relay seeds are disjoint from the fit. BB-90 and BB-144 are unseen code sizes. Uniform, phenomenological and code-capacity noise are unseen models. In the latter two models, data depolarization occurs every round with measurement noise or once with perfect measurements, respectively. Compare versions **within a row** because the physical rates have different meanings across models.
+
+| Code and noise | p | Shots | Failures v0.7 → v0.8 | Rescued / introduced | Holm p | µs per shot v0.7 → v0.8 |
+|:--|--:|--:|--:|--:|--:|--:|
+| BB-36 SI1000 | .003 | 32,768 | 658 → 637 | 32 / 11 | **.0131** | 83.1 → 73.5 |
+| BB-72 SI1000 | .003 | 16,384 | 263 → 261 | 4 / 2 | .688 | 271.4 → 199.9 |
+| BB-90 SI1000 | .004 | 16,384 | 493 → 478 | 28 / 13 | .138 | 547.9 → 408.3 |
+| BB-144 SI1000 | .004 | 16,384 | 259 → 253 | 10 / 4 | .375 | 1,186.6 → 854.4 |
+| BB-72 uniform | .003 | 16,384 | 105 → 100 | 5 / 0 | .250 | 251.7 → 185.2 |
+| BB-144 uniform | .004 | 16,384 | 131 → 126 | 6 / 1 | .375 | 1,088.6 → 771.1 |
+| BB-144 phenomenological | .04 | 16,384 | 461 → 442 | 27 / 8 | **.0131** | 119.5 → 121.1 |
+| BB-144 code capacity | .09 | 16,384 | 1,362 → 1,340 | 23 / 1 | **.000024** | 35.6 → 37.1 |
+
+**Accuracy.** In this fixed mix of 147,456 shots, v0.8.0 corrected 135 failures and introduced 40 compared with v0.7.0. Block LER fell from **2.5309% to 2.4665%** (3,732 → 3,637 failures, **2.55% relative reduction**). The paired difference was −0.0644 percentage points (Newcombe 95% CI −0.0824 to −0.0468). BB-144 accounted for 52 of the 95 fewer failures, with 2,213 → 2,161 across its four models. The pooled results depend on this mix of codes and noise rates.
+
+All eight point estimates favored v0.8.0. Only **BB-36 SI1000, BB-144 phenomenological and BB-144 code capacity** reached 0.05 after Holm correction of the eight two-sided exact McNemar tests. The BB-144 circuit-level results show a clear timing gain with limited evidence for an accuracy gain. This experiment covers one schedule, one basis and a single rate per case.
+
+**Speed.** The shot-weighted mean of per-case medians fell from **407.5 to 302.7 µs** (−25.7%). Each of the six circuit-level cases took 11.6–29.2% less time. BB-144 took 1.4% longer under phenomenological noise and 4.1% longer under code-capacity noise. In the latter case the graph has only 144 fault columns, so expansion widens the search on an already complete column set. After adding the equal-prior shortcut, we reran all eight cases and checked that every archived prediction and risk estimate was byte-identical. All timings shown here come from that final run.
+
+**Timing.** The [report](results/calibrated_v080/report.json) records wheel hash, software versions, seeds, settings and all eight timings per row. Each measurement is a warm, untraced `decode_batch` call on the first 1,024 shots of a Relay block, run in both orders. We report the median wall time divided by batch size. This measures throughput on one Intel Core i9-14900KF with eight workers pinned as a group to logical CPUs 0, 2, …, 14. Sampling, graph setup, compilation and checks are excluded.
+
+### 13.3 Calibration and expansion checks
+
+The [held-out diagnostics](results/calibrated_v080/diagnostics.json) compare each risk estimate with the **original** decision's error indicator. Lower Brier scores and natural-log losses are better. Log loss floors the probability of the observed outcome at $10^{-15}$. Each row covers only the cases for which an estimate exists.
+
+| Pre-decision group | Scored | Wrong | Brier raw → calibrated | Log loss raw → calibrated |
+|:--|--:|--:|--:|--:|
+| Fast BP with a competitor | 131 | 53 | 0.18054 → 0.17904 | 0.52858 → 0.52279 |
+| Solved first OSD list | 45,129 | 2,054 | 0.03092 → 0.02374 | 0.41008 → 0.08790 |
+
+First-list Brier score improved in seven cases. On BB-144 uniform it worsened from 0.00031 to 0.00105. No fast BP exit on BB-90 or BB-144 produced a competing class, so fast BP calibration remains unverified at those sizes. Across 84,212 fast exits, v0.8.0 missed one correction that v0.7.0 made. On BB-72 SI1000 (cell 1, shot 2053) the best alternative dropped from 0.5532 to 0.5390, just below the 0.54 cutoff.
+
+**Where the 95 fewer errors came from.** Post-processing accounted for 96 fewer failures, offset by that one fast BP miss. Only **7,896** lists expanded (5.35% of all shots, 16.81% of post-processing exits). Compared with v0.7.0, 1,855 initially infeasible lists yielded 40 rescues and 18 new errors. The other 6,041 expansions yielded 95 rescues and 21 new errors.
+
+**Isolated cutoff check.** We [replayed](benchmarks/ablate_expansion.py) the affected shots with the cutoff raised to 1, retaining expansion for infeasible and high-cost lists. Relative to this control, the 0.12 cutoff triggered [974 extra searches](results/calibrated_v080/expansion.json), rescuing 25 failures and introducing five. BB-144 phenomenological noise accounted for 16 of those 20 net rescues. This check measures the value of additional risk-triggered searches. It does not compare different scoring rules at equal compute.
+
+### 13.4 Reproduce and inspect
+
+Pass `--calibrated` or use `make_calibrated_relay_lsd_config()`. The default pipeline is unchanged. Setting `expansion_threshold=0.` keeps calibration and disables expansion. With `trace=True`, `shot_expanded` marks a wider search. `shot_probe_raw_risk` and `shot_probe_risk` score the first OSD list and use −1 for unavailable estimates. `shot_probe_label` packs the pre-decision logical bits with observable 0 in the low bit for scored fast BP or OSD cases up to 64 observables.
+
+In the BB-144 SI1000 case (cell 3), the initial OSD list reported zero error mass on shots 1760 and 4333. Calibration raised their risks to 0.333 and 0.293. Expansion fixed the first and introduced an error on the second. Both can be inspected with the commands below.
+
+```bash
+uv run getqldpc --code bb_36 --posterior --calibrated --workers 8 --output-dir results/my_run
+uv run getqldpc-ablation replay --output-dir results/calibrated_v080 --workers 8
+uv run getqldpc-ablation replay --output-dir results/calibrated_v080 --cell 3 --shot 1760
+uv run getqldpc-ablation replay --output-dir results/calibrated_v080 --cell 3 --shot 4333
+uv run getqldpc-ablation plot --output-dir results/calibrated_v080
+```
+
+Use the [archived shots](results/calibrated_v080/shots.npz) for exact input replay. For a fresh run, build the wheel with `uv build --wheel` in a separate [v0.7.0 checkout](https://github.com/GetlinDu/Getqldpc/tree/bfaf27bd52afd8b659d275985d0e7d8fb9d5f59d) and copy it to this checkout. The first command reproduces the fit for inspection. The comparison uses the coefficients frozen in the package. Stim sampling can vary across builds.
+
+```bash
+uv run python benchmarks/calibrate_risk.py --workers 8 --output-dir results/my_calibrated
+uv run python benchmarks/compare_calibrated.py --v070 getqldpc-0.7.0-py3-none-any.whl --workers 8 --output-dir results/my_calibrated
+uv run python benchmarks/analyze_calibrated.py --output-dir results/my_calibrated
+uv run python benchmarks/ablate_expansion.py --workers 8 --output-dir results/my_calibrated
 ```

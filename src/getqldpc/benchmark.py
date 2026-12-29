@@ -228,7 +228,8 @@ def evaluate_pipeline_curve(
                         fallback = CoDesignedQLDPCDecoder(
                             dem_graph, replace(decoder_config, shortlist_size=0,
                                                review_candidates=False, fast_review_ratio=1.0,
-                                               fast_posterior_threshold=0., posterior_osd=False),
+                                               fast_posterior_threshold=0., posterior_osd=False,
+                                               calibrate_posterior=False, expansion_threshold=0.),
                             seed=seed,
                         )
                         fallback._solve_localized_clusters(
@@ -264,6 +265,8 @@ def evaluate_pipeline_curve(
                 "review_ambiguous", "review_changed", "review_withheld", "shortlist_solved",
             ), 0) if (screening or decoder_config.adaptive_lsd or decoder_config.cycle4_window
                       or decoder_config.review_candidates or decoder_config.shortlist_size) else None
+            if diagnostics is not None and decoder_config.calibrate_posterior:
+                diagnostics["candidate_expansions"] = 0
             stages, flags, failed = [], [], []
             decode_seconds = 0.0
 
@@ -373,8 +376,8 @@ def plot_codesign_comparison(
 
     fig = Figure(figsize=(16.5, 5.2), dpi=160)
     axes = fig.subplots(1, 3)
-    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70", "#983e13"]
-    markers = ["s", "^", "o", "D", "v", "P", "X"]
+    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70", "#983e13", "#732584"]
+    markers = ["s", "^", "o", "D", "v", "P", "X", "h"]
 
     # Panel 1: Logical Error Rate vs Physical Error Rate (log-log)
     ax0 = axes[0]
@@ -462,7 +465,9 @@ def plot_codesign_comparison(
 
     short_labels = [rep.label.replace(" + ", "\n") for rep in reports]
     ax2.set_xticks(x_pos)
-    ax2.set_xticklabels(short_labels, fontsize=8.0)
+    crowded = len(reports) > 3
+    ax2.set_xticklabels(short_labels, fontsize=8.0, rotation=45 if crowded else 0,
+                        ha="right" if crowded else "center")
     ax2.set_ylabel("Spacetime DEM 4-Cycles ($\\times 10^3$)", color="#4e79a7")
     ax2_twin.set_ylabel("p99 Gaussian Elim. Variables", color="#f28e2b")
     ax2.set_title("(c) DEM Short Cycles & Tail Complexity")
@@ -558,18 +563,20 @@ def save_benchmark_artifacts(
                 )
 
             reviews = [(label, pt) for label, pt in adaptive
-                       if pt.adaptive_diagnostics.get("shortlist_solved") or pt.adaptive_diagnostics.get("review_ambiguous")]
+                       if "candidate_expansions" in pt.adaptive_diagnostics
+                       or pt.adaptive_diagnostics.get("shortlist_solved") or pt.adaptive_diagnostics.get("review_ambiguous")]
             if reviews:
                 lines.extend([
                     "", "## 4. Same-syndrome review and bounded OSD", "",
                     "Changes count revised predictions. A change can also introduce a logical error.", "",
-                    "| Pipeline | $p$ | Ambiguous | Changed | Fast changes withheld | Shortlist solved |",
-                    "|---|---:|---:|---:|---:|---:|",
+                    "| Pipeline | $p$ | Ambiguous | Changed | Fast changes withheld | Shortlist solved | Candidate expansions |",
+                    "|---|---:|---:|---:|---:|---:|---:|",
                 ])
                 for label, pt in reviews:
                     d = pt.adaptive_diagnostics
                     lines.append(f"| {label} | {pt.p:.4f} | {d['review_ambiguous']} | "
-                                 f"{d['review_changed']} | {d['review_withheld']} | {d['shortlist_solved']} |")
+                                 f"{d['review_changed']} | {d['review_withheld']} | {d['shortlist_solved']} | "
+                                 f"{d.get('candidate_expansions', 0)} |")
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path

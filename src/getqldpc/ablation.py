@@ -93,7 +93,7 @@ def _circuit(report, cell):
     schedule = build_bb_algebraic_schedule(code, **cell["params"])
     circuit = compile_projective_encoding_circuit(
         code, schedule, rounds=report["rounds"], basis=report["basis"],
-        noise=NoiseModelConfig(p=cell["p"], model=report["noise"]),
+        noise=NoiseModelConfig(p=cell["p"], model=cell.get("noise", report["noise"])),
     )
     graph = DEMHypergraph.from_stim_dem(
         circuit.detector_error_model(approximate_disjoint_errors=True)
@@ -125,6 +125,11 @@ def _trace_arrays(pred, t):
     if getattr(t, "shot_fast_alternative", None):
         trace["alternative"] = np.asarray(t.shot_fast_alternative, dtype=float)
         trace["error_probability"] = np.asarray(t.shot_fast_error_probability, dtype=float)
+    if getattr(t, "shot_expanded", None):
+        trace["expanded"] = np.asarray(t.shot_expanded, dtype=np.bool_)
+        trace["probe_label"] = np.asarray(t.shot_probe_label, dtype=np.uint64)
+        trace["probe_raw_risk"] = np.asarray(t.shot_probe_raw_risk, dtype=float)
+        trace["probe_risk"] = np.asarray(t.shot_probe_risk, dtype=float)
     return trace
 
 
@@ -345,6 +350,8 @@ def replay(
                     keys.append("fast_ratio")
                 if report["configs"][name].get("fast_posterior_threshold"):
                     keys.extend(("alternative", "error_probability"))
+                if report["configs"][name].get("calibrate_posterior"):
+                    keys.extend(("expanded", "probe_label", "probe_raw_risk", "probe_risk"))
                 stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
@@ -368,7 +375,8 @@ def replay(
                         raise ValueError(f"Replay trace shape mismatch at cell {cell['index']}, {name}, {key}")
                     expected = stored[key][ids]
                     diff = (~np.isclose(values, expected, rtol=1e-12, atol=0)
-                            if key in ("fast_ratio", "alternative", "error_probability") else values != expected)
+                            if key in ("fast_ratio", "alternative", "error_probability",
+                                       "probe_raw_risk", "probe_risk") else values != expected)
                     if np.any(diff):
                         bad = ids[np.nonzero(diff)[0][0]]
                         raise ValueError(
@@ -404,6 +412,9 @@ def replay(
                         ratio = float(actual["fast_ratio"][0])
                         result["decoders"][name]["fast_review_ratio"] = ratio
                         result["decoders"][name]["review_withheld"] = ratio > 0 and not bool(actual["changed"][0])
+                    if "expanded" in actual:
+                        for key in ("expanded", "probe_label", "probe_raw_risk", "probe_risk"):
+                            result["decoders"][name][key] = actual[key][0].item()
                     if "alternative" in actual:
                         prob = float(actual["alternative"][0])
                         result["decoders"][name]["fast_alternative"] = prob
@@ -449,7 +460,10 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "posterior":
+            if report.get("study") == "calibrated":
+                from .calibrated_plot import plot_report
+                plot_report(report, directory / "comparison.png")
+            elif report.get("study") == "posterior":
                 from .posterior_plot import plot_report
                 plot_report(report, directory / "comparison.png")
             elif report.get("study") == "guarded":

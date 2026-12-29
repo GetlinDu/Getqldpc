@@ -1,0 +1,307 @@
+{
+  "shots_sha256": "3feefb1b8e8053b0e5c8ac348f11e95bf679e07defa2728a7b528639d4133eb7",
+  "cells": [
+    {
+      "index": 0,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.003,
+      "fast": {
+        "shots": 81,
+        "errors": 23,
+        "raw_brier": 0.14129724386590675,
+        "raw_logloss": 0.41392848663725346,
+        "calibrated_brier": 0.14091529390606955,
+        "calibrated_logloss": 0.4230342229801069
+      },
+      "post": {
+        "shots": 4532,
+        "errors": 535,
+        "raw_brier": 0.0976546173595457,
+        "raw_logloss": 1.0477362361060707,
+        "calibrated_brier": 0.06985589712924714,
+        "calibrated_logloss": 0.23054302934913495
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 11,
+          "rescued": 1,
+          "introduced": 0
+        },
+        "solved": {
+          "shots": 2212,
+          "rescued": 31,
+          "introduced": 11
+        }
+      }
+    },
+    {
+      "index": 1,
+      "code": "bb_72",
+      "noise": "si1000",
+      "p": 0.003,
+      "fast": {
+        "shots": 40,
+        "errors": 25,
+        "raw_brier": 0.2385983850052445,
+        "raw_logloss": 0.6818216576064411,
+        "calibrated_brier": 0.2352656585607428,
+        "calibrated_logloss": 0.663014191352698
+      },
+      "post": {
+        "shots": 3579,
+        "errors": 177,
+        "raw_brier": 0.04519091687832519,
+        "raw_logloss": 0.903554728085317,
+        "calibrated_brier": 0.03396970882124388,
+        "calibrated_logloss": 0.1250758011410008
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 21,
+          "rescued": 0,
+          "introduced": 1
+        },
+        "solved": {
+          "shots": 721,
+          "rescued": 4,
+          "introduced": 0
+        }
+      }
+    },
+    {
+      "index": 2,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.004,
+      "fast": {
+        "shots": 0,
+        "errors": 0,
+        "raw_brier": null,
+        "raw_logloss": null,
+        "calibrated_brier": null,
+        "calibrated_logloss": null
+      },
+      "post": {
+        "shots": 7112,
+        "errors": 181,
+        "raw_brier": 0.024441638046358297,
+        "raw_logloss": 0.5538279978964864,
+        "calibrated_brier": 0.01662714177906269,
+        "calibrated_logloss": 0.067257551071997
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 487,
+          "rescued": 17,
+          "introduced": 8
+        },
+        "solved": {
+          "shots": 392,
+          "rescued": 11,
+          "introduced": 5
+        }
+      }
+    },
+    {
+      "index": 3,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.004,
+      "fast": {
+        "shots": 0,
+        "errors": 0,
+        "raw_brier": null,
+        "raw_logloss": null,
+        "calibrated_brier": null,
+        "calibrated_logloss": null
+      },
+      "post": {
+        "shots": 10306,
+        "errors": 27,
+        "raw_brier": 0.002609965947724396,
+        "raw_logloss": 0.08070672125977418,
+        "calibrated_brier": 0.002458754754285201,
+        "calibrated_logloss": 0.020029861754743448
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 651,
+          "rescued": 8,
+          "introduced": 3
+        },
+        "solved": {
+          "shots": 98,
+          "rescued": 2,
+          "introduced": 1
+        }
+      }
+    },
+    {
+      "index": 4,
+      "code": "bb_72",
+      "noise": "uniform",
+      "p": 0.003,
+      "fast": {
+        "shots": 10,
+        "errors": 5,
+        "raw_brier": 0.2661119525499748,
+        "raw_logloss": 0.8442654771163444,
+        "calibrated_brier": 0.26298511386316586,
+        "calibrated_logloss": 0.7699607189705093
+      },
+      "post": {
+        "shots": 3373,
+        "errors": 72,
+        "raw_brier": 0.020055512242352424,
+        "raw_logloss": 0.46722650817108474,
+        "calibrated_brier": 0.01686452984907105,
+        "calibrated_logloss": 0.07235641821210159
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 16,
+          "rescued": 2,
+          "introduced": 0
+        },
+        "solved": {
+          "shots": 820,
+          "rescued": 3,
+          "introduced": 0
+        }
+      }
+    },
+    {
+      "index": 5,
+      "code": "bb_144",
+      "noise": "uniform",
+      "p": 0.004,
+      "fast": {
+        "shots": 0,
+        "errors": 0,
+        "raw_brier": null,
+        "raw_logloss": null,
+        "calibrated_brier": null,
+        "calibrated_logloss": null
+      },
+      "post": {
+        "shots": 9627,
+        "errors": 3,
+        "raw_brier": 0.0003116235587272833,
+        "raw_logloss": 0.009610005951710378,
+        "calibrated_brier": 0.0010545368242274587,
+        "calibrated_logloss": 0.017197857867369222
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 430,
+          "rescued": 6,
+          "introduced": 1
+        },
+        "solved": {
+          "shots": 183,
+          "rescued": 0,
+          "introduced": 0
+        }
+      }
+    },
+    {
+      "index": 6,
+      "code": "bb_144",
+      "noise": "phenomenological",
+      "p": 0.04,
+      "fast": {
+        "shots": 0,
+        "errors": 0,
+        "raw_brier": null,
+        "raw_logloss": null,
+        "calibrated_brier": null,
+        "calibrated_logloss": null
+      },
+      "post": {
+        "shots": 5209,
+        "errors": 279,
+        "raw_brier": 0.04222683234283722,
+        "raw_logloss": 0.5995816987811876,
+        "calibrated_brier": 0.03387558983908917,
+        "calibrated_logloss": 0.12279172678078121
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 239,
+          "rescued": 6,
+          "introduced": 5
+        },
+        "solved": {
+          "shots": 282,
+          "rescued": 21,
+          "introduced": 3
+        }
+      }
+    },
+    {
+      "index": 7,
+      "code": "bb_144",
+      "noise": "code_capacity",
+      "p": 0.09,
+      "fast": {
+        "shots": 0,
+        "errors": 0,
+        "raw_brier": null,
+        "raw_logloss": null,
+        "calibrated_brier": null,
+        "calibrated_logloss": null
+      },
+      "post": {
+        "shots": 1391,
+        "errors": 780,
+        "raw_brier": 0.21543595661732756,
+        "raw_logloss": 0.6915921747080951,
+        "calibrated_brier": 0.17677392526560368,
+        "calibrated_logloss": 0.5323494720822899
+      },
+      "expanded": {
+        "unreachable": {
+          "shots": 0,
+          "rescued": 0,
+          "introduced": 0
+        },
+        "solved": {
+          "shots": 1333,
+          "rescued": 23,
+          "introduced": 1
+        }
+      }
+    }
+  ],
+  "pooled": {
+    "fast": {
+      "shots": 131,
+      "errors": 53,
+      "raw_brier": 0.18053535632708376,
+      "raw_logloss": 0.5285780800995314,
+      "calibrated_brier": 0.17904287242330538,
+      "calibrated_logloss": 0.5227934878259669
+    },
+    "post": {
+      "shots": 45129,
+      "errors": 2054,
+      "raw_brier": 0.030918355920711713,
+      "raw_logloss": 0.4100788297440993,
+      "calibrated_brier": 0.023735142263186897,
+      "calibrated_logloss": 0.08790296608718312
+    },
+    "expanded": {
+      "unreachable": {
+        "shots": 1855,
+        "rescued": 40,
+        "introduced": 18
+      },
+      "solved": {
+        "shots": 6041,
+        "rescued": 95,
+        "introduced": 21
+      }
+    }
+  }
+}

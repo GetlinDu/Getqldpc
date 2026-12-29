@@ -1,0 +1,24 @@
+{
+  "source": "results/posterior_v070",
+  "shots_sha256": "e4f18a9b556929a76647ca41a3e2140729863a962265cc712f384397347885d2",
+  "fast": {
+    "shots": 597,
+    "failures": 257,
+    "coefficients": [
+      0.732309
+    ],
+    "raw_brier": 0.20453724249733854,
+    "fitted_brier": 0.20282667349467234
+  },
+  "post": {
+    "shots": 47579,
+    "failures": 4394,
+    "coefficients": [
+      -1.387942,
+      0.24934,
+      1.103424
+    ],
+    "raw_brier": 0.0774970584655981,
+    "fitted_brier": 0.055200416610029696
+  }
+}

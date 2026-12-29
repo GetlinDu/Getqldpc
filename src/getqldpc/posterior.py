@@ -2,11 +2,23 @@
 
 from collections import defaultdict
 from itertools import combinations
-from math import comb, exp, fsum
+from math import comb, exp, fsum, log
 
 import numpy as np
 
 from .bp_review import BPReview
+
+
+# Fitted by benchmarks/calibrate_risk.py using only the archived v0.7 shots.
+FAST_INVERSE_TEMPERATURE = .732309
+
+
+def calibrated_error(p):
+    """Temperature-scale the BP error event, preserving exact ties and endpoints."""
+    if p <= 0. or p >= 1.:
+        return p
+    bounded = min(1. - 1e-6, max(1e-6, p))
+    return 1. / (1. + exp(-FAST_INVERSE_TEMPERATURE * log(bounded / (1. - bounded))))
 
 
 class PosteriorReview(BPReview):
@@ -144,14 +156,20 @@ class PosteriorReview(BPReview):
         total = fsum(masses.values())
         return {k: v / total for k, v in masses.items()}, best
 
-    def review_posterior(self, hard, threshold):
+    def review_posterior(self, hard, threshold, calibrate=False):
         """Apply the best alternative only if it has a strict absolute majority."""
         probs, best = self.estimate(hard)
         if not probs:
             return False, False, 0., 0.
         alt = max((k for k in probs if k), key=probs.get)
-        change = probs[alt] > threshold
+        risk, probability = 1. - probs[0], probs[alt]
+        if calibrate and risk > 0.:
+            # Keep the conditional distribution among non-BP classes fixed.
+            adjusted = calibrated_error(risk)
+            probability = adjusted * min(1., probability / risk)
+            risk = adjusted
+        change = probability > threshold
         if change:
             for j in best[alt]:
                 hard[j] ^= 1
-        return True, change, probs[alt], 1. - probs[0]
+        return True, change, probability, risk

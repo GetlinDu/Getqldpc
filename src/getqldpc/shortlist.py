@@ -60,14 +60,7 @@ def _solve_ranked(var_ptr, var_chks, syndrome, prior_llrs, score, limit, order, 
     if k == 0:
         return hard, not syndrome.any()
 
-    chosen = np.argpartition(score, k)[:k] if k < n else np.arange(n)
-    # Preserve every detector row, including those untouched by the shortlist.
-    packed = np.zeros((syndrome.size, (k + 63) >> 6), dtype=np.uint64)
-    for col, v in enumerate(chosen):
-        bit = np.uint64(1) << np.uint64(col & 63)
-        for j in range(var_ptr[v], var_ptr[v + 1]):
-            packed[var_chks[j], col >> 6] |= bit
-
+    chosen, packed = _pack_ranked(var_ptr, var_chks, syndrome, score, k)
     if observables is None:
         local, ok = _osd_cs_solve_packed(
             packed, syndrome.size, k, syndrome, score[chosen], prior_llrs[chosen], order
@@ -81,3 +74,16 @@ def _solve_ranked(var_ptr, var_chks, syndrome, prior_llrs, score, limit, order, 
         for col, v in enumerate(chosen):
             hard[v] = local[col]
     return hard, ok
+
+
+@njit(cache=True)
+def _pack_ranked(var_ptr, var_chks, syndrome, score, k):
+    n = score.size
+    chosen = np.argpartition(score, k)[:k] if k < n else np.arange(n)
+    # Preserve every detector row, including those untouched by the shortlist.
+    packed = np.zeros((syndrome.size, (k + 63) >> 6), dtype=np.uint64)
+    for col, v in enumerate(chosen):
+        bit = np.uint64(1) << np.uint64(col & 63)
+        for j in range(var_ptr[v], var_ptr[v + 1]):
+            packed[var_chks[j], col >> 6] |= bit
+    return chosen, packed

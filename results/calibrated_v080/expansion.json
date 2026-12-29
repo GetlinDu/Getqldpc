@@ -1,0 +1,60 @@
+{
+  "shots_sha256": "3feefb1b8e8053b0e5c8ac348f11e95bf679e07defa2728a7b528639d4133eb7",
+  "threshold": 0.12,
+  "control_threshold": 1.0,
+  "cells": [
+    {
+      "index": 0,
+      "extra_expansions": 157,
+      "rescued": 3,
+      "introduced": 0
+    },
+    {
+      "index": 1,
+      "extra_expansions": 46,
+      "rescued": 0,
+      "introduced": 0
+    },
+    {
+      "index": 2,
+      "extra_expansions": 33,
+      "rescued": 2,
+      "introduced": 1
+    },
+    {
+      "index": 3,
+      "extra_expansions": 3,
+      "rescued": 0,
+      "introduced": 0
+    },
+    {
+      "index": 4,
+      "extra_expansions": 15,
+      "rescued": 0,
+      "introduced": 0
+    },
+    {
+      "index": 5,
+      "extra_expansions": 0,
+      "rescued": 0,
+      "introduced": 0
+    },
+    {
+      "index": 6,
+      "extra_expansions": 257,
+      "rescued": 19,
+      "introduced": 3
+    },
+    {
+      "index": 7,
+      "extra_expansions": 463,
+      "rescued": 1,
+      "introduced": 1
+    }
+  ],
+  "pooled": {
+    "extra_expansions": 974,
+    "rescued": 25,
+    "introduced": 5
+  }
+}

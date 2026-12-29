@@ -36,3 +36,21 @@ def test_plain_gain_sweeps_match_per_edge_updates(gains):
         for test in (run(True), run(True, (columns, checks))):
             for actual, expected in zip(test, reference):
                 np.testing.assert_array_equal(actual, expected)
+
+
+@pytest.mark.parametrize("clip", [0., 2., 5.])
+@pytest.mark.parametrize("inputs", [[-1e80, 1e80, -9., 7.], [-4., 4., -1., -0.]])
+def test_serial_row_matches_direct_exclusion(clip, inputs):
+    # Include a tie created by clipping and an input above the minimum sentinel.
+    post = np.array(inputs)
+    messages = np.zeros(4)
+    syndrome = np.array([1], np.uint8)
+    _bp_serial_nms_leg(
+        1, 4, np.array([0, 4]), np.arange(4), np.array([0]), np.full(4, .75),
+        syndrome, 1, .25, clip, messages, np.empty(4), post, np.empty(4, np.uint8),
+    )
+    clipped = np.clip(inputs, -clip, clip)
+    for idx in range(4):
+        others = np.delete(clipped, idx)
+        sign = 1 if np.count_nonzero(others < 0) % 2 else -1
+        assert messages[idx] == .75 * sign * .75 * min(abs(others))
