@@ -1,0 +1,66 @@
+{
+  "shots_sha256": "71f826060d117bab9ad38c6563e564bea700f6e85600feb69aabceedc9e1603c",
+  "p": 0.003,
+  "repeats": [
+    {
+      "cell": 9,
+      "schedule": "archived",
+      "shots": 8192,
+      "decoder_seed": 711230,
+      "off": 195,
+      "c4": 216,
+      "off_only": 63,
+      "c4_only": 84
+    },
+    {
+      "cell": 9,
+      "schedule": "archived",
+      "shots": 8192,
+      "decoder_seed": 711236,
+      "off": 223,
+      "c4": 218,
+      "off_only": 76,
+      "c4_only": 71
+    },
+    {
+      "cell": 9,
+      "schedule": "archived",
+      "shots": 8192,
+      "decoder_seed": 711240,
+      "off": 216,
+      "c4": 238,
+      "off_only": 72,
+      "c4_only": 94
+    },
+    {
+      "cell": 10,
+      "schedule": "pilot",
+      "shots": 8192,
+      "decoder_seed": 721230,
+      "off": 281,
+      "c4": 304,
+      "off_only": 100,
+      "c4_only": 123
+    },
+    {
+      "cell": 10,
+      "schedule": "pilot",
+      "shots": 8192,
+      "decoder_seed": 721236,
+      "off": 263,
+      "c4": 306,
+      "off_only": 87,
+      "c4_only": 130
+    },
+    {
+      "cell": 10,
+      "schedule": "pilot",
+      "shots": 8192,
+      "decoder_seed": 721240,
+      "off": 262,
+      "c4": 312,
+      "off_only": 87,
+      "c4_only": 137
+    }
+  ]
+}

@@ -8,11 +8,11 @@
 
 Rather than treating fault-tolerant gate scheduling and belief-propagation decoding as isolated stages, `Getqldpc` searches over parallel CNOT schedule manifolds and sparse coherent encoding pivot spaces that strictly satisfy Heisenberg ancilla non-entanglement invariants. Using the **low-weight hook logical trap spectrum (64-bit Zobrist $W_1\text{–}W_4$ census)** and **probability-weighted 4-cycle distribution** of the spacetime Detector Error Model (DEM) hypergraph as an analytical bridge, it performs two-stage closed-loop joint optimization together with a **cycle-aware horizontally layered serial `Cycle-Relay-LSD` decoder**.
 
-<p align="center">
-  <img src="results/decoder_v020.png" alt="BB-36 decoder time and peak traced allocations for v0.1.1 and v0.2.0 with one and four workers" width="960" />
-</p>
+**New in v0.3.0** — [Crossed circuit and decoder experiments](#8-four-cycle-damping-in-v030) compare six decoders on identical samples and let you replay any recorded failure. On BB-36, enabling four-cycle damping at β = 0.12 increased mean BP iterations in all 16 comparisons. Two schedules showed a significant increase in block error rate after multiple testing correction.
 
-See the [v0.2.0 decoder comparison](#7-decoder-performance-in-v020) for the CPU, workload and raw timings.
+<p align="center">
+  <img src="results/ablation_v030/comparison.png" alt="BB-36 block error rates for eight schedules and six decoders, with paired intervals for the effect of four-cycle damping" width="1050" />
+</p>
 
 ---
 
@@ -30,6 +30,7 @@ See the [v0.2.0 decoder comparison](#7-decoder-performance-in-v020) for the CPU,
 5. [Python API Usage Example](#5-python-api-usage-example)
 6. [Benchmark Results on BB-36 under SI1000 Circuit-Level Noise](#6-benchmark-results-on-bb-36-under-si1000-circuit-level-noise)
 7. [Decoder Performance in v0.2.0](#7-decoder-performance-in-v020)
+8. [Four-Cycle Damping in v0.3.0](#8-four-cycle-damping-in-v030)
 
 ---
 
@@ -111,7 +112,7 @@ Implemented in `decoder.py`. To overcome both **symmetric degenerate split-belie
    \alpha_e = \frac{\alpha_{\mathrm{NMS}}}{1 + \beta_{C_4}\ln\bigl(1 + c_4(e)\bigr)}
    $$
 
-   Locally tree-like regions ($c_4(e) = 0$) retain high message gain for rapid convergence, whereas dense 4-cycle neighborhoods ($c_4(e) \gg 1$) automatically damp overconfident loop amplification.
+   Variables with $c_4(e)=0$ retain the original NMS gain. Positive damping reduces the gain on other variables. The [ablation study](#8-four-cycle-damping-in-v030) tests how this affects convergence and logical accuracy.
 2. **Strict `O(|E|)` Horizontally Check-Layered Serial Updates + Disordered Memory Relay**:
    - Processes check nodes in ascending degree order with immediate in-place `posterior[j]` updates in two linear passes per check (`2 * nnz` operations—identical work to parallel flooding BP, while breaking symmetric 4-cycle exchange degeneracy on the very first sweep);
    - If the initial leg does not converge, short **Disordered Memory Relay** legs sample node-wise memory mixing weights (spanning negative-memory intervals such as `[-0.20, 0.65]`) to perturb prior anchors $L^{\mathrm{anchor}}_j = (1 - \gamma_j) L^{\mathrm{prior}}_j + \gamma_j L^{\mathrm{post}}_j$, dislodging trapped oscillating variables so **`>95%–99%` of shots converge in strictly linear `O(|E|)` complexity**.
@@ -142,7 +143,7 @@ Implemented in `codesign.py` and `benchmark.py`:
 
   where $S^{\mathrm{shot}}_{p99}$ is the 99th-percentile per-shot elimination cluster size across all validation shots (recording `0` for shots resolved in pure `O(|E|)` message passing). The optimizer selects the pair with the lowest validation loss. With at least two trials per circuit, it compares four-cycle damping values of 0.12 and 0 using identical syndromes, relay weights and other parameters. This comparison fits within the existing trial budget. A single trial retains the previous preset.
 - **Publication-Grade Statistical & Complexity Benchmarking**:
-  - Adaptive early-stopping Monte Carlo sampling with exact **Wilson 95% binomial confidence intervals**;
+  - Adaptive early-stopping Monte Carlo sampling with **Wilson 95% binomial confidence intervals**
   - Inverse-variance weighted log–log regression of **effective error-correction distance** ($d_{\mathrm{eff}} = 2 \cdot \frac{d \ln \mathrm{LER}}{d \ln p}$ for even-distance codes, and $d_{\mathrm{eff}} = 2 \cdot \frac{d \ln \mathrm{LER}}{d \ln p} - 1$ for odd-distance codes) in the low-noise regime to diagnose error floors or distance collapse;
   - Full **tail-complexity telemetry** (pure-BP convergence rate, mean iterations, `mean / p95 / p99 / max` cluster column counts, and per-shot microsecond latency), exporting JSON reports, Markdown tables, and 300-DPI three-panel figures.
 
@@ -168,16 +169,23 @@ Getqldpc/
 │       ├── decoder.py              # Cycle-aware horizontally layered serial Cycle-Relay-LSD & BP-OSD decoders
 │       ├── codesign.py             # Two-stage closed-loop co-design optimizer (JointCircuitDecoderOptimizer)
 │       ├── benchmark.py            # Multi-rate Monte Carlo evaluation, Wilson CIs, d_eff fitting & plotting
+│       ├── ablation.py             # Fixed-budget circuit × decoder study and recorded-shot replay
+│       ├── ablation_stats.py       # Paired risk differences, intervals, tests and Holm correction
+│       ├── ablation_plot.py        # Error-rate heatmaps and paired intervals
 │       └── cli.py                  # getqldpc command-line interface entry point
 ├── tests/
+│   ├── test_ablation.py            # Sampling, decoder controls and offline replay
+│   ├── test_ablation_stats.py      # Published intervals and sparse paired counts
+│   ├── test_shot_trace.py          # Per-shot diagnostics across worker counts
 │   ├── test_getqldpc_suite.py      # Algebra, commutativity and end-to-end co-design
 │   ├── test_decoder_batch.py       # Batch, worker and single-shot equivalence
 │   ├── test_local_postprocessing.py  # Sparse residuals, cluster selection and OSD windows
 │   ├── test_dem_census.py          # W3/W4 counts, probabilities and screening limits
 │   ├── test_optimizer_regressions.py  # Decoder trial budgets and coherent baseline consistency
 │   └── test_v020_optimizations.py  # Serial BP invariance, native LSD, census & CLI regressions
-├── benchmarks/                     # Version comparison and README plotting scripts
+├── benchmarks/                     # Version comparison, plotting and Relay seed checks
 └── results/                        # Pre-computed benchmark reports, optimization traces & comparison figures
+    ├── ablation_v030/              # BB-36 experiment and BB-72 transfer check
     ├── decoder_v020.json
     ├── decoder_v020.png
     ├── bb_36_projective_si1000.md
@@ -336,7 +344,9 @@ The tables below summarize the [v0.1.0 benchmark](results/bb_36_projective_si100
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | Baseline Circuit + Flooding `BP-OSD` | 12 | 3,492 | 935,262 | `8.14e-02` | **3.99** (distance collapse) |
 | Baseline Circuit + Flooding `BP-LSD` | 12 | 3,492 | 935,262 | `8.14e-02` | **3.88** (distance collapse) |
-| **Co-Designed Circuit + `Cycle-Relay-LSD`** | **7 (-41.7%)** | **3,726** | **365,832 (-60.9%)** | **`4.58e-02`** | **6.17 (full nominal distance 6 restored)** |
+| **Co-Designed Circuit + `Cycle-Relay-LSD`** | **7 (-41.7%)** | **3,726** | **365,832 (-60.9%)** | **`4.58e-02`** | **6.17** |
+
+The historical fit used three noise points after excluding the lowest point with only two failures. The fitted slope alone cannot establish the circuit distance.
 
 ### 6.2 Low-Noise Accuracy and Tail-Complexity Comparison (`p = 0.001` & `p = 0.002`)
 
@@ -352,6 +362,10 @@ The tables below summarize the [v0.1.0 benchmark](results/bb_36_projective_si100
 ---
 
 ## 7. Decoder Performance in v0.2.0
+
+<p align="center">
+  <img src="results/decoder_v020.png" alt="BB-36 decoder time and peak traced allocations for v0.1.1 and v0.2.0 with one and four workers" width="960" />
+</p>
 
 On BB-36 at `p = 0.002`, v0.2.0 delivered **1.24× the throughput with one worker** and **4.34× with four workers** compared with v0.1.1. All three configurations produced identical logical predictions on all 9,216 sampled shots. BP iteration totals, convergence counts and cluster sizes also matched. The last column counts logical failures against Stim's simulated observables for each configuration.
 
@@ -377,3 +391,66 @@ Run the [comparison](benchmarks/compare_decoder.py) from the v0.2.0 checkout wit
 uv run python benchmarks/compare_decoder.py --baseline /path/to/getqldpc-0.1.1-py3-none-any.whl
 uv run python benchmarks/plot_decoder_comparison.py
 ```
+
+---
+
+## 8. Four-Cycle Damping in v0.3.0
+
+**Does the four-cycle penalty improve Relay-LSD?** Across eight BB-36 schedules and two noise levels, none of the 16 paired comparisons showed a significant reduction in block logical error rate (LER) after Holm correction. At `p = 0.003`, two schedules showed significant increases. Mean BP iterations rose on all 16 cells. Keep zero damping in the validation grid and evaluate each schedule on held-out samples.
+
+### 8.1 Crossed experiment
+
+The [BB-36 comparison figure](results/ablation_v030/comparison.png) shows a complete matrix of 96 settings. The baseline has 12 CNOT layers. The seven depth-7 schedules include the [archived BB-36 order](results/decoder_v020.json), the earlier pilot control (pool index 8015) and five additional orders drawn without replacement from the 8,496 legal schedules. The `D7-` suffix is a zero-based pool index. The study fixes schedules and decoder parameters before sampling.
+
+All six methods within a cell share the same 8,192 shots from four fresh Stim seeds. Different schedule and noise cells use independent samples. The workload uses SI1000 noise, Z-basis projective preparation and three rounds. Each trial counts a block failure if any logical bit differs from Stim's observables.
+
+| Method | What varies |
+| --- | --- |
+| BP-OSD / BP-LSD | Existing flooding baselines with global OSD (order 10) or local LSD (order 8). Several settings differ between these pipelines. |
+| Off / C₄ | Identical serial Relay-LSD settings and Relay weights. Only four-cycle damping changes from 0 to 0.12. NMS gain is 0.85, BP damping is 0.20 and there are four Relay legs. |
+| Mean | Every fault column receives the arithmetic mean of the C₄ gains. |
+| Shuffle | Permute the C₄ gains within groups of equal column degree and prior LLR quartile. This preserves the gain distribution within each group. |
+
+| BB-36 at `p = 0.003` | Off failures | C₄ failures | C₄ − Off, percentage points (95% CI) | Holm p | Mean iterations, Off → C₄ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Archived D7 | 204 | 230 | +0.317 [0.019, 0.621] | 0.480 | 12.32 → 17.90 |
+| Pilot D7 | 253 | 311 | +0.708 [0.347, 1.076] | 0.00223 | 14.21 → 19.73 |
+| D7-290 | 186 | 250 | +0.781 [0.469, 1.104] | 0.000019 | 13.71 → 17.67 |
+
+**Statistical scope.** The [full report](results/ablation_v030/report.json) gives Wilson intervals for individual LERs and pointwise Newcombe method 10 intervals for paired differences. Exact two-sided McNemar tests compare discordant failures. On Pilot D7, 143 shots failed only with C₄ and 85 only with Off. Holm correction covers the 16 primary comparisons together. A separate family covers the 32 comparisons of C₄ against Mean and Shuffle. None of those 32 passed the 0.05 threshold. The pointwise intervals can exclude zero even when a corrected test is inconclusive. Lack of significance does not establish equivalence.
+
+An exploratory inverse-variance Cochran Q test compares the damping effects across the seven depth-7 schedules. Adjusting across both noise levels gives p = 0.291 at `p = 0.002` and p = 0.04998 at `p = 0.003`. The second result is borderline. The code skips this approximation if any schedule has fewer than ten discordant shots in either direction. Inference is conditional on the fixed Relay weights and the single stratified permutation.
+
+**Relay seed check.** The pilot's apparent benefit on order 8015 did not repeat. Holding the new shots fixed, [reusing the three earlier Relay seeds](results/ablation_v030/relay_seeds.json) gave 23, 43 and 50 more failures with C₄. On the archived order the differences were +21, −5 and +22. These repeated decodes reuse inputs and do not add independent shots.
+
+### 8.2 Transfer to BB-72
+
+A separate [BB-72 run](results/ablation_v030/bb72/report.json) used the same three fixed orders with 4,096 shots each at `p = 0.003`. Damping increased LER on the archived and pilot orders by 0.708 and 0.610 percentage points, respectively. Holm-adjusted p-values across these three tests were 0.000245 and 0.00525. This check covers one noise level and one basis.
+
+<p align="center">
+  <img src="results/ablation_v030/bb72/comparison.png" alt="BB-72 transfer check on the baseline, archived and pilot schedules" width="1000" />
+</p>
+
+### 8.3 Replay and reproduction
+
+The [BB-36 archive](results/ablation_v030/shots.npz) and [BB-72 archive](results/ablation_v030/bb72/shots.npz) contain the bit-packed detector inputs, true observables and predictions, plus each exit stage, BP iteration count and maximum cluster size. Replay checks the archive checksum, rebuilds the graph and re-decodes the recorded inputs without resampling. The full failure replay verified **36,032 BB-36 and 4,922 BB-72 decoder failures**. Multiple methods can fail on the same shot.
+
+For BB-36 C₄, 191 failures exited after initial BP, 325 after Relay and 2,667 after post-processing. This breakdown describes where difficult cases ended. It does not attribute the errors to that stage.
+
+```bash
+# Re-decode all recorded failures. Add --all-shots to include successes.
+uv run getqldpc-ablation replay --output-dir results/ablation_v030 --workers 8
+uv run getqldpc-ablation replay --output-dir results/ablation_v030/bb72 --workers 8
+
+# Pilot D7, p = 0.003. Off succeeds on shot 39 and C4 succeeds on shot 145.
+uv run getqldpc-ablation replay --output-dir results/ablation_v030 --cell 10 --shot 39
+uv run getqldpc-ablation replay --output-dir results/ablation_v030 --cell 10 --shot 145
+
+# Repeat the experiments in fresh directories. The run command also plots the figure.
+uv run getqldpc-ablation run --workers 12 --output-dir results/my_ablation
+uv run python benchmarks/check_relay_seeds.py --workers 10 --output-dir results/my_ablation
+uv run getqldpc-ablation run --code bb_72 --extra-d7 0 --p-values 0.003 --seeds 4 --shots-per-seed 1024 --seed 723020 --workers 8 --output-dir results/my_ablation/bb72
+uv run getqldpc-ablation plot --output-dir results/my_ablation
+```
+
+Cell and shot indices start at zero. Filter by `--method c4` to replay one decoder. In Python, `decoder.decode_batch(syndromes, trace=True)` adds ordered `shot_stages` (0 for BP, 1 for Relay, 2 for post-processing) and `shot_iterations` to the usual telemetry. Tracing defaults to off. Each report records the package versions, schedules, seeds and settings. Fresh sampling may vary across platforms and Stim versions.

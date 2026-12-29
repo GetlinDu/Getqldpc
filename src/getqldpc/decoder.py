@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from itertools import repeat
 from typing import Literal
 import weakref
 import numpy as np
@@ -60,6 +61,9 @@ class DecodingTelemetry:
     num_clusters_total: int = 0
     # One value per shot, including zero for shots that needed no elimination.
     shot_max_cluster_sizes: list[int] = field(default_factory=list)
+    # Empty unless decode_batch(trace=True) requested per-shot diagnostics.
+    shot_stages: list[int] = field(default_factory=list)
+    shot_iterations: list[int] = field(default_factory=list)
 
     @property
     def pure_bp_convergence_rate(self) -> float:
@@ -1336,11 +1340,13 @@ class CoDesignedQLDPCDecoder:
         return fault_est, sizes_arr.tolist()
 
     def decode_batch(
-        self, syndromes: np.ndarray, *, workers: int = 1
+        self, syndromes: np.ndarray, *, workers: int = 1, trace: bool = False
     ) -> tuple[np.ndarray, DecodingTelemetry]:
         """Decode (shots, detectors) in bounded blocks, optionally on multiple CPU workers.
 
         Workers share read-only decoder parameters. Results and telemetry follow input order.
+        With trace=True, shot_stages and shot_iterations match decode_detailed for each
+        input. Stages are 0 (initial BP), 1 (relay BP) and 2 (post-processing).
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1350,13 +1356,13 @@ class CoDesignedQLDPCDecoder:
         n_shots = syn_batch.shape[0]
         block_size = 64
         if n_shots <= block_size or not self.dem.num_faults:
-            return self._decode_block(syn_batch)
+            return self._decode_block(syn_batch, trace)
 
         blocks = (syn_batch[i : i + block_size] for i in range(0, n_shots, block_size))
         out = np.empty((n_shots, self.dem.num_observables), dtype=np.uint8)
         total = DecodingTelemetry(num_shots=n_shots)
         run = self._get_executor(workers).map if workers > 1 else map
-        for i, (pred, stats) in enumerate(run(self._decode_block, blocks)):
+        for i, (pred, stats) in enumerate(run(self._decode_block, blocks, repeat(trace))):
             start = i * block_size
             out[start : start + len(pred)] = pred
             total.bp_leg0_converged += stats.bp_leg0_converged
@@ -1366,13 +1372,21 @@ class CoDesignedQLDPCDecoder:
             total.num_clusters_total += stats.num_clusters_total
             total.cluster_sizes.extend(stats.cluster_sizes)
             total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
+            if trace:
+                total.shot_stages.extend(stats.shot_stages)
+                total.shot_iterations.extend(stats.shot_iterations)
         return out, total
 
-    def _decode_block(self, syn_batch: np.ndarray) -> tuple[np.ndarray, DecodingTelemetry]:
+    def _decode_block(
+        self, syn_batch: np.ndarray, trace: bool = False
+    ) -> tuple[np.ndarray, DecodingTelemetry]:
         n_shots = syn_batch.shape[0]
         telemetry = DecodingTelemetry(num_shots=n_shots)
         telemetry.shot_max_cluster_sizes = [0] * n_shots
         if self.dem.num_faults == 0 or n_shots == 0:
+            if trace:
+                telemetry.shot_stages = [0] * n_shots
+                telemetry.shot_iterations = [0] * n_shots
             return np.zeros((n_shots, self.dem.num_observables), dtype=np.uint8), telemetry
 
         obs_out, stages, iters_arr, pending = _run_relay_bp_batch_numba(
@@ -1402,6 +1416,9 @@ class CoDesignedQLDPCDecoder:
         telemetry.bp_leg0_converged = int(np.sum(stages == 0))
         telemetry.relay_converged = int(np.sum(stages == 1))
         telemetry.post_invocations = len(pending)
+        if trace:
+            telemetry.shot_stages = stages.tolist()
+            telemetry.shot_iterations = iters_arr.tolist()
 
         for s_idx, post in pending:
             syn = syn_batch[s_idx]
