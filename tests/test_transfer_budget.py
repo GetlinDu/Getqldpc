@@ -10,6 +10,7 @@ import pytest
 
 from getqldpc import ablation
 from getqldpc.ablation_stats import paired_effect
+from getqldpc.archive import summaries_match
 
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "results/transfer_v090"
@@ -56,9 +57,9 @@ def _check(summary, rows, default):
     assert summary["decoders"] == {
         name: dict(failures=e.sum(), ler=e.mean()) for name, e in failures.items()
     }
-    assert summary["effects"] == {
+    assert summaries_match(summary["effects"], {
         name: paired_effect(e, failures[default]) for name, e in failures.items() if name != default
-    }
+    })
 
 
 @pytest.mark.archive

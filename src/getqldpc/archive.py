@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from hashlib import file_digest
 import json
+from math import isclose
 from pathlib import Path
 import platform
 from tempfile import TemporaryDirectory
@@ -25,6 +26,26 @@ def environment_versions() -> dict[str, str]:
         "getqldpc": __version__, "python": platform.python_version(), "stim": stim.__version__,
         "numpy": np.__version__, "numba": numba.__version__, "scipy": scipy.__version__,
     }
+
+
+def summaries_match(recorded, recomputed) -> bool:
+    """Compare paired summaries, allowing only McNemar p-value round-off.
+
+    SciPy's binomial tail can differ by a few ulps across platforms. A relative
+    tolerance with no absolute floor keeps a tiny nonzero probability distinct
+    from zero. Counts, effect sizes, intervals and dictionary keys remain exact.
+    """
+    if not isinstance(recorded, dict) or not isinstance(recomputed, dict):
+        return recorded == recomputed
+    if recorded.keys() != recomputed.keys():
+        return False
+    for key, value in recomputed.items():
+        if key == "p_value":
+            if not isclose(recorded[key], value, rel_tol=1e-12, abs_tol=0.0):
+                return False
+        elif not summaries_match(recorded[key], value):
+            return False
+    return True
 
 
 def _check_schema(report: dict) -> None:

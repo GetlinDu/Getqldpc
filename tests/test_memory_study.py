@@ -10,6 +10,7 @@ import pytest
 
 from getqldpc import ablation, make_memory_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 
 pytestmark = pytest.mark.archive
 
@@ -97,7 +98,7 @@ def test_outcomes_costs_and_timings_recomputed_from_archive(archive):
             retries = data[f"{i}_memory_memory_retries"]
             assert c["memory_retries"] == retries.sum() and retries.max() <= 2
             assert np.all(retries[~data[f"{i}_memory_expanded"]] == 0)
-            assert paired_effect(errors[1], errors[0]).items() <= c["effects"]["transfer"].items()
+            assert summaries_match({k: v for k, v in c["effects"]["transfer"].items() if k != "p_holm"}, paired_effect(errors[1], errors[0]))
             rows.append(errors)
     effects = [c["effects"]["transfer"] for c in report["cells"]]
     assert [e["p_holm"] for e in effects] == holm_adjust([e["p_value"] for e in effects])
@@ -106,9 +107,9 @@ def test_outcomes_costs_and_timings_recomputed_from_archive(archive):
             selected = [row for row, c in zip(rows, report["cells"])
                         if c["arm"] == arm and (not code or c["code"] == code)]
             before, after = map(np.concatenate, zip(*selected))
-            assert paired_effect(after, before) == stats["effects"]["transfer"]
+            assert summaries_match(stats["effects"]["transfer"], paired_effect(after, before))
     before, after = map(np.concatenate, zip(*rows))
-    assert paired_effect(after, before) == report["pooled"]["effects"]["transfer"]
+    assert summaries_match(report["pooled"]["effects"]["transfer"], paired_effect(after, before))
 
 
 def test_diagnostics_match_probes_and_bound_zero_counts(monkeypatch):

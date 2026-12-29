@@ -81,3 +81,14 @@ def test_plot_checks_companions_before_rendering(tmp_path):
     with pytest.raises(SystemExit):
         ablation.main(["plot", "--output-dir", str(tmp_path)])
     assert not (tmp_path / "comparison.png").exists()
+
+
+def test_platform_roundoff_is_limited_to_the_paired_probability():
+    effect = {"shots": 8192, "delta": -0.0013427734375, "p_value": 0.48711706729559423}
+    # Same SciPy calculation on Windows and Linux in the W6 control.
+    linux = dict(effect, p_value=0.48711706729559334)
+    assert archive.summaries_match({"w6": effect}, {"w6": linux})
+    for change in ({"shots": 8193}, {"delta": effect["delta"] + 1e-16},
+                   {"p_value": .48712}, {"unexpected": 1}):
+        assert not archive.summaries_match(effect, dict(linux, **change))
+    assert not archive.summaries_match({"p_value": 1e-40}, {"p_value": 0.0})

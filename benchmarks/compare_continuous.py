@@ -174,13 +174,14 @@ def replay(directory, workers):
             for m in report["methods"]:
                 pooled[m].append(errors[m])
             widths = out["adaptive_widths"]
-            if (any(cell[k] != v for k, v in _summary(errors).items())
+            if (any(not archive_io.summaries_match(cell[k], v) for k, v in _summary(errors).items())
                     or cell["widths"] != Counter(map(str, widths[widths > 0]))
                     or cell["retries"] != out["adaptive_retries"].sum(axis=0).tolist()):
                 raise ValueError("Cell statistics mismatch")
             checked += len(syn) * len(report["methods"])
             print(cell["code"], cell["p"], checked, "predictions checked", flush=True)
-    if report["pooled"] != _summary({k: np.concatenate(v) for k, v in pooled.items()}):
+    expected = _summary({k: np.concatenate(v) for k, v in pooled.items()})
+    if not archive_io.summaries_match(report["pooled"], expected):
         raise ValueError("Pooled statistics mismatch")
 
 

@@ -8,6 +8,7 @@ import pytest
 
 from getqldpc import DecoderConfig, ablation, make_posterior_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 from getqldpc.benchmark import wilson_ci95
 
 pytestmark = pytest.mark.archive
@@ -95,9 +96,9 @@ def _check_effects(summary, errors, masks):
     for m in BASELINES:
         a, b = errors["posterior"], errors[m]
         overall = summary["effects"][m]
-        assert overall == dict(paired_effect(a, b), p_holm=overall["p_holm"])
+        assert summaries_match(overall, dict(paired_effect(a, b), p_holm=overall["p_holm"]))
         for name, mask in masks.items():
-            assert summary["stage_effects"][name][m] == paired_effect(a[mask], b[mask])
+            assert summaries_match(summary["stage_effects"][name][m], paired_effect(a[mask], b[mask]))
         for k in ("control_only", "treatment_only"):
             assert sum(summary["stage_effects"][name][m][k] for name in masks) == overall[k]
 

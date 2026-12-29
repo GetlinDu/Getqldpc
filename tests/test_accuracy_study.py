@@ -8,6 +8,7 @@ import pytest
 
 from getqldpc import DecoderConfig, ablation, make_accuracy_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 from getqldpc.cli import build_parser
 
 pytestmark = pytest.mark.archive
@@ -44,7 +45,7 @@ def test_held_out_effects_and_fast_bp_counts():
                     assert summary["us_per_shot"] == np.median(summary["timings_us_per_shot"]) > 0
             for m, effect in cell["effects"].items():
                 computed = paired_effect(errors["accuracy"], errors[m])
-                assert effect == dict(computed, p_holm=effect["p_holm"])
+                assert summaries_match(effect, dict(computed, p_holm=effect["p_holm"]))
 
             before, after = errors["unreviewed"], errors["accuracy"]
             changes = (predictions["accuracy"] != predictions["unreviewed"]).any(axis=1)

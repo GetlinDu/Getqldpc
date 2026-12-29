@@ -8,6 +8,7 @@ import pytest
 
 from getqldpc import DecoderConfig, ablation, make_calibrated_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 
 pytestmark = pytest.mark.archive
 
@@ -58,10 +59,10 @@ def _check_results(summary, rows, *, adjusted=False):
     expected = paired_effect(after, before)
     if adjusted:
         expected["p_holm"] = summary["effects"]["posterior"]["p_holm"]
-    assert summary["effects"] == {"posterior": expected}
+    assert summaries_match(summary["effects"], {"posterior": expected})
     for name, mask in (("fast", fast), ("post", post)):
         effect = {"posterior": paired_effect(after[mask], before[mask])} if mask.any() else None
-        assert summary["stage_effects"][name] == effect
+        assert summaries_match(summary["stage_effects"][name], effect)
 
 
 def test_calibrated_paired_effects_expansions_and_timing():

@@ -10,6 +10,7 @@ import pytest
 
 from getqldpc import ablation, make_refined_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 from getqldpc.scaling import analyze, crossing_resamples
 
 pytestmark = pytest.mark.archive
@@ -85,7 +86,7 @@ def test_paired_decisions_match_unchanged_probes_and_sweep_budget(root):
                 assert np.all(times > 0) and times.shape == (4,) and np.median(times) == stats["us_per_shot"]
                 errors.append(fail)
             rows.append(errors)
-            assert paired_effect(errors[1], errors[0]).items() <= cell["effects"]["memory"].items()
+            assert summaries_match({k: v for k, v in cell["effects"]["memory"].items() if k != "p_holm"}, paired_effect(errors[1], errors[0]))
     effects = [c["effects"]["memory"] for c in report["cells"]]
     assert holm_adjust([e["p_value"] for e in effects]) == [e["p_holm"] for e in effects]
     groups = {"pooled": rows}
@@ -94,7 +95,7 @@ def test_paired_decisions_match_unchanged_probes_and_sweep_budget(root):
                                if c["code"] == "bb_144" and c["p"] <= .003]
     for key, part in groups.items():
         before, after = map(np.concatenate, zip(*part))
-        assert report[key]["effects"]["memory"] == paired_effect(after, before)
+        assert summaries_match(report[key]["effects"]["memory"], paired_effect(after, before))
 
 
 @pytest.mark.parametrize("root", [ARCHIVE, ARCHIVE / "crossings"])
@@ -147,9 +148,9 @@ def test_archived_streams_use_multiple_windows_and_match_global_observables():
     def check_summary(summary, errors):
         assert summary["shots"] == len(errors["refined"])
         assert summary["failures"] == {m: int(flags.sum()) for m, flags in errors.items()}
-        assert summary["vs_refined"] == {
+        assert summaries_match(summary["vs_refined"], {
             m: paired_effect(flags, errors["refined"]) for m, flags in errors.items() if m != "refined"
-        }
+        })
 
     with ablation._open_archive(root, report) as data:
         for i, c in enumerate(report["cells"]):

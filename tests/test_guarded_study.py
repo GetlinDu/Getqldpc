@@ -9,6 +9,7 @@ import pytest
 
 from getqldpc import DecoderConfig, ablation, make_guarded_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 from getqldpc.benchmark import evaluate_pipeline_curve, save_benchmark_artifacts
 from getqldpc.cli import build_parser
 
@@ -90,7 +91,7 @@ def test_paired_effects_and_rejected_proposals():
             errors = {m: np.any(p != truth, axis=1) for m, p in pred.items()}
             for m, effect in cell["effects"].items():
                 expected = paired_effect(errors["guarded"], errors[m])
-                assert effect == dict(expected, p_holm=effect["p_holm"])
+                assert summaries_match(effect, dict(expected, p_holm=effect["p_holm"]))
             assert not data[f"{i}_no_pulse_damped"].any()
             assert sum(e["treatment_only"] for e in cell["damping_by_seed"]) == cell["effects"]["no_pulse"]["treatment_only"]
             fast = (data[f"{i}_guarded_stage"] == 0) & (data[f"{i}_guarded_iterations"] < 10)

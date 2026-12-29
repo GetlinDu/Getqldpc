@@ -46,6 +46,8 @@ with archive.open_archive(source, report) as shots:
     print(report["study"], len(report["cells"]), len(shots.files))
 ```
 
+The Windows and Linux builds of SciPy can differ in the last few bits of a McNemar probability. For paired summary replay, `archive.summaries_match` compares only `p_value` with relative tolerance `1e-12` and zero absolute tolerance. Zero is distinct from any nonzero probability. Keys, paired counts, deltas and interval limits must still match exactly. The computation of the statistic is unchanged.
+
 The checksum detects a mismatched shot file. It does not validate the provenance of an externally supplied experiment. Use trusted historical packages when rerunning a comparison.
 
 ## Adding a study

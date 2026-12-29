@@ -9,6 +9,7 @@ import pytest
 
 from getqldpc import CoDesignedQLDPCDecoder, ablation, make_adaptive_relay_lsd_config
 from getqldpc.ablation_stats import paired_effect
+from getqldpc.archive import summaries_match
 from getqldpc.benchmark import bp_risk_metrics, evaluate_pipeline_curve, save_benchmark_artifacts
 from getqldpc.cli import build_parser
 
@@ -76,7 +77,7 @@ def test_archived_adaptive_effects_and_elimination_budget():
             errors = {m: (data[f"{i}_{m}_pred"] != data[f"{i}_obs"]).any(axis=1) for m in d}
             for key, ref in (("effect", "off"), ("pulse_effect", "handoff")):
                 effect = cell[key]
-                assert effect == dict(paired_effect(errors["adaptive"], errors[ref]), p_holm=effect["p_holm"])
+                assert summaries_match(effect, dict(paired_effect(errors["adaptive"], errors[ref]), p_holm=effect["p_holm"]))
             stage = data[f"{i}_adaptive_stage"]
             assert a["risk"] == bp_risk_metrics(stage, data[f"{i}_adaptive_risk"], errors["adaptive"])
             assert a["damped_sweeps"] == data[f"{i}_adaptive_damped"].sum()

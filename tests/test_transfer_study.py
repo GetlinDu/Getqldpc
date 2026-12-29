@@ -10,6 +10,7 @@ import pytest
 
 from getqldpc import ablation, make_transfer_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 from getqldpc.scaling import analyze
 
 pytestmark = pytest.mark.archive
@@ -68,13 +69,13 @@ def test_archive_reproduces_scaling_paired_effects_and_timings():
             rows.append(errors)
             assert cell["budget_slots"] == data[f"{i}_transfer_budget_slots"].sum()
             effect = paired_effect(errors[1], errors[0])
-            assert effect.items() <= cell["effects"]["calibrated"].items()
+            assert summaries_match({k: v for k, v in cell["effects"]["calibrated"].items() if k != "p_holm"}, effect)
     effects = [c["effects"]["calibrated"] for c in report["cells"]]
     assert [e["p_holm"] for e in effects] == holm_adjust([e["p_value"] for e in effects])
     for code, summary in [*report["by_code"].items(), (None, report["pooled"])]:
         parts = [row for row, c in zip(rows, report["cells"]) if not code or c["code"] == code]
         old, new = map(np.concatenate, zip(*parts))
-        assert summary["effects"]["calibrated"] == paired_effect(new, old)
+        assert summaries_match(summary["effects"]["calibrated"], paired_effect(new, old))
     actual = analyze(report)
     for method, summary in actual.items():
         saved = report["scaling"][method]

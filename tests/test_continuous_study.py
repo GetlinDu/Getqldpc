@@ -10,6 +10,7 @@ import pytest
 import getqldpc as q
 from getqldpc import ablation
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+from getqldpc.archive import summaries_match
 from getqldpc.finite_size import analyze_finite_size
 
 pytestmark = pytest.mark.archive
@@ -82,9 +83,9 @@ def test_paired_controls_match_cost_and_width_traces():
 
     def check(stats, errors):
         assert stats["failures"] == {k: int(v.sum()) for k, v in errors.items()}
-        assert stats["effect"] == paired_effect(errors["adaptive"], errors["fixed"])
+        assert summaries_match(stats["effect"], paired_effect(errors["adaptive"], errors["fixed"]))
         for arm in ("width_only", "retry_only"):
-            assert stats["vs_" + arm] == paired_effect(errors["adaptive"], errors[arm])
+            assert summaries_match(stats["vs_" + arm], paired_effect(errors["adaptive"], errors[arm]))
 
     with ablation._open_archive(ROOT, r) as archive:
         for i, c in enumerate(r["cells"]):
@@ -153,7 +154,7 @@ def test_bb288_independent_check():
             assert "us_per_shot" not in c
             assert c["configs"]["fixed"] == dict(c["configs"]["adaptive"], memory_distance=12)
             old, new = (np.any(z[f"{i}_{m}_pred"] != z[f"{i}_obs"], axis=1) for m in ("fixed", "adaptive"))
-            assert c["effect"] == paired_effect(new, old)
+            assert summaries_match(c["effect"], paired_effect(new, old))
             errors.append((old, new))
     before, after = (np.concatenate(parts) for parts in zip(*errors))
-    assert r["pooled"]["effect"] == paired_effect(after, before)
+    assert summaries_match(r["pooled"]["effect"], paired_effect(after, before))
