@@ -98,6 +98,39 @@ def test_paired_decisions_match_unchanged_probes_and_sweep_budget(root):
         assert summaries_match(report[key]["effects"]["memory"], paired_effect(after, before))
 
 
+def _bootstrap_reference(report):
+    """Reconstruct each crossing independently using this NumPy's multinomial stream."""
+    saved = report["crossing_bootstrap"]
+    rng = np.random.default_rng(saved["seed"])
+    samples = {}
+    for c in report["cells"]:
+        if c["noise"] != "si1000":
+            continue
+        # Derive the four categories from marginal totals and the overlap.
+        n = c["shots"]
+        old, new = (c["decoders"][m]["failures"] for m in report["methods"])
+        both = c["effects"][report["methods"][0]]["both_failed"]
+        probs = np.array([both, old - both, new - both, n - old - new + both]) / n
+        shared, a, b, _ = rng.multinomial(n, probs, size=saved["draws"]).T
+        samples[c["code"], c["p"]] = ((shared + a) / n, (shared + b) / n)
+
+    for pair in saved["pairs"]:
+        a, b = pair["codes"]
+        low, high = pair["bracket"]
+        crossings = []
+        for method in (0, 1):
+            left = samples[a, low][method] - samples[b, low][method]
+            right = samples[a, high][method] - samples[b, high][method]
+            valid = left * right < 0
+            x = np.full(saved["draws"], np.nan)
+            t = left[valid] / (left[valid] - right[valid])
+            x[valid] = np.exp((1 - t) * np.log(low) + t * np.log(high))
+            crossings.append(x)
+        delta = crossings[1] - crossings[0]
+        delta = delta[np.isfinite(delta)]
+        yield len(delta), np.quantile(delta, [.025, .975])
+
+
 @pytest.mark.parametrize("root", [ARCHIVE, ARCHIVE / "crossings"])
 def test_crossings_and_profile_fits_are_reproducible(root):
     report = ablation._load_report(root)
@@ -114,9 +147,16 @@ def test_crossings_and_profile_fits_are_reproducible(root):
                 assert x["p"] == pytest.approx(y["p"])
     saved = report["crossing_bootstrap"]
     repeated = crossing_resamples(report, draws=saved["draws"], seed=saved["seed"])
-    for x, y in zip(repeated["pairs"], saved["pairs"], strict=True):
-        assert x["retained"] == y["retained"]
-        assert x["delta_quantiles"] == pytest.approx(y["delta_quantiles"])
+    # NumPy 2.4 and 2.5 generate different draws from these same seeds.
+    # Always require exact retained counts for the local stream. Additionally
+    # reproduce the original draw-by-draw result with the archival NumPy.
+    for x, y, (count, bounds) in zip(repeated["pairs"], saved["pairs"], _bootstrap_reference(report), strict=True):
+        assert x["codes"] == y["codes"] and x["bracket"] == y["bracket"]
+        assert x["retained"] == count
+        np.testing.assert_allclose(x["delta_quantiles"], bounds, rtol=1e-12, atol=1e-16)
+        if np.__version__ == report["numpy"]:
+            assert x["retained"] == y["retained"]
+            assert x["delta_quantiles"] == pytest.approx(y["delta_quantiles"])
 
 
 def test_three_way_speed_check_covers_all_orders():

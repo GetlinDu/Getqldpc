@@ -48,6 +48,8 @@ with archive.open_archive(source, report) as shots:
 
 The Windows and Linux builds of SciPy can differ in the last few bits of a McNemar probability. For paired summary replay, `archive.summaries_match` compares only `p_value` with relative tolerance `1e-12` and zero absolute tolerance. Zero is distinct from any nonzero probability. Keys, paired counts, deltas and interval limits must still match exactly. The computation of the statistic is unchanged.
 
+The v1.1 crossing bootstrap used NumPy 2.5.5. NumPy 2.4.6 draws a different multinomial sample with the same seed. The tests check each environment against a separate calculation from its local draws and verify the saved bootstrap directly with the original NumPy version. The recorded detector arrays and decoder outputs are independent of this statistical resampling.
+
 The checksum detects a mismatched shot file. It does not validate the provenance of an externally supplied experiment. Use trusted historical packages when rerunning a comparison.
 
 ## Adding a study
