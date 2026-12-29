@@ -24,12 +24,13 @@ def needs_review(hard, groups):
 class BPReview:
     """Compare local alternatives by summed independent prior odds per logical class."""
 
-    def __init__(self, graph):
+    def __init__(self, graph, *, pair_context=False):
         self.groups = np.full(graph.num_faults, -1, dtype=np.int64)
         self.llr = graph.prior_llrs
         self.columns = {}
         self.logical = {}
         self.adj = defaultdict(list)
+        self.context = None
         if graph.num_faults == 0:
             return
 
@@ -64,6 +65,34 @@ class BPReview:
             if len(component) >= 4 and all(len(self.adj[r]) <= 8 for r in rows):
                 self.groups[component] = group
                 group += 1
+        if pair_context and group:
+            # The graph has one merged column per distinct detector mask.
+            det = [int.from_bytes(v, "little") for v in np.packbits(graph.h_dem.T, axis=1, bitorder="little")]
+            obs = [int.from_bytes(v, "little") for v in np.packbits(graph.obs_matrix.T, axis=1)]
+            self.context = (det, obs, {v: j for j, v in enumerate(det)}, graph.chk_ptr, graph.chk_edges)
+
+    def _pair_mass(self, focus, shared):
+        """Relative mass of single pair substitutions preserving both syndrome and logic."""
+        det, obs, lookup, ptr, edges = self.context
+        active = focus | shared
+        extra = 0.0
+        for j in sorted(focus):
+            for k in sorted(shared):
+                mask = det[j] ^ det[k]
+                logical = obs[j] ^ obs[k]
+                cost = self.llr[j] + self.llr[k]
+                single = lookup.get(mask)
+                if single is not None and single not in active and obs[single] == logical:
+                    extra += exp(cost - self.llr[single])
+                # Exactly one of the two replacement columns covers this odd
+                # check, so each unordered pair is visited only once.
+                pivot = (mask & -mask).bit_length() - 1
+                for a in edges[ptr[pivot]:ptr[pivot + 1]]:
+                    b = lookup.get(mask ^ det[a])
+                    if b is None or a in active or b in active or obs[a] ^ obs[b] != logical:
+                        continue
+                    extra += exp(cost - self.llr[a] - self.llr[b])
+        return extra
 
     def _alternatives(self, target, size, hard):
         """An odd check must be covered by at least one replacement column."""
@@ -88,9 +117,16 @@ class BPReview:
                     yield (j,) + rest
 
     def review(self, hard) -> tuple[bool, bool]:
-        """In place, choose the likeliest member of the winning logical class.
+        """Apply v0.5 review and return (different logical class seen, decision changed)."""
+        ambiguous, changed, _ = self.review_scored(hard)
+        return ambiguous, changed
 
-        Return (different logical class seen, logical correction applied).
+    def review_scored(self, hard, min_ratio=1.0) -> tuple[bool, bool, float]:
+        """Apply a proposed change only above the requested class-mass ratio.
+
+        The third result is zero for no proposal, otherwise the winning mass
+        divided by the runner-up mass, including the original class in the race.
+        This local score is not a calibrated probability.
         """
         active = defaultdict(list)
         for j in np.flatnonzero(hard).tolist():
@@ -99,7 +135,7 @@ class BPReview:
         # Skip an oversized search entirely to avoid order-dependent partial scores.
         # A fourth column adds at most eight branches at the next pivot.
         if sum(comb(len(c), 3) + 8 * comb(len(c), 4) for c in active.values()) > 256:
-            return False, False
+            return False, False, 0.0
 
         mass = {0: 1.0}
         best = {}
@@ -121,12 +157,25 @@ class BPReview:
                     if diff not in best or weight > best[diff][0]:
                         best[diff] = weight, flips
         if len(mass) == 1:
-            return False, False
+            return False, False, 0.0
         winner = max(mass, key=mass.get)
-        if winner == 0 or any(
-            isclose(mass[winner], value, rel_tol=1e-8) for k, value in mass.items() if k != winner
-        ):
-            return True, False
-        for j in best[winner][1]:
+        second = max(value for k, value in mass.items() if k != winner)
+        if winner == 0 or isclose(mass[winner], second, rel_tol=1e-8):
+            return True, False, 0.0
+        weight, flips = best[winner]
+        if min_ratio > 1.0 and self.context is not None:
+            # Examine only the original and the winning representative. Never
+            # propose a new change, including when the v0.5 result was a tie.
+            old = {j for j in flips if hard[j]}
+            new = set(flips) - old
+            shared = set(np.flatnonzero(hard).tolist()) - old
+            if len(shared) <= 32:
+                mass[0] += self._pair_mass(old, shared)
+                mass[winner] += weight * self._pair_mass(new, shared)
+                second = max(second, mass[0])
+        ratio = mass[winner] / second
+        if ratio <= min_ratio:
+            return True, False, ratio
+        for j in flips:
             hard[j] ^= 1
-        return True, True
+        return True, True, ratio

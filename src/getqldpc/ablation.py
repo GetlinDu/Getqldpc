@@ -120,6 +120,8 @@ def _trace_arrays(pred, t):
     if getattr(t, "shot_review_ambiguous", None):
         trace["ambiguous"] = np.asarray(t.shot_review_ambiguous, dtype=np.bool_)
         trace["changed"] = np.asarray(t.shot_review_changed, dtype=np.bool_)
+    if getattr(t, "shot_fast_review_ratio", None):
+        trace["fast_ratio"] = np.asarray(t.shot_fast_review_ratio, dtype=float)
     return trace
 
 
@@ -274,6 +276,25 @@ def _recorded_inputs(report, cell, data):
     return graph, np.unpackbits(dets, axis=1, count=graph.num_detectors), truth
 
 
+def _replay_trace(report, cell, graph, name, syndromes, ids, workers):
+    """Replay ordered sample IDs with the Relay weights used for each block."""
+    seeds = cell.get("decoder_seeds", [report["decoder_seed"]])
+    if not seeds or cell["shots"] % len(seeds):
+        raise ValueError("Invalid Relay seed blocks")
+    size = cell["shots"] // len(seeds)
+    parts = []
+    for block, seed in enumerate(seeds):
+        lo, hi = np.searchsorted(ids, [block * size, (block + 1) * size])
+        if hi == lo:
+            continue
+        dec = _decoder(dict(report, decoder_seed=seed), graph, name)
+        try:
+            parts.append(_decode(dec, syndromes[ids[lo:hi]], workers))
+        finally:
+            dec.close()
+    return {key: np.concatenate([p[key] for p in parts]) for key in parts[0]}
+
+
 def replay(
     output_dir: Path, *, workers: int = 1, cell_index: int | None = None,
     method: str | None = None, shot: int | None = None, all_shots: bool = False,
@@ -317,6 +338,8 @@ def replay(
                     keys.append("damped")
                 if report["configs"][name].get("review_candidates"):
                     keys.extend(("ambiguous", "changed"))
+                if report["configs"][name].get("fast_review_ratio", 1.) > 1.:
+                    keys.append("fast_ratio")
                 stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
@@ -332,17 +355,15 @@ def replay(
                     ids = np.array([shot])
                 if not len(ids):
                     continue
-                dec = _decoder(report, graph, name)
-                try:
-                    actual = _decode(dec, syndromes[ids], workers)
-                finally:
-                    dec.close()
+                actual = _replay_trace(report, cell, graph, name, syndromes, ids, workers)
                 if actual.keys() != stored.keys():
                     raise ValueError(f"Replay trace fields disagree at cell {cell['index']}, {name}")
                 for key, values in actual.items():
                     if values.shape != stored[key][ids].shape:
                         raise ValueError(f"Replay trace shape mismatch at cell {cell['index']}, {name}, {key}")
-                    diff = values != stored[key][ids]
+                    expected = stored[key][ids]
+                    diff = (~np.isclose(values, expected, rtol=1e-12, atol=0)
+                            if key == "fast_ratio" else values != expected)
                     if np.any(diff):
                         bad = ids[np.nonzero(diff)[0][0]]
                         raise ValueError(
@@ -374,6 +395,10 @@ def replay(
                     if "ambiguous" in actual:
                         result["decoders"][name]["review_ambiguous"] = bool(actual["ambiguous"][0])
                         result["decoders"][name]["review_changed"] = bool(actual["changed"][0])
+                    if "fast_ratio" in actual:
+                        ratio = float(actual["fast_ratio"][0])
+                        result["decoders"][name]["fast_review_ratio"] = ratio
+                        result["decoders"][name]["review_withheld"] = ratio > 0 and not bool(actual["changed"][0])
     return result
 
 
@@ -414,7 +439,10 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "accuracy":
+            if report.get("study") == "guarded":
+                from .guarded_plot import plot_report
+                plot_report(report, directory / "comparison.png")
+            elif report.get("study") == "accuracy":
                 from .accuracy_plot import plot_report
                 plot_report(report, directory / "comparison.png")
             elif report.get("study") == "adaptive":

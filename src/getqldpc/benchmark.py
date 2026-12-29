@@ -226,7 +226,8 @@ def evaluate_pipeline_curve(
                     # A successful shortlist bypasses the fallback's Numba kernel.
                     if decoder_config.shortlist_size:
                         fallback = CoDesignedQLDPCDecoder(
-                            dem_graph, replace(decoder_config, shortlist_size=0, review_candidates=False),
+                            dem_graph, replace(decoder_config, shortlist_size=0,
+                                               review_candidates=False, fast_review_ratio=1.0),
                             seed=seed,
                         )
                         fallback._solve_localized_clusters(
@@ -259,7 +260,7 @@ def evaluate_pipeline_curve(
             diagnostics = dict.fromkeys((
                 "damped_sweeps", "shortened_legs", "local_eliminations", "local_elimination_columns",
                 "local_solves_skipped", "global_fallbacks",
-                "review_ambiguous", "review_changed", "shortlist_solved",
+                "review_ambiguous", "review_changed", "review_withheld", "shortlist_solved",
             ), 0) if (screening or decoder_config.adaptive_lsd or decoder_config.cycle4_window
                       or decoder_config.review_candidates or decoder_config.shortlist_size) else None
             stages, flags, failed = [], [], []
@@ -371,8 +372,8 @@ def plot_codesign_comparison(
 
     fig = Figure(figsize=(16.5, 5.2), dpi=160)
     axes = fig.subplots(1, 3)
-    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4"]
-    markers = ["s", "^", "o", "D", "v"]
+    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70"]
+    markers = ["s", "^", "o", "D", "v", "P"]
 
     # Panel 1: Logical Error Rate vs Physical Error Rate (log-log)
     ax0 = axes[0]
@@ -561,13 +562,13 @@ def save_benchmark_artifacts(
                 lines.extend([
                     "", "## 4. Same-syndrome review and bounded OSD", "",
                     "Changes count revised predictions. A change can also introduce a logical error.", "",
-                    "| Pipeline | $p$ | Ambiguous | Changed | Shortlist solved |",
-                    "|---|---:|---:|---:|---:|",
+                    "| Pipeline | $p$ | Ambiguous | Changed | Fast changes withheld | Shortlist solved |",
+                    "|---|---:|---:|---:|---:|---:|",
                 ])
                 for label, pt in reviews:
                     d = pt.adaptive_diagnostics
                     lines.append(f"| {label} | {pt.p:.4f} | {d['review_ambiguous']} | "
-                                 f"{d['review_changed']} | {d['shortlist_solved']} |")
+                                 f"{d['review_changed']} | {d['review_withheld']} | {d['shortlist_solved']} |")
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path

@@ -1,0 +1,1038 @@
+{
+  "source": "results/accuracy_v050/fast_bp.json",
+  "proposals": [
+    {
+      "cell": 0,
+      "seed": 505100,
+      "shot": 269,
+      "ratio": 1.3603228406467178,
+      "adjusted": 1.3603228406467178,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505101,
+      "shot": 138,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0738195900622212,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505102,
+      "shot": 664,
+      "ratio": 1.1530885120013925,
+      "adjusted": 11.217331437725022,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505102,
+      "shot": 1386,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0738195900622212,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505102,
+      "shot": 1505,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1530885120013925,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505102,
+      "shot": 1954,
+      "ratio": 1.0738195900622192,
+      "adjusted": 11.83742514685424,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505103,
+      "shot": 3998,
+      "ratio": 1.0738195900622212,
+      "adjusted": 0.1648949495314493,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505104,
+      "shot": 1097,
+      "ratio": 1.0738195900622192,
+      "adjusted": 1.0642807078846954,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505104,
+      "shot": 1738,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1729056960599675,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505105,
+      "shot": 894,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1530885120013925,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505105,
+      "shot": 1328,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1746232492175845,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505108,
+      "shot": 3201,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1530885120013925,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505109,
+      "shot": 876,
+      "ratio": 1.1530885120013925,
+      "adjusted": 0.7784433497320654,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505109,
+      "shot": 1761,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0738195900622212,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505109,
+      "shot": 2193,
+      "ratio": 1.0738195900622192,
+      "adjusted": 1.0483535520485652,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505109,
+      "shot": 2733,
+      "ratio": 1.0738195900622192,
+      "adjusted": 1.0864684375585094,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505110,
+      "shot": 1417,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0571240027123305,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505111,
+      "shot": 1294,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1813539518188987,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505111,
+      "shot": 1836,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.01761382088972,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505111,
+      "shot": 2125,
+      "ratio": 1.1663287875409394,
+      "adjusted": 0.015882079978921212,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505111,
+      "shot": 3204,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.056540865949958,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505112,
+      "shot": 183,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0738195900622212,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505113,
+      "shot": 802,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0738195900622212,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505115,
+      "shot": 1425,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0738195900622212,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505115,
+      "shot": 2718,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.2440185701595763,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 0,
+      "seed": 505115,
+      "shot": 3008,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.084238634049103,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 0,
+      "seed": 505115,
+      "shot": 3113,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0707582892057532,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505121,
+      "shot": 1045,
+      "ratio": 1.1930066080590302,
+      "adjusted": 5.277038998429678,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505121,
+      "shot": 3386,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.0922484186571433,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505122,
+      "shot": 1791,
+      "ratio": 1.0922484186571413,
+      "adjusted": 10.436630927518355,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505123,
+      "shot": 818,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.0922484186571433,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505123,
+      "shot": 3104,
+      "ratio": 1.1930066080590302,
+      "adjusted": 1.1903160991118922,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505124,
+      "shot": 373,
+      "ratio": 1.0738195900622192,
+      "adjusted": 1.1056027259791417,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505124,
+      "shot": 1657,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1530885120013925,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505124,
+      "shot": 3004,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.190948541147988,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505124,
+      "shot": 3924,
+      "ratio": 1.193006608059026,
+      "adjusted": 11.38308182040208,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505126,
+      "shot": 657,
+      "ratio": 1.193006608059028,
+      "adjusted": 1.193006608059028,
+      "before": true,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505126,
+      "shot": 2284,
+      "ratio": 1.2382090332627895,
+      "adjusted": 2.7541066918260517,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505126,
+      "shot": 3508,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.0922484186571433,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505127,
+      "shot": 762,
+      "ratio": 1.073819590062221,
+      "adjusted": 1.073819590062221,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505127,
+      "shot": 3962,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.0737829785535515,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505128,
+      "shot": 2650,
+      "ratio": 1.1930066080590302,
+      "adjusted": 1.1930066080590302,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505129,
+      "shot": 351,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.1085257662729182,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505130,
+      "shot": 3559,
+      "ratio": 1.0922484186571413,
+      "adjusted": 1.0922484186571413,
+      "before": true,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505130,
+      "shot": 3760,
+      "ratio": 1.0738195900622192,
+      "adjusted": 1.0918226005556715,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505131,
+      "shot": 4008,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1704081529956267,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505132,
+      "shot": 932,
+      "ratio": 1.1530885120013925,
+      "adjusted": 2.4593716041341662,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505132,
+      "shot": 2337,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.0922484186571433,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505132,
+      "shot": 2964,
+      "ratio": 1.0922484186571413,
+      "adjusted": 1.2435423710837605,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505132,
+      "shot": 3926,
+      "ratio": 1.193006608059026,
+      "adjusted": 1.193006608059026,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505133,
+      "shot": 234,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.0922484186571433,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505134,
+      "shot": 1486,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.097079327529826,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505134,
+      "shot": 3393,
+      "ratio": 1.228672577596599,
+      "adjusted": 1.2730557781195957,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505135,
+      "shot": 1045,
+      "ratio": 1.0922484186571413,
+      "adjusted": 1.1022431095649903,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505135,
+      "shot": 2312,
+      "ratio": 1.0922484186571433,
+      "adjusted": 0.9149435542484732,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 1,
+      "seed": 505135,
+      "shot": 2520,
+      "ratio": 1.1530885120013925,
+      "adjusted": 1.1530885120013925,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505135,
+      "shot": 3713,
+      "ratio": 1.0738195900622192,
+      "adjusted": 0.0769663567787735,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 1,
+      "seed": 505135,
+      "shot": 3864,
+      "ratio": 1.0922484186571433,
+      "adjusted": 1.023093928023885,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505140,
+      "shot": 987,
+      "ratio": 1.0371979619131853,
+      "adjusted": 1.0188128338916067,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505140,
+      "shot": 1879,
+      "ratio": 1.0738473573775664,
+      "adjusted": 0.9164120348980654,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505140,
+      "shot": 2553,
+      "ratio": 1.0738473573775684,
+      "adjusted": 1.0738473573775684,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505141,
+      "shot": 4044,
+      "ratio": 1.0184291639152836,
+      "adjusted": 1.013500293794773,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505142,
+      "shot": 1877,
+      "ratio": 1.0184291639152854,
+      "adjusted": 1.0699442635913115,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505143,
+      "shot": 664,
+      "ratio": 1.0184291639152836,
+      "adjusted": 1.0184291639152836,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505144,
+      "shot": 1563,
+      "ratio": 1.153148146946785,
+      "adjusted": 1.236007001285972,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505144,
+      "shot": 2165,
+      "ratio": 1.0184291639152836,
+      "adjusted": 1.0184291639152836,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505144,
+      "shot": 2316,
+      "ratio": 1.153148146946785,
+      "adjusted": 1.153148146946785,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505144,
+      "shot": 4007,
+      "ratio": 1.0738473573775664,
+      "adjusted": 4.930916285305903,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505145,
+      "shot": 1699,
+      "ratio": 1.0184291639152836,
+      "adjusted": 1.0184291639152836,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505146,
+      "shot": 2857,
+      "ratio": 1.0738473573775684,
+      "adjusted": 0.9881456204643397,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505146,
+      "shot": 3993,
+      "ratio": 1.0738473573775684,
+      "adjusted": 1.0738473573775684,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505147,
+      "shot": 951,
+      "ratio": 1.0738473573775684,
+      "adjusted": 1.0883784503937473,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505147,
+      "shot": 1282,
+      "ratio": 1.0738473573775664,
+      "adjusted": 1.0738473573775664,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505147,
+      "shot": 3965,
+      "ratio": 1.0738473573775684,
+      "adjusted": 4.982130716707751,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505149,
+      "shot": 540,
+      "ratio": 1.0738473573775664,
+      "adjusted": 1.0771849415743078,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505149,
+      "shot": 1598,
+      "ratio": 1.0184291639152836,
+      "adjusted": 0.8376124006413289,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505150,
+      "shot": 339,
+      "ratio": 1.0184291639152836,
+      "adjusted": 1.0184291639152836,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505150,
+      "shot": 2519,
+      "ratio": 1.153148146946785,
+      "adjusted": 1.1703291965233364,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505151,
+      "shot": 970,
+      "ratio": 1.0371979619131853,
+      "adjusted": 1.0371979619131853,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505151,
+      "shot": 1834,
+      "ratio": 1.0371979619131853,
+      "adjusted": 1.0371979619131853,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505152,
+      "shot": 2124,
+      "ratio": 1.0184291639152836,
+      "adjusted": 1.0184291639152836,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505152,
+      "shot": 3481,
+      "ratio": 1.0738473573775684,
+      "adjusted": 1.0738473573775684,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505153,
+      "shot": 2822,
+      "ratio": 1.0371979619131853,
+      "adjusted": 1.0371979619131853,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505154,
+      "shot": 2559,
+      "ratio": 1.153148146946785,
+      "adjusted": 1.0852220898329588,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505154,
+      "shot": 3308,
+      "ratio": 1.153148146946785,
+      "adjusted": 1.1033255660291252,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505155,
+      "shot": 539,
+      "ratio": 1.0371979619131835,
+      "adjusted": 1.0371979619131835,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 2,
+      "seed": 505155,
+      "shot": 1014,
+      "ratio": 1.0371979619131853,
+      "adjusted": 0.9089834681815682,
+      "before": true,
+      "after": true
+    },
+    {
+      "cell": 2,
+      "seed": 505155,
+      "shot": 3498,
+      "ratio": 1.0184291639152836,
+      "adjusted": 1.0184291639152836,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 3,
+      "seed": 505161,
+      "shot": 635,
+      "ratio": 1.2382090332627895,
+      "adjusted": 1.226874438924045,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 3,
+      "seed": 505161,
+      "shot": 3969,
+      "ratio": 1.0738195900622192,
+      "adjusted": 1.0303096297740322,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505162,
+      "shot": 282,
+      "ratio": 1.2382090332627875,
+      "adjusted": 1.2382090332627875,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505163,
+      "shot": 2400,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.1020092233546217,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505165,
+      "shot": 918,
+      "ratio": 1.2382090332627917,
+      "adjusted": 1.140515320411676,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505167,
+      "shot": 8,
+      "ratio": 1.0738195900622192,
+      "adjusted": 9.260510714522232,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505167,
+      "shot": 3980,
+      "ratio": 1.1530885120013965,
+      "adjusted": 1.1530885120013965,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505168,
+      "shot": 888,
+      "ratio": 1.2382090332627875,
+      "adjusted": 1.1881655496562458,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505170,
+      "shot": 3350,
+      "ratio": 1.1530885120013965,
+      "adjusted": 1.1530885120013965,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505172,
+      "shot": 3147,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0738195900622212,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 3,
+      "seed": 505172,
+      "shot": 3556,
+      "ratio": 1.2382090332627875,
+      "adjusted": 11.847390699744516,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505173,
+      "shot": 919,
+      "ratio": 1.1530885120013965,
+      "adjusted": 1.1499998899010162,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505173,
+      "shot": 1118,
+      "ratio": 1.0738195900622192,
+      "adjusted": 1.0738195900622192,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 3,
+      "seed": 505175,
+      "shot": 497,
+      "ratio": 1.1530885120013965,
+      "adjusted": 1.1979802359530483,
+      "before": true,
+      "after": true
+    },
+    {
+      "cell": 3,
+      "seed": 505175,
+      "shot": 1450,
+      "ratio": 1.2382090332627895,
+      "adjusted": 1.2594492727261277,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505175,
+      "shot": 2006,
+      "ratio": 1.0738195900622212,
+      "adjusted": 0.9144399509218987,
+      "before": false,
+      "after": true
+    },
+    {
+      "cell": 3,
+      "seed": 505175,
+      "shot": 3253,
+      "ratio": 1.0738195900622212,
+      "adjusted": 1.0586090644044688,
+      "before": true,
+      "after": false
+    },
+    {
+      "cell": 3,
+      "seed": 505175,
+      "shot": 3656,
+      "ratio": 1.2382090332627917,
+      "adjusted": 1.1424171689003855,
+      "before": true,
+      "after": false
+    }
+  ],
+  "trials": [
+    {
+      "score": "ratio",
+      "threshold": 1.0,
+      "changed": 106,
+      "rescued": 56,
+      "introduced": 46
+    },
+    {
+      "score": "ratio",
+      "threshold": 1.02,
+      "changed": 97,
+      "rescued": 55,
+      "introduced": 38
+    },
+    {
+      "score": "ratio",
+      "threshold": 1.05,
+      "changed": 91,
+      "rescued": 52,
+      "introduced": 36
+    },
+    {
+      "score": "ratio",
+      "threshold": 1.1,
+      "changed": 41,
+      "rescued": 27,
+      "introduced": 12
+    },
+    {
+      "score": "ratio",
+      "threshold": 1.15,
+      "changed": 41,
+      "rescued": 27,
+      "introduced": 12
+    },
+    {
+      "score": "ratio",
+      "threshold": 1.2,
+      "changed": 10,
+      "rescued": 8,
+      "introduced": 2
+    },
+    {
+      "score": "adjusted",
+      "threshold": 1.02,
+      "changed": 87,
+      "rescued": 52,
+      "introduced": 32
+    },
+    {
+      "score": "adjusted",
+      "threshold": 1.05,
+      "changed": 80,
+      "rescued": 48,
+      "introduced": 29
+    },
+    {
+      "score": "adjusted",
+      "threshold": 1.1,
+      "changed": 47,
+      "rescued": 34,
+      "introduced": 11
+    },
+    {
+      "score": "adjusted",
+      "threshold": 1.15,
+      "changed": 39,
+      "rescued": 27,
+      "introduced": 10
+    },
+    {
+      "score": "adjusted",
+      "threshold": 1.2,
+      "changed": 19,
+      "rescued": 15,
+      "introduced": 4
+    }
+  ]
+}

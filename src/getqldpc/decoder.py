@@ -54,6 +54,7 @@ class DecoderConfig:
     cycle4_rebound_only: bool = False  # a plateau counts as a stall but does not trigger damping
     review_candidates: bool = False  # compare same-syndrome logical classes before returning
     shortlist_size: int = 0  # zero retains the original LSD path
+    fast_review_ratio: float = 1.0  # require a stronger winner only for initial BP before sweep 10
 
 
 @dataclass
@@ -86,6 +87,8 @@ class DecodingTelemetry:
     shortlist_solved: int = 0
     shot_review_ambiguous: list[bool] = field(default_factory=list)
     shot_review_changed: list[bool] = field(default_factory=list)
+    review_withheld: int = 0
+    shot_fast_review_ratio: list[float] = field(default_factory=list)
 
     @property
     def pure_bp_convergence_rate(self) -> float:
@@ -1346,9 +1349,14 @@ class CoDesignedQLDPCDecoder:
             raise ValueError("Rebound gating requires a positive cycle4_window")
         if self.config.shortlist_size and self.config.post_mode != "localized_cluster":
             raise ValueError("Shortlist decoding requires localized_cluster fallback")
+        ratio = self.config.fast_review_ratio
+        if not np.isfinite(ratio) or ratio < 1.0:
+            raise ValueError("fast_review_ratio must be finite and at least 1")
+        if ratio > 1.0 and not self.config.review_candidates:
+            raise ValueError("A fast BP guard requires review_candidates")
         if self.config.adaptive_lsd and self.config.post_mode != "localized_cluster":
             raise ValueError("Adaptive LSD requires localized_cluster post-processing")
-        self._review = BPReview(self.dem) if self.config.review_candidates else None
+        self._review = BPReview(self.dem, pair_context=ratio > 1.0) if self.config.review_candidates else None
         self._review_groups = self._review.groups if self._review else np.empty(0, dtype=np.int64)
 
         # Precompute per-variable cycle-aware NMS scaling factors
@@ -1469,7 +1477,7 @@ class CoDesignedQLDPCDecoder:
                 )
 
         if self._review and needs_review(hard_est, self._review_groups):
-            self._review.review(hard_est)
+            self._review.review_scored(hard_est, self._review_ratio(stage, iters))
         obs_pred = np.zeros(self.dem.num_observables, dtype=np.uint8)
         _predict_observables(self.dem.obs_matrix, hard_est, obs_pred)
 
@@ -1528,6 +1536,8 @@ class CoDesignedQLDPCDecoder:
         With review_candidates enabled, shot_review_ambiguous marks competing logical
         classes and shot_review_changed records revisions on any exit. A revision is
         not a guarantee that the final logical prediction is correct.
+        The guarded preset also records shot_fast_review_ratio, zero when there
+        was no proposed fast BP change. review_withheld counts rejected proposals.
         """
         if workers < 1:
             raise ValueError("workers must be at least 1")
@@ -1560,6 +1570,7 @@ class CoDesignedQLDPCDecoder:
             total.global_fallbacks += stats.global_fallbacks
             total.review_ambiguous += stats.review_ambiguous
             total.review_changed += stats.review_changed
+            total.review_withheld += stats.review_withheld
             total.shortlist_solved += stats.shortlist_solved
             total.cluster_sizes.extend(stats.cluster_sizes)
             total.shot_max_cluster_sizes.extend(stats.shot_max_cluster_sizes)
@@ -1570,15 +1581,22 @@ class CoDesignedQLDPCDecoder:
                 total.shot_bp_risk.extend(stats.shot_bp_risk)
                 total.shot_review_ambiguous.extend(stats.shot_review_ambiguous)
                 total.shot_review_changed.extend(stats.shot_review_changed)
+                total.shot_fast_review_ratio.extend(stats.shot_fast_review_ratio)
         return out, total
 
-    def _review_candidate(self, hard, index, telemetry, trace) -> None:
-        ambiguous, changed = self._review.review(hard)
+    def _review_ratio(self, stage, iters):
+        return self.config.fast_review_ratio if stage == 0 and iters < 10 else 1.0
+
+    def _review_candidate(self, hard, index, telemetry, trace, threshold=1.0) -> None:
+        ambiguous, changed, ratio = self._review.review_scored(hard, threshold)
         telemetry.review_ambiguous += int(ambiguous)
         telemetry.review_changed += int(changed)
+        telemetry.review_withheld += int(ratio > 0 and not changed)
         if trace:
             telemetry.shot_review_ambiguous[index] = ambiguous
             telemetry.shot_review_changed[index] = changed
+            if threshold > 1.0:
+                telemetry.shot_fast_review_ratio[index] = ratio
 
     def _decode_block(
         self, syn_batch: np.ndarray, trace: bool = False
@@ -1586,6 +1604,8 @@ class CoDesignedQLDPCDecoder:
         n_shots = syn_batch.shape[0]
         telemetry = DecodingTelemetry(num_shots=n_shots)
         telemetry.shot_max_cluster_sizes = [0] * n_shots
+        if trace and self.config.fast_review_ratio > 1.0:
+            telemetry.shot_fast_review_ratio = [0.0] * n_shots
         if self.dem.num_faults == 0 or n_shots == 0:
             if trace:
                 telemetry.shot_stages = [0] * n_shots
@@ -1635,7 +1655,8 @@ class CoDesignedQLDPCDecoder:
                 telemetry.shot_review_changed = [False] * n_shots
             for s_idx, hard in reviews:
                 # Project exactly once. The XOR accumulator needs a zero output.
-                self._review_candidate(hard, s_idx, telemetry, trace)
+                threshold = self._review_ratio(stages[s_idx], iters_arr[s_idx])
+                self._review_candidate(hard, s_idx, telemetry, trace, threshold)
                 _predict_observables(self.dem.obs_matrix, hard, obs_out[s_idx])
         if counters is not None:
             if not self.config.cycle4_damping:
@@ -1767,4 +1788,11 @@ def make_accuracy_relay_lsd_config() -> DecoderConfig:
     cfg.review_candidates = True
     cfg.shortlist_size = 256
     cfg.osd_order = 64
+    return cfg
+
+
+def make_guarded_relay_lsd_config(*, fast_review_ratio: float = 1.10) -> DecoderConfig:
+    """Require a clear logical-class winner on fast BP exits. 1.0 restores v0.5."""
+    cfg = make_accuracy_relay_lsd_config()
+    cfg.fast_review_ratio = fast_review_ratio
     return cfg

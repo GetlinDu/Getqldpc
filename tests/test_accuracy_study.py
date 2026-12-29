@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from getqldpc import ablation, make_accuracy_relay_lsd_config
+from getqldpc import DecoderConfig, ablation, make_accuracy_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
 from getqldpc.cli import build_parser
 
@@ -20,7 +20,7 @@ def test_accuracy_opt_in_and_independent_calibration():
     cal = json.loads((ARCHIVE / "calibration.json").read_text(encoding="utf-8"))
     best = min(cal["trials"], key=lambda row: (sum(row["failures"]), row["iterations"]))
     assert cal["selected"] == best["config"] == report["configs"]["accuracy"]
-    assert vars(make_accuracy_relay_lsd_config()) == cal["selected"]
+    assert make_accuracy_relay_lsd_config() == DecoderConfig(**cal["selected"])
     assert report["versions"] == {"off": "0.3.0", "adaptive": "0.4.0"}
     seeds = {c["seed"] for c in cal["cells"]}
     for c in report["cells"]:

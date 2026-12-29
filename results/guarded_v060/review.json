@@ -1,0 +1,292 @@
+{
+  "shots_sha256": "659020d36dc51cf5aadd12c118a31539595cc85d9c0ddea8bf69e99811c1651e",
+  "cutoff": 1.1,
+  "fast_by_cell": [
+    {
+      "accuracy": {
+        "shots": 58104,
+        "errors_before": 46,
+        "errors_after": 48,
+        "changed": 8,
+        "rescued": 3,
+        "introduced": 5,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.625,
+        "harmful_share_ci95": [
+          0.3057423946026273,
+          0.8631557141764027
+        ],
+        "harm_per_correct": 8.61207757759482e-05
+      },
+      "threshold_only": {
+        "shots": 58104,
+        "errors_before": 46,
+        "errors_after": 46,
+        "changed": 0,
+        "rescued": 0,
+        "introduced": 0,
+        "wrong_to_wrong": 0,
+        "harmful_share": null,
+        "harmful_share_ci95": null,
+        "harm_per_correct": 0.0
+      },
+      "guarded": {
+        "shots": 58104,
+        "errors_before": 46,
+        "errors_after": 46,
+        "changed": 0,
+        "rescued": 0,
+        "introduced": 0,
+        "wrong_to_wrong": 0,
+        "harmful_share": null,
+        "harmful_share_ci95": null,
+        "harm_per_correct": 0.0
+      }
+    },
+    {
+      "accuracy": {
+        "shots": 49538,
+        "errors_before": 125,
+        "errors_after": 128,
+        "changed": 32,
+        "rescued": 14,
+        "introduced": 17,
+        "wrong_to_wrong": 1,
+        "harmful_share": 0.53125,
+        "harmful_share_ci95": [
+          0.3644951711897464,
+          0.6913061289193116
+        ],
+        "harm_per_correct": 0.0003440390180721672
+      },
+      "threshold_only": {
+        "shots": 49538,
+        "errors_before": 125,
+        "errors_after": 124,
+        "changed": 7,
+        "rescued": 4,
+        "introduced": 3,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.42857142857142855,
+        "harmful_share_ci95": [
+          0.15821985525146975,
+          0.7495416354723428
+        ],
+        "harm_per_correct": 6.0712767895088334e-05
+      },
+      "guarded": {
+        "shots": 49538,
+        "errors_before": 125,
+        "errors_after": 124,
+        "changed": 10,
+        "rescued": 5,
+        "introduced": 4,
+        "wrong_to_wrong": 1,
+        "harmful_share": 0.4,
+        "harmful_share_ci95": [
+          0.16818032970623614,
+          0.6873262302663417
+        ],
+        "harm_per_correct": 8.095035719345112e-05
+      }
+    },
+    {
+      "accuracy": {
+        "shots": 48875,
+        "errors_before": 84,
+        "errors_after": 79,
+        "changed": 33,
+        "rescued": 19,
+        "introduced": 14,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.42424242424242425,
+        "harmful_share_ci95": [
+          0.27235596633410203,
+          0.5919273666268756
+        ],
+        "harm_per_correct": 0.0002869381648254801
+      },
+      "threshold_only": {
+        "shots": 48875,
+        "errors_before": 84,
+        "errors_after": 83,
+        "changed": 11,
+        "rescued": 6,
+        "introduced": 5,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.45454545454545453,
+        "harmful_share_ci95": [
+          0.21271271622459764,
+          0.719908462590678
+        ],
+        "harm_per_correct": 0.00010247791600910003
+      },
+      "guarded": {
+        "shots": 48875,
+        "errors_before": 84,
+        "errors_after": 80,
+        "changed": 14,
+        "rescued": 9,
+        "introduced": 5,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.35714285714285715,
+        "harmful_share_ci95": [
+          0.1634473175355414,
+          0.612355768960926
+        ],
+        "harm_per_correct": 0.00010247791600910003
+      }
+    },
+    {
+      "accuracy": {
+        "shots": 47800,
+        "errors_before": 183,
+        "errors_after": 177,
+        "changed": 38,
+        "rescued": 22,
+        "introduced": 16,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.42105263157894735,
+        "harmful_share_ci95": [
+          0.27852501157758713,
+          0.5780765465632945
+        ],
+        "harm_per_correct": 0.0003360144486212907
+      },
+      "threshold_only": {
+        "shots": 47800,
+        "errors_before": 183,
+        "errors_after": 182,
+        "changed": 5,
+        "rescued": 3,
+        "introduced": 2,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.4,
+        "harmful_share_ci95": [
+          0.11762077423264783,
+          0.769275718723987
+        ],
+        "harm_per_correct": 4.200180607766134e-05
+      },
+      "guarded": {
+        "shots": 47800,
+        "errors_before": 183,
+        "errors_after": 181,
+        "changed": 10,
+        "rescued": 6,
+        "introduced": 4,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.4,
+        "harmful_share_ci95": [
+          0.16818032970623614,
+          0.6873262302663417
+        ],
+        "harm_per_correct": 8.400361215532268e-05
+      }
+    },
+    {
+      "accuracy": {
+        "shots": 43088,
+        "errors_before": 202,
+        "errors_after": 200,
+        "changed": 19,
+        "rescued": 10,
+        "introduced": 8,
+        "wrong_to_wrong": 1,
+        "harmful_share": 0.42105263157894735,
+        "harmful_share_ci95": [
+          0.23141891282454238,
+          0.6372409646574496
+        ],
+        "harm_per_correct": 0.00018654106235135008
+      },
+      "threshold_only": {
+        "shots": 43088,
+        "errors_before": 202,
+        "errors_after": 200,
+        "changed": 6,
+        "rescued": 4,
+        "introduced": 2,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.3333333333333333,
+        "harmful_share_ci95": [
+          0.09677141110578041,
+          0.700006684861608
+        ],
+        "harm_per_correct": 4.663526558783752e-05
+      },
+      "guarded": {
+        "shots": 43088,
+        "errors_before": 202,
+        "errors_after": 199,
+        "changed": 7,
+        "rescued": 5,
+        "introduced": 2,
+        "wrong_to_wrong": 0,
+        "harmful_share": 0.2857142857142857,
+        "harmful_share_ci95": [
+          0.08221892400405678,
+          0.6410655481673808
+        ],
+        "harm_per_correct": 4.663526558783752e-05
+      }
+    }
+  ],
+  "fast_pooled": {
+    "accuracy": {
+      "shots": 247405,
+      "errors_before": 640,
+      "errors_after": 632,
+      "changed": 130,
+      "rescued": 68,
+      "introduced": 60,
+      "wrong_to_wrong": 2,
+      "harmful_share": 0.46153846153846156,
+      "harmful_share_ci95": [
+        0.37817846434310004,
+        0.5471062711333947
+      ],
+      "harm_per_correct": 0.00024314631329402467
+    },
+    "threshold_only": {
+      "shots": 247405,
+      "errors_before": 640,
+      "errors_after": 635,
+      "changed": 29,
+      "rescued": 17,
+      "introduced": 12,
+      "wrong_to_wrong": 0,
+      "harmful_share": 0.41379310344827586,
+      "harmful_share_ci95": [
+        0.255131773413224,
+        0.5926216401212141
+      ],
+      "harm_per_correct": 4.8629262658804935e-05
+    },
+    "guarded": {
+      "shots": 247405,
+      "errors_before": 640,
+      "errors_after": 630,
+      "changed": 41,
+      "rescued": 25,
+      "introduced": 15,
+      "wrong_to_wrong": 1,
+      "harmful_share": 0.36585365853658536,
+      "harmful_share_ci95": [
+        0.23589831019689447,
+        0.5187929891208799
+      ],
+      "harm_per_correct": 6.078657832350617e-05
+    }
+  },
+  "net_fast_effect": {
+    "shots": 247405,
+    "both_failed": 587,
+    "treatment_only": 43,
+    "control_only": 45,
+    "delta": -8.083910996139933e-06,
+    "ci95_low": -8.446115907928244e-05,
+    "ci95_high": 6.817079064301871e-05,
+    "p_value": 0.9151865048428764
+  }
+}
