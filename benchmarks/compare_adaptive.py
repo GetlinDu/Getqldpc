@@ -5,43 +5,26 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, replace
 from hashlib import sha256
-import importlib.util
 from pathlib import Path
 import platform
-import sys
 import tempfile
 from time import perf_counter_ns
-from zipfile import ZipFile
+from study_tools import load_baseline
 
 import numba
 import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
 from getqldpc.ablation import (
-    ARCHIVED, PILOT, _circuit, _correct, _counts, _save_report, _summarize, _trace_arrays,
+    ARCHIVED, PILOT, _circuit, _correct, _counts, _summarize, _trace_arrays,
 )
 from getqldpc.ablation_stats import paired_effect
 from getqldpc.adaptive_plot import plot_report
 from getqldpc.benchmark import bp_risk_metrics
 from getqldpc.encoding import get_universal_bb_depth7_schedules
-
-
-def load_baseline(wheel, directory, version="0.3.0"):
-    with ZipFile(wheel) as archive:
-        for name in archive.namelist():
-            if name.startswith("getqldpc/") and name.endswith(".py"):
-                archive.extract(name, directory)
-    spec = importlib.util.spec_from_file_location(
-        "getqldpc_v" + version.replace(".", ""), directory / "getqldpc" / "__init__.py"
-    )
-    package = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = package
-    spec.loader.exec_module(package)
-    if package.__version__ != version:
-        raise ValueError(f"Expected a v{version} wheel")
-    return package
 
 
 def _measure(report, cell, baseline):
@@ -151,7 +134,7 @@ def compare(baseline, digest, output, workers, size):
         print(label, p, {k: v["failures"] for k, v in cell["decoders"].items()}, flush=True)
     for key in ("effect", "pulse_effect"):
         _correct([c[key] for c in report["cells"]])
-    _save_report(output, report, arrays)
+    archive_io.save_report(output, report, arrays)
     plot_report(report, output / "comparison.png")
 
 
@@ -160,7 +143,7 @@ if __name__ == "__main__":
     parser.add_argument("--baseline", type=Path, required=True, help="Trusted v0.3.0 wheel")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots-per-seed", type=int, default=2048)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_adaptive"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_adaptive"))
     args = parser.parse_args()
     if min(args.shots_per_seed, args.workers) < 1:
         parser.error("Workers and shots per seed must be positive")

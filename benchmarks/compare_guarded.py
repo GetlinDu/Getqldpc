@@ -13,14 +13,15 @@ import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
 from getqldpc.ablation import (
-    ARCHIVED, PILOT, _circuit, _correct, _decoder, _save_report, _summarize, _trace_arrays,
+    ARCHIVED, PILOT, _circuit, _correct, _decoder, _summarize, _trace_arrays,
 )
 from getqldpc.ablation_stats import paired_effect
 from getqldpc.encoding import get_universal_bb_depth7_schedules
 from getqldpc.guarded_plot import plot_report
-from compare_adaptive import load_baseline
+from study_tools import load_baseline
 from compare_accuracy import review_counts
 
 TIMED = ("accuracy", "guarded", "no_pulse")
@@ -156,7 +157,7 @@ def compare(baseline, digest, output, workers, size):
         print({m: d["failures"] for m, d in cell["decoders"].items()}, cell["fast"], flush=True)
     for family in (("accuracy",), ("no_pulse", "mean")):
         _correct([c["effects"][key] for c in report["cells"] for key in family])
-    _save_report(output, report, arrays)
+    archive_io.save_report(output, report, arrays)
     plot_report(report, output / "comparison.png")
 
 
@@ -165,7 +166,7 @@ if __name__ == "__main__":
     parser.add_argument("--v050", type=Path, required=True, help="Trusted v0.5.0 wheel")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots-per-seed", type=int, default=4096)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_guarded"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_guarded"))
     args = parser.parse_args()
     if min(args.shots_per_seed, args.workers) < 1:
         parser.error("Workers and shots per seed must be positive")

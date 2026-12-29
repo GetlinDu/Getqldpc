@@ -187,7 +187,7 @@ def plot_continuous(report: dict, path: Path) -> None:
     _label(fig, .024, .36, "Fixed and adaptive decoding windows", 21, INK, True)
     _label(fig, .025, .78, f"SI1000   /   {sum(c['shots'] for c in cells):,} paired records   /   "
            f"{len(cells)} circuit and noise settings", 12)
-    _label(fig, .978, .54, f"v1.1.0   Fixed W6     →     v1.2.0   Adaptive W{low}–{high}", 13, INK, True, "right")
+    _label(fig, .978, .54, f"v{report.get('control', '1.1.0')}   Fixed W6     →     v{report.get('getqldpc', '1.2.0')}   Adaptive W{low}–{high}", 13, INK, True, "right")
     _band(fig, .012, 1.09, .976, top - 1.09, INK)
     for x, title, unit, align in (
         (.022, "Code", "Rounds", "left"),

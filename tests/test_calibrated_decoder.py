@@ -18,6 +18,7 @@ from getqldpc.posterior import FAST_INVERSE_TEMPERATURE, PosteriorReview, calibr
 ARCHIVE = Path(__file__).resolve().parents[1] / "results/calibrated_v080"
 
 
+@pytest.mark.archive
 def test_frozen_logistic_maps_match_the_fit_and_handle_extreme_probabilities():
     fit = json.loads((ARCHIVE / "calibration.json").read_text(encoding="utf-8"))
     assert [FAST_INVERSE_TEMPERATURE] == fit["fast"]["coefficients"]
@@ -85,6 +86,7 @@ def test_calibrated_is_opt_in_and_wide_observables_fall_back():
         dec.close()
 
 
+@pytest.mark.archive
 def test_bb144_scalar_batch_and_replay_preserve_pre_expansion_trace():
     report = ablation._load_report(ARCHIVE)
     cell = report["cells"][3]
@@ -120,6 +122,7 @@ def test_bb144_scalar_batch_and_replay_preserve_pre_expansion_trace():
     assert row["expanded"] and row["probe_risk"] == pytest.approx(risk[one[1]])
 
 
+@pytest.mark.archive
 def test_fast_probes_score_the_original_bp_label_before_revisions():
     report = ablation._load_report(ARCHIVE)
     cell = report["cells"][0]

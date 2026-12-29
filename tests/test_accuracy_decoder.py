@@ -10,6 +10,7 @@ import stim
 from getqldpc import CoDesignedQLDPCDecoder, DEMHypergraph, ablation, make_accuracy_relay_lsd_config
 
 
+@pytest.mark.archive
 def test_fast_bp_review_changes_logic_but_preserves_syndrome_across_workers():
     archive = Path(__file__).resolve().parents[1] / "results" / "adaptive_v040"
     report = ablation._load_report(archive)

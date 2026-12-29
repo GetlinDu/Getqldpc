@@ -10,11 +10,12 @@ import tempfile
 import numpy as np
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
 from getqldpc import ablation
 from getqldpc.ablation_stats import paired_effect
 from calibrate_memory import DISTANCES
-from compare_adaptive import load_baseline
+from study_tools import load_baseline
 
 WIDTHS = (4, 6)
 METHODS = ("memory", "refined", "w4", "w6")
@@ -74,7 +75,7 @@ def _summarize(errors):
                             if name != "refined"})
 
 
-def compare(baseline, digest, directory, workers, size):
+def compare(baseline, digest, directory, workers, size, *, overwrite=False):
     report = dict(study="windows", getqldpc=current.__version__, control=baseline.__version__,
                   wheel_sha256=digest, stim=stim.__version__, code="mixed", basis="Z", noise="si1000",
                   rounds="distance", methods=list(METHODS), shots_per_seed=size, cells=[])
@@ -102,15 +103,15 @@ def compare(baseline, digest, directory, workers, size):
             arrays.update({f"{i}_{k}": v for k, v in pred.items()})
             print(code, distance, p, cell["failures"], flush=True)
     report["pooled"] = _summarize({m: np.concatenate(v) for m, v in pooled.items()})
-    ablation._save_report(directory, report, arrays)
+    archive_io.save_report(directory, report, arrays, overwrite=overwrite)
 
 
 def replay(directory, workers):
-    report = ablation._load_report(directory)
+    report = archive_io.load_report(directory)
     if report.get("study") != "windows":
         raise ValueError("Expected a window study")
     checked = 0
-    with ablation._open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         for cell in report["cells"]:
             graph, syn, _ = ablation._recorded_inputs(report, cell, data)
             out, plans = _decode(cell, graph, syn, current, workers)
@@ -124,19 +125,25 @@ def replay(directory, workers):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, destination, source_path
+
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--v100", type=Path, help="Trusted v1.0.0 control wheel")
     mode.add_argument("--replay", action="store_true", help="Re-decode archived shots and verify committed faults")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots", type=int, default=1024)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_refined/windows"))
+    add_paths(parser)
     args = parser.parse_args()
     if min(args.workers, args.shots) < 1:
         parser.error("Workers and shots must be positive")
     if args.replay:
-        replay(args.output_dir, args.workers)
+        replay(source_path(parser, args), args.workers)
     else:
+        if args.input_dir:
+            parser.error("--input-dir requires --replay")
+        output = destination(parser, args, ["report.json", "shots.npz"])
         with tempfile.TemporaryDirectory() as temp:
             package = load_baseline(args.v100, Path(temp), "1.0.0")
-            compare(package, sha256(args.v100.read_bytes()).hexdigest(), args.output_dir, args.workers, args.shots)
+            compare(package, sha256(args.v100.read_bytes()).hexdigest(), output, args.workers, args.shots,
+                    overwrite=args.overwrite)

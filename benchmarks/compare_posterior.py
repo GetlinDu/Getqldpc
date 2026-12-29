@@ -13,15 +13,16 @@ import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
 from getqldpc.ablation import (
-    ARCHIVED, PILOT, _circuit, _correct, _decode, _save_report, _summarize,
+    ARCHIVED, PILOT, _circuit, _correct, _decode, _summarize,
 )
 from getqldpc.ablation_stats import paired_effect
 from getqldpc.benchmark import wilson_ci95
 from getqldpc.encoding import get_universal_bb_depth7_schedules
 from compare_accuracy import review_counts
-from compare_adaptive import load_baseline
+from study_tools import load_baseline
 
 BASELINES = ("accuracy", "guarded")
 TIMED = (*BASELINES, "posterior")
@@ -197,7 +198,7 @@ def compare(packages, digests, output, workers, size):
     )
     _correct(list(pooled["effects"].values()))
     report["pooled"] = pooled
-    _save_report(output, report, arrays)
+    archive_io.save_report(output, report, arrays)
     print(pooled, flush=True)
     from getqldpc.posterior_plot import plot_report
     plot_report(report, output / "comparison.png")
@@ -209,7 +210,7 @@ if __name__ == "__main__":
     parser.add_argument("--v060", type=Path, required=True, help="Trusted v0.6.0 wheel")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots-per-seed", type=int, default=4096)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_posterior"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_posterior"))
     args = parser.parse_args()
     if min(args.shots_per_seed, args.workers) < 1:
         parser.error("Workers and shots per seed must be positive")

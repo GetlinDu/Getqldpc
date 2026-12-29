@@ -13,10 +13,11 @@ import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
-from getqldpc.ablation import ARCHIVED, _circuit, _correct, _decode, _save_report, _summarize
+from getqldpc.ablation import ARCHIVED, _circuit, _correct, _decode, _summarize
 from getqldpc.ablation_stats import paired_effect
-from compare_adaptive import load_baseline
+from study_tools import load_baseline
 
 METHODS = ("posterior", "calibrated")
 # Code, noise, physical error probability, number of independent sampler batches.
@@ -143,7 +144,7 @@ def compare(baseline, digest, output, workers, size):
     _correct([c["effects"]["posterior"] for c in report["cells"]])
     report["pooled"] = _pool(rows)
     report["by_code"] = {code: _pool(parts) for code, parts in by_code.items()}
-    _save_report(output, report, arrays)
+    archive_io.save_report(output, report, arrays)
     print(report["pooled"], flush=True)
     from getqldpc.calibrated_plot import plot_report
     plot_report(report, output / "comparison.png")
@@ -154,7 +155,7 @@ if __name__ == "__main__":
     parser.add_argument("--v070", type=Path, required=True, help="Trusted v0.7.0 wheel")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots-per-seed", type=int, default=1024)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_calibrated"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_calibrated"))
     args = parser.parse_args()
     if min(args.shots_per_seed, args.workers) < 1:
         parser.error("Workers and shots per seed must be positive")

@@ -9,6 +9,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import expit, logit
 
+from getqldpc import archive as archive_io
 from getqldpc import CoDesignedQLDPCDecoder, ablation, make_posterior_relay_lsd_config
 from getqldpc.adaptive_list import probe
 
@@ -50,11 +51,11 @@ def fit(raw, wrong, excess=None):
 
 def calibrate(workers):
     root = Path(__file__).resolve().parents[1] / "results/posterior_v070"
-    report = ablation._load_report(root)
+    report = archive_io.load_report(root)
     config = replace(make_posterior_relay_lsd_config(), review_candidates=False,
                      fast_posterior_threshold=0.)
     fast_rows, post_rows = [], []
-    with ablation._open_archive(root, report) as data:
+    with archive_io.open_archive(root, report) as data:
         for i, cell in enumerate(report["cells"]):
             g, syn, truth = ablation._recorded_inputs(report, cell, data)
             raw = data[f"{i}_posterior_error_probability"]
@@ -86,13 +87,15 @@ def calibrate(workers):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, destination
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_calibrated"))
+    add_paths(parser, reading=False)
     args = parser.parse_args()
+    output = destination(parser, args, ["calibration.json"])
     results = calibrate(args.workers)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "calibration.json").write_text(
+    (output / "calibration.json").write_text(
         json.dumps(results, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     print(results)

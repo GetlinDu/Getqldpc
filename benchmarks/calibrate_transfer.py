@@ -77,16 +77,18 @@ def calibrate(workers, shots):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, destination
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_transfer"))
+    add_paths(parser, reading=False)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots", type=int, default=4096)
     args = parser.parse_args()
+    output = destination(parser, args, ["calibration.json"])
     if min(args.workers, args.shots) < 1:
         parser.error("Workers and shots must be positive")
     result = calibrate(args.workers, args.shots)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "calibration.json").write_text(
+    (output / "calibration.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     print(result["coefficients"], result["fitted_brier"])

@@ -12,12 +12,13 @@ import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
-from getqldpc.ablation import ARCHIVED, _correct, _save_report
+from getqldpc.ablation import ARCHIVED, _correct
 from getqldpc.refined_plot import plot_study
 from getqldpc.scaling import analyze, crossing_resamples
 from calibrate_memory import DISTANCES
-from compare_adaptive import load_baseline
+from study_tools import load_baseline
 from compare_calibrated import measure, _pool
 
 METHODS = ("memory", "refined")
@@ -85,7 +86,7 @@ def compare(baseline, digest, output, workers, size, check_crossings=False):
         report["fit_sensitivity"] = analyze(dict(report, fit_max_p=.0035))
     report["scaling"] = analyze(report)
     report["crossing_bootstrap"] = crossing_resamples(report, seed=1130000)
-    _save_report(output, report, arrays)
+    archive_io.save_report(output, report, arrays)
     print(report["pooled"]["effects"], flush=True)
     plot_study(report, output)
 
@@ -97,7 +98,7 @@ if __name__ == "__main__":
     parser.add_argument("--shots-per-seed", type=int, default=512)
     parser.add_argument("--check-crossings", action="store_true",
                         help="Run the independent five-rate check in OUTPUT_DIR/crossings")
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_refined"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_refined"))
     args = parser.parse_args()
     if min(args.shots_per_seed, args.workers) < 1:
         parser.error("Workers and shots per seed must be positive")

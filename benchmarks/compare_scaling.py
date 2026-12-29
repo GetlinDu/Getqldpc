@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as q
 from getqldpc import ablation
 
@@ -28,7 +29,7 @@ def _decode(graph, cell, syn, workers):
     return np.vstack(blocks)
 
 
-def measure(directory, size, workers, followup=False):
+def measure(directory, size, workers, followup=False, *, overwrite=False):
     rates = (.0065, .006875, .00725, .007625, .008) if followup else RATES
     base = 1230000 if followup else 1210000
     report = dict(study="finite_size", getqldpc=q.__version__, stim=stim.__version__, basis="Z",
@@ -58,13 +59,15 @@ def measure(directory, size, workers, followup=False):
             report["cells"].append(cell)
             print(name, p, cell["failures"], "/", cell["shots"], flush=True)
             data.update({f"{i}_dets": np.packbits(syn, axis=1), f"{i}_obs": obs, f"{i}_pred": pred})
-    ablation._save_report(directory, report, data)
+    _analyze(report)
+    archive_io.save_report(directory, report, data, overwrite=overwrite)
+    _plot(report, directory)
 
 
 def replay(directory, workers):
-    report = ablation._load_report(directory)
+    report = archive_io.load_report(directory)
     checked = 0
-    with ablation._open_archive(directory, report) as archive:
+    with archive_io.open_archive(directory, report) as archive:
         for cell in report["cells"]:
             graph, syn, obs = ablation._recorded_inputs(report, cell, archive)
             pred = _decode(graph, cell, syn, workers)
@@ -75,27 +78,45 @@ def replay(directory, workers):
     print(checked, "scaling predictions verified")
 
 
-def analyze(directory):
+def _analyze(report):
     from getqldpc.finite_size import analyze_finite_size
-    from getqldpc.continuous_plot import plot_followup, plot_scaling
 
-    report = ablation._load_report(directory)
     report["scaling"] = analyze_finite_size(report["cells"], fit_max_p=report["fit_max_p"],
                                             crossing_range=tuple(report["crossing_range"]))
     followup = report.setdefault("followup", False)
     if not followup:
         report["extended_max_p"] = .0045
         report["extended_fits"] = analyze_finite_size(report["cells"], fit_max_p=report["extended_max_p"])["fits"]
-    (directory / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-    plot = plot_followup if followup else plot_scaling
+
+
+def _plot(report, directory):
+    from getqldpc.continuous_plot import plot_followup, plot_scaling
+
+    plot = plot_followup if report["followup"] else plot_scaling
     plot(report, directory / "scaling.png")
 
 
+def analyze(directory, output=None, *, overwrite=False):
+    """Recompute fits in a new report, preserving the original experiment."""
+    from getqldpc.outputs import prepare_output
+
+    output = prepare_output(output, ["report.json", "scaling.png"], overwrite=overwrite)
+    report = archive_io.load_report(directory)
+    if report.get("study") != "finite_size":
+        raise ValueError("Expected a finite-size study")
+    _analyze(report)
+    (output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    _plot(report, output)
+    return output
+
+
 if __name__ == "__main__":
+    from study_io import add_paths, destination, source_path, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument("--shots-per-seed", type=int, default=1024)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_continuous/scaling"))
+    add_paths(parser)
     parser.add_argument("--followup", action="store_true", help="Use the independent grid in OUTPUT_DIR/followup")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--replay", action="store_true")
@@ -103,11 +124,14 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if min(args.workers, args.shots_per_seed) < 1:
         parser.error("Workers and shots per seed must be positive")
-    if args.followup:
-        args.output_dir = args.output_dir / "followup"
+    subdir = "followup" if args.followup else None
     if args.replay:
-        replay(args.output_dir, args.workers)
+        replay(source_path(parser, args, subdir=subdir), args.workers)
+    elif args.analyze:
+        source, output = analysis_paths(parser, args, ["report.json", "scaling.png"], subdir=subdir)
+        analyze(source, output, overwrite=args.overwrite)
     else:
-        if not args.analyze:
-            measure(args.output_dir, args.shots_per_seed, args.workers, args.followup)
-        analyze(args.output_dir)
+        if args.input_dir:
+            parser.error("--input-dir requires --analyze or --replay")
+        output = destination(parser, args, ["report.json", "shots.npz", "scaling.png"], subdir=subdir)
+        measure(output, args.shots_per_seed, args.workers, args.followup, overwrite=args.overwrite)

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from getqldpc import archive as archive_io
 from getqldpc import ablation
 from getqldpc.ablation_stats import paired_effect
 
@@ -24,9 +25,9 @@ def _summary(rows, default):
     )
 
 
-def compare(directory, workers):
+def compare(directory, workers, *, output=None, overwrite=False):
     """Replay only expanded shots. The ranking is never read on any other exit."""
-    report = ablation._load_report(directory)
+    report = archive_io.load_report(directory)
     if report.get("study") != "transfer" or workers < 1:
         raise ValueError("Expected a transfer study and a positive worker count")
     config = report["configs"]["transfer"]
@@ -35,7 +36,7 @@ def compare(directory, workers):
         raise ValueError("Unknown transfer strategy")
 
     cells, rows, by_code, predictions = [], [], {}, {}
-    with ablation._open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         for cell in report["cells"]:
             i = cell["index"]
             graph, syn, truth = ablation._recorded_inputs(report, cell, data)
@@ -66,22 +67,27 @@ def compare(directory, workers):
             rows.append(row)
             by_code.setdefault(cell["code"], []).append(row)
 
-    archive = directory / "budget.npz"
+    from getqldpc.outputs import prepare_output
+    output = prepare_output(output or directory, ["budget.json", "budget.npz"], overwrite=overwrite)
+    archive = output / "budget.npz"
     np.savez_compressed(archive, **predictions)
     result = dict(
         shots_sha256=report["shots_sha256"], budget_sha256=sha256(archive.read_bytes()).hexdigest(),
         default=default, strategies=list(STRATEGIES), cells=cells, pooled=_summary(rows, default),
         by_code={code: _summary(group, default) for code, group in by_code.items()},
     )
-    (directory / "budget.json").write_text(
+    (output / "budget.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     return result
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_transfer"))
+    add_paths(parser)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()
-    print(compare(args.output_dir, args.workers)["pooled"])
+    source, output = analysis_paths(parser, args, ["budget.npz", "budget.json"])
+    print(compare(source, args.workers, output=output, overwrite=args.overwrite)["pooled"])

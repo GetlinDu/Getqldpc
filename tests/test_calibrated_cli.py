@@ -3,6 +3,8 @@
 from dataclasses import replace
 import json
 
+import pytest
+
 from getqldpc import ablation, make_calibrated_relay_lsd_config
 from getqldpc.benchmark import evaluate_pipeline_curve, save_benchmark_artifacts
 from getqldpc.cli import build_parser
@@ -15,6 +17,7 @@ def test_calibrated_cli_opt_in():
     assert args.posterior and args.calibrated
 
 
+@pytest.mark.benchmark
 def test_calibrated_pipeline_warms_lsd_and_reports_expansions(tmp_path):
     code = ablation.AVAILABLE_PRESETS["bb_18"]()
     schedule = ablation.build_bb_algebraic_schedule(code, *ablation.ARCHIVED)

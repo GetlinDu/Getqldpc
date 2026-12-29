@@ -1,5 +1,6 @@
 """Render the README figure from the archived paired decoder timings."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -69,5 +70,12 @@ def draw(data: dict, path: Path) -> None:
 
 
 if __name__ == "__main__":
-    draw(json.loads((RESULTS / "decoder_v020.json").read_text(encoding="utf-8")),
-         RESULTS / "decoder_v020.png")
+    from study_io import add_paths, destination
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_paths(parser)
+    args = parser.parse_args()
+    source = args.input_dir or RESULTS
+    output = destination(parser, args, ["decoder_v020.png"])
+    draw(json.loads((source / "decoder_v020.json").read_text(encoding="utf-8")),
+         output / "decoder_v020.png")

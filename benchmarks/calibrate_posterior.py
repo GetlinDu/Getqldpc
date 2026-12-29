@@ -5,17 +5,18 @@ from pathlib import Path
 
 import numpy as np
 
+from getqldpc import archive as archive_io
 from getqldpc import CoDesignedQLDPCDecoder, make_posterior_relay_lsd_config
-from getqldpc.ablation import _load_report, _open_archive, _recorded_inputs
+from getqldpc.ablation import _recorded_inputs
 
 
 def calibrate(workers):
     source = Path(__file__).resolve().parents[1] / "results/guarded_v060"
-    report = _load_report(source)
+    report = archive_io.load_report(source)
     # Initial BP never uses the Relay weights. Evaluate just its recorded fast exits.
     cfg = make_posterior_relay_lsd_config(fast_posterior_threshold=.5)
     rows = []
-    with _open_archive(source, report) as data:
+    with archive_io.open_archive(source, report) as data:
         for i, cell in enumerate(report["cells"]):
             graph, syn, truth = _recorded_inputs(report, cell, data)
             fast = (data[f"{i}_unreviewed_stage"] == 0) & (data[f"{i}_unreviewed_iterations"] < 10)
@@ -46,13 +47,15 @@ def calibrate(workers):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, destination
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_posterior"))
+    add_paths(parser, reading=False)
     args = parser.parse_args()
+    output = destination(parser, args, ["calibration.json"])
     results = calibrate(args.workers)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "calibration.json").write_text(
+    (output / "calibration.json").write_text(
         json.dumps(results, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     print(results)

@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from getqldpc.ablation import _load_report, _open_archive
+from getqldpc import archive as archive_io
+
 
 
 def _scores(raw, calibrated, wrong):
@@ -40,11 +41,11 @@ def _summary(row):
 
 
 def analyze(directory):
-    report = _load_report(directory)
+    report = archive_io.load_report(directory)
     if report.get("study") != "calibrated":
         raise ValueError("Expected a calibrated study")
     rows, cells = [], []
-    with _open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         for cell in report["cells"]:
             i, n = cell["index"], cell["observables"]
             if n > 64:
@@ -75,11 +76,14 @@ def analyze(directory):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_calibrated"))
+    add_paths(parser)
     args = parser.parse_args()
-    result = analyze(args.output_dir)
-    (args.output_dir / "diagnostics.json").write_text(
+    source, output = analysis_paths(parser, args, ["diagnostics.json"])
+    result = analyze(source)
+    (output / "diagnostics.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     print(result["pooled"])

@@ -6,11 +6,12 @@ from pathlib import Path
 
 import numpy as np
 
+from getqldpc import archive as archive_io
 from getqldpc import ablation
 
 
 def analyze(directory, workers):
-    report = ablation._load_report(directory)
+    report = archive_io.load_report(directory)
     if report.get("study") != "calibrated":
         raise ValueError("Expected a calibrated study")
     # Raising the cutoff can only remove expansions. Only solved, expanded
@@ -19,7 +20,7 @@ def analyze(directory, workers):
     cutoff = config["expansion_threshold"]
     config["expansion_threshold"] = 1.
     cells = []
-    with ablation._open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         for cell in report["cells"]:
             i = cell["index"]
             graph, syn, truth = ablation._recorded_inputs(report, cell, data)
@@ -43,12 +44,15 @@ def analyze(directory, workers):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_calibrated"))
+    add_paths(parser)
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args()
-    result = analyze(args.output_dir, args.workers)
-    (args.output_dir / "expansion.json").write_text(
+    source, output = analysis_paths(parser, args, ["expansion.json"])
+    result = analyze(source, args.workers)
+    (output / "expansion.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     print(result["pooled"])

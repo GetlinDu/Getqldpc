@@ -20,6 +20,7 @@ from getqldpc.transfer import (
 ARCHIVE = Path(__file__).resolve().parents[1] / "results/memory_v100"
 
 
+@pytest.mark.archive
 @pytest.mark.parametrize("distance,rows", [(6, 108), (6, 432), (10, 900), (12, 1728)])
 def test_frozen_probabilities_use_fault_count_and_detector_count(distance, rows):
     fit = json.loads((ARCHIVE / "calibration.json").read_text(encoding="utf-8"))
@@ -87,6 +88,7 @@ def test_solved_probe_gate_keeps_the_original_decision_on_ties(risk, passes):
     np.testing.assert_array_equal(hard, y)
 
 
+@pytest.mark.archive
 def test_scaled_replay_uses_cell_rounds_distance_and_both_relay_seeds():
     report = ablation._load_report(ARCHIVE)
     cell = next(c for c in report["cells"] if c["code"] == "bb_90" and c["rounds"] == 10 and c["p"] == .003)

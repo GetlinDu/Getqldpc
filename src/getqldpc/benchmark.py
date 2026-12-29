@@ -19,6 +19,7 @@ from typing import Literal
 from matplotlib.figure import Figure
 import numpy as np
 
+from .outputs import prepare_output
 from .codes import CSSCode
 from .decoder import CoDesignedQLDPCDecoder, DecoderConfig
 from .dem_analysis import DEMHypergraph, DEMTopologicalReport, analyze_dem_topology
@@ -381,10 +382,11 @@ def plot_codesign_comparison(
     reports: list[PipelineBenchmarkReport],
     output_path: str | Path,
     title: str | None = None,
+    *, overwrite: bool = False,
 ) -> Path:
     """Render a 3-panel publication comparison figure across baseline and co-designed pipelines."""
     out = Path(output_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
+    prepare_output(out.parent, [out.name], overwrite=overwrite)
 
     # Keep long method lists from obscuring the curves.
     many = len(reports) >= 6
@@ -506,10 +508,10 @@ def save_benchmark_artifacts(
     reports: list[PipelineBenchmarkReport],
     output_dir: str | Path,
     stem: str = "codesign_report",
+    *, overwrite: bool = False,
 ) -> tuple[Path, Path]:
     """Export JSON telemetry and formatted academic Markdown summary table."""
-    out_dir = Path(output_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = prepare_output(output_dir, [f"{stem}.json", f"{stem}.md"], overwrite=overwrite)
     json_path = out_dir / f"{stem}.json"
     md_path = out_dir / f"{stem}.md"
 

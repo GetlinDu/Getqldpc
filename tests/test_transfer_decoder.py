@@ -19,6 +19,7 @@ from getqldpc.transfer import COEFFICIENTS, assignment_count, pivot_basis, solve
 ARCHIVE = Path(__file__).resolve().parents[1] / "results/transfer_v090"
 
 
+@pytest.mark.archive
 def test_frozen_risk_matches_training_features_at_new_size():
     fit = json.loads((ARCHIVE / "calibration.json").read_text(encoding="utf-8"))
     assert fit["coefficients"] == list(COEFFICIENTS)
@@ -83,6 +84,7 @@ def test_configuration_and_empty_graph():
         dec.close()
 
 
+@pytest.mark.archive
 def test_transfer_replay_and_scalar_batch_agree_across_worker_blocks():
     report = ablation._load_report(ARCHIVE)
     cell = next(c for c in report["cells"] if c["code"] == "bb_90" and c["p"] == .0065)

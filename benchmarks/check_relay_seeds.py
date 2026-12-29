@@ -6,18 +6,19 @@ from pathlib import Path
 
 import numpy as np
 
-from getqldpc.ablation import _decoder, _load_report, _open_archive, _recorded_inputs
+from getqldpc import archive as archive_io
+from getqldpc.ablation import _decoder, _recorded_inputs
 
 # The pilot used one decoder seed per batch (Stim seed + 199).
 PILOT_SEEDS = {"archived": (711230, 711236, 711240), "pilot": (721230, 721236, 721240)}
 
 
 def check_seeds(directory: Path, workers: int) -> dict:
-    report = _load_report(directory)
+    report = archive_io.load_report(directory)
     if report["code"] != "bb_36" or 0.003 not in report["p_values"]:
         raise ValueError("Expected a BB-36 experiment including p = 0.003")
     results = []
-    with _open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         for cell in report["cells"]:
             name = cell["schedule"]
             if name not in PILOT_SEEDS or cell["p"] != 0.003:
@@ -42,11 +43,14 @@ def check_seeds(directory: Path, workers: int) -> dict:
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_ablation"))
+    add_paths(parser)
     parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
-    outcome = check_seeds(args.output_dir, args.workers)
-    (args.output_dir / "relay_seeds.json").write_text(
+    source, output = analysis_paths(parser, args, ["relay_seeds.json"])
+    outcome = check_seeds(source, args.workers)
+    (output / "relay_seeds.json").write_text(
         json.dumps(outcome, indent=2) + "\n", encoding="utf-8"
     )

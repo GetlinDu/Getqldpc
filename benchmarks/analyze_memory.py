@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
+from getqldpc import archive as archive_io
 from getqldpc import ablation
 from getqldpc.ablation_stats import paired_effect
 from getqldpc.benchmark import wilson_ci95
@@ -26,11 +27,11 @@ def summarize(rows):
 
 
 def analyze(directory):
-    report = ablation._load_report(directory)
+    report = archive_io.load_report(directory)
     if report.get("study") != "memory" or report["methods"] != ["transfer", "memory"]:
         raise ValueError("Expected a paired memory study")
     rows, cases, paths = [], [], []
-    with ablation._open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         for cell in report["cells"]:
             i, n = cell["index"], cell["observables"]
             if n > 64:
@@ -68,10 +69,13 @@ def analyze(directory):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_memory"))
+    add_paths(parser)
     args = parser.parse_args()
-    result = analyze(args.output_dir)
-    (args.output_dir / "diagnostics.json").write_text(
+    source, output = analysis_paths(parser, args, ["diagnostics.json"])
+    result = analyze(source)
+    (output / "diagnostics.json").write_text(
         json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(result["pooled"])

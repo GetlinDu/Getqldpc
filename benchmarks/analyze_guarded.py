@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from getqldpc.ablation import _decoder, _load_report, _open_archive, _recorded_inputs
+from getqldpc import archive as archive_io
+from getqldpc.ablation import _decoder, _recorded_inputs
 from getqldpc.ablation_stats import paired_effect
 from getqldpc.benchmark import wilson_ci95
 from getqldpc.bp_review import BPReview
@@ -27,13 +28,13 @@ def _rates(before, after, changed):
 
 
 def analyze(directory):
-    report = _load_report(directory)
+    report = archive_io.load_report(directory)
     if report.get("study") != "guarded":
         raise ValueError("Expected a guarded study")
     cutoff = report["configs"]["guarded"]["fast_review_ratio"]
     methods = ("accuracy", "threshold_only", "guarded")
     batches, cells = [], []
-    with _open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         for i, cell in enumerate(report["cells"]):
             graph, syn, truth = _recorded_inputs(report, cell, data)
             fast = (data[f"{i}_guarded_stage"] == 0) & (data[f"{i}_guarded_iterations"] < 10)
@@ -70,11 +71,14 @@ def analyze(directory):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_guarded"))
+    add_paths(parser)
     args = parser.parse_args()
-    summary = analyze(args.output_dir)
-    (args.output_dir / "review.json").write_text(
+    source, output = analysis_paths(parser, args, ["review.json"])
+    summary = analyze(source)
+    (output / "review.json").write_text(
         json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     print(summary["fast_pooled"])

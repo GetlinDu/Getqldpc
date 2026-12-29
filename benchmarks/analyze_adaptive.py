@@ -6,15 +6,16 @@ from pathlib import Path
 
 import numpy as np
 
-from getqldpc.ablation import STAGES, _load_report, _open_archive
+from getqldpc import archive as archive_io
+from getqldpc.ablation import STAGES
 from getqldpc.benchmark import bp_risk_metrics
 
 
 def analyze(directory):
-    report = _load_report(directory)
+    report = archive_io.load_report(directory)
     if report.get("study") != "adaptive":
         raise ValueError("Expected an adaptive comparison report")
-    with _open_archive(directory, report) as data:
+    with archive_io.open_archive(directory, report) as data:
         # The observable width can change between codes. Compare within each cell first.
         rows = []
         for c in report["cells"]:
@@ -59,11 +60,14 @@ def analyze(directory):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_adaptive"))
+    add_paths(parser)
     args = parser.parse_args()
-    summary = analyze(args.output_dir)
-    (args.output_dir / "failures.json").write_text(
+    source, output = analysis_paths(parser, args, ["failures.json"])
+    summary = analyze(source)
+    (output / "failures.json").write_text(
         json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
     )
     print(summary["exits"])

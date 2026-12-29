@@ -35,10 +35,17 @@ from .encoding import (
 from .window import SlidingWindowDecoder, WindowCommit, WindowStream, projective_round_sizes
 from .continuous import ContinuousCommit, ContinuousStream, ContinuousWindowDecoder
 
-__version__ = "1.2.0"
+from .api import DECODER_PRESETS, create_decoder, decoder_config, load_code, predict
+
+__version__ = "1.3.0"
 
 __all__ = [
     "__version__",
+    "load_code",
+    "DECODER_PRESETS",
+    "decoder_config",
+    "create_decoder",
+    "predict",
     "AVAILABLE_PRESETS",
     "CSSCode",
     "build_bivariate_bicycle_code",

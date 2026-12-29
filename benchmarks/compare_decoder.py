@@ -26,7 +26,6 @@ import getqldpc as current
 from getqldpc.encoding import build_bb_algebraic_schedule
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "results" / "decoder_v020.json"
 SEEDS = (25221, 34567, 49761)
 SHOTS = 1024
 REPEATS = 3
@@ -139,9 +138,15 @@ def compare(baseline, trace: dict) -> dict:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True, help="Trusted v0.1.1 wheel")
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_decoder"))
     args = parser.parse_args()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    output = args.output_dir / "decoder_v020.json"
+    if output.exists():
+        parser.error(f"{output} already exists. Choose a new directory.")
     trace_path = ROOT / "results" / "bb_36_projective_si1000_optimization_trace.json"
     with tempfile.TemporaryDirectory() as scratch:
         old = load_baseline(args.baseline, Path(scratch))
         data = compare(old, json.loads(trace_path.read_text(encoding="utf-8")))
-    OUTPUT.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    with output.open("x", encoding="utf-8") as file:
+        file.write(json.dumps(data, indent=2) + "\n")

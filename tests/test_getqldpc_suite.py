@@ -224,6 +224,7 @@ def test_decoders_syndrome_satisfaction_and_single_fault_accuracy() -> None:
             assert np.array_equal(s_reconstructed, dets_u8[s_i])
 
 
+@pytest.mark.benchmark
 def test_end_to_end_codesign_optimizer_and_reporting(tmp_path: Path) -> None:
     # 1. BB-18 projective co-design
     code_bb = preset_bb_18_4_4()

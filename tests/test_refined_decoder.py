@@ -53,6 +53,7 @@ def test_safe_rerank_never_loses_the_syndrome_or_ties(prior, cutoff, expected, s
     assert candidate.sum() == 1
 
 
+@pytest.mark.archive
 def test_trace_and_replay_include_independent_sweeps_and_global_parity():
     report = ablation._load_report(ARCHIVE)
     c = next(c for c in report["cells"] if c["code"] == "bb_144" and c["p"] == .003)
@@ -87,6 +88,7 @@ def test_trace_and_replay_include_independent_sweeps_and_global_parity():
     assert result["decoders"]["refined"]["refinement_sweeps"] == sweeps[second]
 
 
+@pytest.mark.benchmark
 def test_benchmark_warms_reverse_path_and_counts_it():
     code = ablation.AVAILABLE_PRESETS["bb_36"]()
     schedule = ablation.build_bb_algebraic_schedule(code, *ablation.ARCHIVED)

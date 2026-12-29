@@ -14,3 +14,6 @@ uv.lock
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local experiment outputs
+/runs/

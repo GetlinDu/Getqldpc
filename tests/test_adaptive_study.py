@@ -24,6 +24,7 @@ def test_screening_excludes_postprocessing_and_handles_empty_denominators():
         bp_risk_metrics([0, 1], [True], [0, 1])
 
 
+@pytest.mark.benchmark
 def test_cli_opt_in_and_multibatch_diagnostics(tmp_path):
     assert not build_parser().parse_args([]).adaptive
     assert build_parser().parse_args(["--adaptive"]).adaptive
@@ -56,6 +57,7 @@ def test_cli_opt_in_and_multibatch_diagnostics(tmp_path):
     assert "BP recall" in table.read_text(encoding="utf-8")
 
 
+@pytest.mark.archive
 def test_archived_adaptive_effects_and_elimination_budget():
     report = ablation._load_report(ARCHIVE)
     cal = json.loads((ARCHIVE / "calibration.json").read_text(encoding="utf-8"))
@@ -81,6 +83,7 @@ def test_archived_adaptive_effects_and_elimination_budget():
             assert not data[f"{i}_handoff_damped"].any()
 
 
+@pytest.mark.archive
 def test_failure_transitions_reproduce_archived_discordant_counts():
     analyze = run_path(str(ARCHIVE.parents[1] / "benchmarks" / "analyze_adaptive.py"))["analyze"]
     summary = analyze(ARCHIVE)
@@ -98,6 +101,7 @@ def test_failure_transitions_reproduce_archived_discordant_counts():
     )
 
 
+@pytest.mark.archive
 def test_replay_rejects_missing_or_truncated_flags(monkeypatch):
     decode = ablation._decode
     for malformed in ("fields", "shape"):

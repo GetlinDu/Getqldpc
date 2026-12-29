@@ -14,9 +14,10 @@ import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
-from getqldpc.ablation import _load_report, _open_archive, _recorded_inputs
-from compare_adaptive import load_baseline
+from getqldpc.ablation import _recorded_inputs
+from study_tools import load_baseline
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "results" / "memory_v100"
@@ -68,7 +69,7 @@ def _pool(cells):
 
 
 def compare(packages, digests, output, workers):
-    source = _load_report(SOURCE)
+    source = archive_io.load_report(SOURCE)
     cells = [c for c in source["cells"] if c["code"] == "bb_36"]
     if source["getqldpc"] != "1.0.0" or source["shots_per_seed"] != SIZE or len(cells) != 5:
         raise ValueError("Expected the original five BB-36 settings in results/memory_v100")
@@ -83,7 +84,7 @@ def compare(packages, digests, output, workers):
         methods=METHODS, configs=configs, batch_size=SIZE, timing_orders=ORDERS + ORDERS[::-1],
         aggregation="Shot-weighted mean of the per-setting medians", cells=[],
     )
-    with _open_archive(SOURCE, source) as data:
+    with archive_io.open_archive(SOURCE, source) as data:
         for cell in cells:
             graph, syn, _ = _recorded_inputs(source, cell, data)
             result = {k: cell[k] for k in ("index", "rounds", "p", "shots", "decoder_seeds")}
@@ -103,7 +104,7 @@ if __name__ == "__main__":
     parser.add_argument("--v090", type=Path, required=True, help="Trusted v0.9.0 wheel")
     parser.add_argument("--v100", type=Path, required=True, help="Trusted v1.0.0 wheel")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_refined"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_refined"))
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("Workers must be positive")

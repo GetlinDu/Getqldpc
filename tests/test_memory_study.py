@@ -11,6 +11,8 @@ import pytest
 from getqldpc import ablation, make_memory_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
 
+pytestmark = pytest.mark.archive
+
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "results/memory_v100"
 

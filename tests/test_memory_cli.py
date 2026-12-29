@@ -42,6 +42,7 @@ def test_memory_rejects_unsupported_codes_before_optimization(code, capsys):
     assert "--memory requires" in capsys.readouterr().err
 
 
+@pytest.mark.benchmark
 def test_memory_warms_lsd_and_reports_retries_only_for_enabled_preset(tmp_path):
     code = ablation.AVAILABLE_PRESETS["bb_36"]()
     schedule = ablation.build_bb_algebraic_schedule(code, *ablation.ARCHIVED)

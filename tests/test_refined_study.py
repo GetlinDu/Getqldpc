@@ -12,6 +12,8 @@ from getqldpc import ablation, make_refined_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
 from getqldpc.scaling import analyze, crossing_resamples
 
+pytestmark = pytest.mark.archive
+
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "results/refined_v110"
 

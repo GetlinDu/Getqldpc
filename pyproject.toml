@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "getqldpc"
-version = "1.2.0"
+version = "1.3.0"
 description = "Getqldpc: Joint Fault-Tolerant Encoding/Syndrome-Extraction Circuit Synthesis and Low-Complexity Degeneracy-Breaking Decoding for QLDPC Codes"
 readme = "README.md"
 license = "Apache-2.0"
@@ -39,3 +39,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --basetemp=.pytest_tmp"
+markers = [
+    "archive: reads the published data in results/",
+    "benchmark: measures execution time or resource usage",
+]

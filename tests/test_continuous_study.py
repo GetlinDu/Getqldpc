@@ -12,6 +12,8 @@ from getqldpc import ablation
 from getqldpc.ablation_stats import holm_adjust, paired_effect
 from getqldpc.finite_size import analyze_finite_size
 
+pytestmark = pytest.mark.archive
+
 
 ROOT = Path(__file__).resolve().parents[1] / "results/continuous_v120"
 

@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1] / "results"
 ARCHIVE = ROOT / "guarded_v060"
 
 
+@pytest.mark.archive
 def test_guard_opt_in_and_isolated_controls():
     assert not build_parser().parse_args([]).guarded
     args = build_parser().parse_args(["--guarded", "--accuracy"])
@@ -36,6 +37,7 @@ def test_guard_opt_in_and_isolated_controls():
     np.testing.assert_allclose(dec["no_pulse"].var_alphas, cfg.nms_alpha)
 
 
+@pytest.mark.benchmark
 def test_guarded_pipeline_warms_lsd_and_reports_withheld_changes(tmp_path):
     code = ablation.AVAILABLE_PRESETS["bb_18"]()
     schedule = ablation.build_bb_algebraic_schedule(code, *ablation.ARCHIVED)
@@ -53,6 +55,7 @@ def test_guarded_pipeline_warms_lsd_and_reports_withheld_changes(tmp_path):
     assert "Fast changes withheld" in table.read_text(encoding="utf-8")
 
 
+@pytest.mark.archive
 def test_calibration_only_scores_the_old_proposals():
     cal = json.loads((ARCHIVE / "calibration.json").read_text(encoding="utf-8"))
     old = json.loads((ROOT / "accuracy_v050" / "fast_bp.json").read_text(encoding="utf-8"))
@@ -69,6 +72,7 @@ def test_calibration_only_scores_the_old_proposals():
         assert sum(p["after"] and not p["before"] for p in selected) == trial["introduced"]
 
 
+@pytest.mark.archive
 def test_paired_effects_and_rejected_proposals():
     report = ablation._load_report(ARCHIVE)
     review = json.loads((ARCHIVE / "review.json").read_text(encoding="utf-8"))
@@ -110,6 +114,7 @@ def test_paired_effects_and_rejected_proposals():
         assert [e["p_holm"] for e in rows] == holm_adjust([e["p_value"] for e in rows])
 
 
+@pytest.mark.archive
 def test_guarded_decisions_cross_batch_boundaries_and_replay():
     report = ablation._load_report(ARCHIVE)
     cutoff = report["configs"]["guarded"]["fast_review_ratio"]

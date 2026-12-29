@@ -4,9 +4,12 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from getqldpc import DecoderConfig, ablation, make_calibrated_relay_lsd_config
 from getqldpc.ablation_stats import holm_adjust, paired_effect
+
+pytestmark = pytest.mark.archive
 
 ROOT = Path(__file__).resolve().parents[1] / "results"
 ARCHIVE = ROOT / "calibrated_v080"

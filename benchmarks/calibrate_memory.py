@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from scipy.special import expit, logit
 
+from getqldpc import archive as archive_io
 from getqldpc import CoDesignedQLDPCDecoder, ablation, make_transfer_relay_lsd_config
 from calibrate_transfer import fit
 
@@ -15,7 +16,7 @@ DISTANCES = {"bb_36": 6, "bb_72": 6, "bb_90": 10, "bb_144": 12}
 
 def calibrate(workers, shots):
     directory = Path(__file__).resolve().parents[1] / "results/transfer_v090"
-    source = ablation._load_report(directory)
+    source = archive_io.load_report(directory)
     result = dict(source="results/transfer_v090", shots_sha256=source["shots_sha256"],
                   features=["intercept", "logit_v090", "logit_raw", "log_load", "log_size"],
                   added=[], fits={})
@@ -34,7 +35,7 @@ def calibrate(workers, shots):
         )))
         return n, int(wrong.sum())
 
-    with ablation._open_archive(directory, source) as data:
+    with archive_io.open_archive(directory, source) as data:
         for cell in source["cells"]:
             i = cell["index"]
             _, g = ablation._circuit(source, cell)
@@ -69,15 +70,17 @@ def calibrate(workers, shots):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, destination
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots", type=int, default=2048)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_memory"))
+    add_paths(parser, reading=False)
     args = parser.parse_args()
+    output = destination(parser, args, ["calibration.json"])
     if min(args.shots, args.workers) < 1:
         parser.error("Workers and shots must be positive")
     report = calibrate(args.workers, args.shots)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    (args.output_dir / "calibration.json").write_text(
+    (output / "calibration.json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     print(report["fits"])

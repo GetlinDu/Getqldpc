@@ -3,7 +3,7 @@
 import numpy as np
 from numba import njit
 
-from .decoder import _osd_cs_solve_packed
+from ._kernels import _osd_cs_solve_packed
 from .posterior_osd import posterior_osd
 
 

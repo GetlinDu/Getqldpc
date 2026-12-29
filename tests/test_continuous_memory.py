@@ -49,7 +49,7 @@ def test_short_run_and_commit_replay(study, tmp_path, monkeypatch):
     assert study.replay(tmp_path, workers=1) == cell["commits"]
     # Even if the final frame and archive checksum agree, a changed prefix must fail.
     data["0_0_frames"][0, 0] ^= 1
-    ablation._save_report(tmp_path, report, data)
+    ablation._save_report(tmp_path, report, data, overwrite=True)
     with pytest.raises(AssertionError, match="0_0_frames"):
         study.replay(tmp_path, workers=1)
 

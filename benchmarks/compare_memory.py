@@ -12,11 +12,12 @@ import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
-from getqldpc.ablation import ARCHIVED, _correct, _save_report
+from getqldpc.ablation import ARCHIVED, _correct
 from getqldpc.memory_plot import plot_report
 from calibrate_memory import DISTANCES
-from compare_adaptive import load_baseline
+from study_tools import load_baseline
 from compare_calibrated import measure, _pool
 
 METHODS = ("transfer", "memory")
@@ -76,7 +77,7 @@ def compare(baseline, digest, output, workers, size, replicate_low=False):
             by_code={code: _pool([rows[c["index"]] for c in cases if c["code"] == code], METHODS)
                      for code in DISTANCES},
         )
-    _save_report(output, report, arrays)
+    archive_io.save_report(output, report, arrays)
     print(report["pooled"], flush=True)
     plot_report(report, output / "comparison.png")
 
@@ -88,7 +89,7 @@ if __name__ == "__main__":
     parser.add_argument("--replicate-low", action="store_true",
                         help="Repeat three rounds at p=0.002 with fresh seeds in OUTPUT_DIR/low")
     parser.add_argument("--shots-per-seed", type=int, default=512)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_memory"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_memory"))
     args = parser.parse_args()
     if min(args.shots_per_seed, args.workers) < 1:
         parser.error("Workers and shots per seed must be positive")

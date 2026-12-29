@@ -61,6 +61,7 @@ def _check(summary, rows, default):
     }
 
 
+@pytest.mark.archive
 def test_published_budget_comparison_matches_packed_predictions():
     report = ablation._load_report(ARCHIVE)
     result = json.loads((ARCHIVE / "budget.json").read_text(encoding="utf-8"))

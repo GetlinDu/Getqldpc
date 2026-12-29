@@ -3,6 +3,8 @@
 from dataclasses import replace
 import json
 
+import pytest
+
 from getqldpc import ablation, make_calibrated_relay_lsd_config, make_transfer_relay_lsd_config
 from getqldpc.benchmark import evaluate_pipeline_curve, save_benchmark_artifacts
 from getqldpc.cli import build_parser
@@ -17,6 +19,7 @@ def test_transfer_cli_opt_in():
     assert make_calibrated_relay_lsd_config().transfer_strategy == "off"
 
 
+@pytest.mark.benchmark
 def test_transfer_reports_extra_search_budget_only_for_enabled_preset(tmp_path):
     code = ablation.AVAILABLE_PRESETS["bb_18"]()
     schedule = ablation.build_bb_algebraic_schedule(code, *ablation.ARCHIVED)

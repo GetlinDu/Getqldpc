@@ -12,11 +12,12 @@ import numpy as np
 import scipy
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as current
-from getqldpc.ablation import ARCHIVED, _correct, _save_report
+from getqldpc.ablation import ARCHIVED, _correct
 from getqldpc.scaling import analyze
 from getqldpc.transfer_plot import plot_report
-from compare_adaptive import load_baseline
+from study_tools import load_baseline
 from compare_calibrated import measure, _pool
 
 METHODS = ("calibrated", "transfer")
@@ -55,7 +56,7 @@ def compare(baseline, digest, output, workers, size):
     report["pooled"] = _pool(rows, METHODS)
     report["by_code"] = {code: _pool(parts, METHODS) for code, parts in by_code.items()}
     report["scaling"] = analyze(report)
-    _save_report(output, report, arrays)
+    archive_io.save_report(output, report, arrays)
     print(report["pooled"], flush=True)
     plot_report(report, output / "comparison.png")
 
@@ -65,7 +66,7 @@ if __name__ == "__main__":
     parser.add_argument("--v080", type=Path, required=True, help="Trusted v0.8.0 wheel")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots-per-seed", type=int, default=512)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_transfer"))
+    parser.add_argument("--output-dir", type=Path, default=Path("runs/my_transfer"))
     args = parser.parse_args()
     if min(args.shots_per_seed, args.workers) < 1:
         parser.error("Workers and shots per seed must be positive")

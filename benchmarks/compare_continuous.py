@@ -14,12 +14,13 @@ import numba
 import numpy as np
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as q
 from getqldpc import ablation
 from getqldpc.ablation_stats import holm_adjust, paired_effect
 from getqldpc.continuous_plot import plot_continuous
-from compare_adaptive import load_baseline
-from continuous_memory import _trace
+from study_tools import load_baseline
+from study_tools import trace_stream as _trace
 
 
 METHODS = ("fixed", "width_only", "retry_only", "adaptive")
@@ -105,7 +106,7 @@ def _summary(errors):
     return stats
 
 
-def compare(directory, baseline, digest, workers, shots=None, confirm=False):
+def compare(directory, baseline, digest, workers, shots=None, confirm=False, *, overwrite=False):
     methods = TIMED if confirm else METHODS
     base = 1270000 if confirm else 1250000
     report = dict(study="continuous", getqldpc=q.__version__, control=baseline.__version__, wheel_sha256=digest,
@@ -147,19 +148,19 @@ def compare(directory, baseline, digest, workers, shots=None, confirm=False):
     for cell, value in zip(report["cells"], holm_adjust([c["effect"]["p_value"] for c in report["cells"]])):
         cell["p_holm"] = value
     report["pooled"] = _summary({m: np.concatenate(v) for m, v in pooled.items()})
-    ablation._save_report(directory, report, arrays)
+    archive_io.save_report(directory, report, arrays, overwrite=overwrite)
     if not confirm:
         plot_continuous(report, directory / "comparison.png")
     print(report["pooled"])
 
 
 def replay(directory, workers):
-    report = ablation._load_report(directory)
+    report = archive_io.load_report(directory)
     if report["study"] != "continuous":
         raise ValueError("Expected a paired window study")
     checked = 0
     pooled = {m: [] for m in report["methods"]}
-    with ablation._open_archive(directory, report) as data, ThreadPoolExecutor(max_workers=workers) as pool:
+    with archive_io.open_archive(directory, report) as data, ThreadPoolExecutor(max_workers=workers) as pool:
         for cell in report["cells"]:
             spec = dict(report, shots_per_seed=cell["shots"] // 2)
             graph, syn, truth = ablation._recorded_inputs(spec, cell, data)
@@ -184,27 +185,34 @@ def replay(directory, workers):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, destination, source_path, analysis_paths
+
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--v110", type=Path, help="Trusted v1.1.0 wheel")
     mode.add_argument("--replay", action="store_true")
     mode.add_argument("--plot", action="store_true")
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_continuous"))
+    add_paths(parser)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots", type=int, help="Even record count per cell for smoke tests")
     parser.add_argument("--confirm", action="store_true", help="Independent BB-288 check without timing")
     args = parser.parse_args()
-    if args.confirm:
-        if args.plot:
-            parser.error("The confirmation run has no timing plot")
-        args.output_dir /= "bb288"
+    subdir = "bb288" if args.confirm else None
     if args.workers < 1 or (args.shots is not None and (args.shots < 2 or args.shots % 2)):
         parser.error("Expected positive workers and an even shot count")
     if args.plot:
-        plot_continuous(ablation._load_report(args.output_dir), args.output_dir / "comparison.png")
+        if args.confirm:
+            parser.error("Use getqldpc-ablation plot --input-dir PATH/bb288 for confirmation counts")
+        source, output = analysis_paths(parser, args, ["comparison.png"])
+        plot_continuous(archive_io.load_report(source), output / "comparison.png")
     elif args.replay:
-        replay(args.output_dir, args.workers)
+        replay(source_path(parser, args, subdir=subdir), args.workers)
     else:
+        if args.input_dir:
+            parser.error("--input-dir requires --plot or --replay")
+        files = ["report.json", "shots.npz"] + ([] if args.confirm else ["comparison.png"])
+        output = destination(parser, args, files, subdir=subdir)
         with tempfile.TemporaryDirectory() as tmp:
             base = load_baseline(args.v110, Path(tmp), "1.1.0")
-            compare(args.output_dir, base, sha256(args.v110.read_bytes()).hexdigest(), args.workers, args.shots, args.confirm)
+            compare(output, base, sha256(args.v110.read_bytes()).hexdigest(), args.workers,
+                    args.shots, args.confirm, overwrite=args.overwrite)

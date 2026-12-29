@@ -67,6 +67,7 @@ def test_logical_mass_is_summed_once_and_competing_classes_stay_separate():
     assert best == pytest.approx(1 / 3) and risk == pytest.approx(2 / 3)
 
 
+@pytest.mark.benchmark
 def test_posterior_opt_in_cutoff_and_warmup():
     cfg = make_posterior_relay_lsd_config()
     assert not build_parser().parse_args([]).posterior
@@ -96,6 +97,7 @@ def test_retry_reranks_columns_but_preserves_the_full_syndrome():
     assert solve_shortlist(*args, 3.)[0].tolist() == [0, 1]
 
 
+@pytest.mark.archive
 def test_batch_scores_replay_and_scalar_paths_agree():
     report = ablation._load_report(ARCHIVE)
     cfg = make_posterior_relay_lsd_config()
@@ -136,6 +138,7 @@ def test_batch_scores_replay_and_scalar_paths_agree():
     assert row["fast_error_probability"] == pytest.approx(risk[0])
 
 
+@pytest.mark.archive
 def test_cutoff_trial_uses_the_v060_archive():
     dev = json.loads((ARCHIVE / "calibration.json").read_text(encoding="utf-8"))
     previous = ablation._load_report(ARCHIVE.parent / "guarded_v060")

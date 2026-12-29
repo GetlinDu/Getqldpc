@@ -9,42 +9,13 @@ from pathlib import Path
 import numpy as np
 import stim
 
+from getqldpc import archive as archive_io
 import getqldpc as q
 from getqldpc import ablation
+from study_tools import trace_stream as _trace
 
 
 CASES = {"bb_36": 1024, "bb_72": 1024, "bb_144": 1024, "bb_288": 512}
-
-
-def _trace(plan, sizes, syndrome, *, count_retries=False):
-    stream = plan.stream()
-    events = []
-    offset = start = 0
-    for seen, size in enumerate(sizes, 1):
-        block = syndrome[offset:offset + size]
-        offset += size
-        terminal = seen == len(sizes)
-        commits = (stream.flush(block),) if terminal else stream.push(block, last=seen == len(sizes) - 1)
-        for event in commits:
-            if (event.start_block != start or event.observed_blocks != seen
-                    or not 0 < event.stop_block - start <= event.width <= seen - start <= plan.max_width):
-                raise ValueError("Noncontiguous or noncausal commitment")
-            start = event.stop_block
-            events.append(event)
-    if start != len(sizes) or offset != len(syndrome):
-        raise ValueError("Stream did not consume the entire record")
-    faults = np.concatenate([e.fault_ids for e in events])
-    if np.any(np.diff(faults) <= 0):
-        raise ValueError("Fault IDs must advance across commits")
-    result = dict(
-        events=np.array([(e.start_block, e.stop_block, e.observed_blocks, e.width, len(e.fault_ids))
-                         for e in events], dtype=np.int64),
-        frames=np.packbits([e.frame for e in events], axis=1),
-        faults=faults,
-    )
-    if count_retries:
-        result["retry_counts"] = np.array([sum(e.retried for e in events), sum(e.revised for e in events)])
-    return result
 
 
 def _run(cell, workers, archive=None):
@@ -86,7 +57,7 @@ def _run(cell, workers, archive=None):
     return summary, {prefix + key: value for key, value in out.items()}
 
 
-def measure(directory, workers=8, shots=8, rounds=None, codes=CASES):
+def measure(directory, workers=8, shots=8, rounds=None, codes=CASES, *, overwrite=False):
     report = dict(study="continuous_memory", getqldpc=q.__version__, stim=stim.__version__,
                   basis="Z", noise="si1000", workers=workers, cells=[])
     data = {}
@@ -101,15 +72,15 @@ def measure(directory, workers=8, shots=8, rounds=None, codes=CASES):
         report["cells"].append(cell)
         data.update(arrays)
         print(name, cell["rounds"], "rounds", summary, flush=True)
-    ablation._save_report(directory, report, data)
+    archive_io.save_report(directory, report, data, overwrite=overwrite)
 
 
 def replay(directory, workers=8):
-    report = ablation._load_report(directory)
+    report = archive_io.load_report(directory)
     if report["study"] != "continuous_memory":
         raise ValueError("Expected a continuous memory study")
     checked = 0
-    with ablation._open_archive(directory, report) as archive:
+    with archive_io.open_archive(directory, report) as archive:
         for cell in report["cells"]:
             summary, arrays = _run(cell, workers, archive)
             if any(value != cell[key] for key, value in summary.items()):
@@ -122,8 +93,10 @@ def replay(directory, workers=8):
 
 
 if __name__ == "__main__":
+    from study_io import add_paths, destination, source_path
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output-dir", type=Path, default=Path("results/my_continuous/long"))
+    add_paths(parser)
     parser.add_argument("--replay", action="store_true")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--shots", type=int, default=8)
@@ -133,6 +106,10 @@ if __name__ == "__main__":
     if args.workers < 1 or args.shots < 1 or (args.rounds is not None and args.rounds < 1):
         parser.error("Workers, shots and rounds must be positive")
     if args.replay:
-        replay(args.output_dir, args.workers)
+        replay(source_path(parser, args), args.workers)
     else:
-        measure(args.output_dir, args.workers, args.shots, args.rounds, [args.code] if args.code else CASES)
+        if args.input_dir:
+            parser.error("--input-dir requires --replay")
+        output = destination(parser, args, ["report.json", "shots.npz"])
+        measure(output, args.workers, args.shots, args.rounds, [args.code] if args.code else CASES,
+                overwrite=args.overwrite)

@@ -3,7 +3,7 @@
 import numpy as np
 from numba import njit
 
-from .decoder import _bp_serial_nms_leg
+from ._kernels import _bp_serial_nms_leg
 from .posterior_osd import posterior_list
 from .shortlist import _cost, _pack_ranked
 from .transfer import assignment_count

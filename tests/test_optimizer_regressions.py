@@ -63,6 +63,7 @@ def test_damping_comparison_reuses_syndromes_and_relay_weights(monkeypatch) -> N
     assert result.optimized_decoder_config == seen[winner["decoder_idx"]][0]
 
 
+@pytest.mark.benchmark
 def test_cli_reuses_coherent_baseline_and_reference_p(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

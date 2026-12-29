@@ -1,14 +1,13 @@
 """Fixed-memory online decoding for repeated projective syndrome extraction."""
 
-from copy import copy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from threading import Lock
 
 import numpy as np
 from scipy.sparse import csc_matrix
 
 from .codes import CSSCode
-from .decoder import DecoderConfig
+from .decoder import DecoderConfig, _choose, _reverse_decoder
 from .dem_analysis import DEMHypergraph
 from .encoding import NoiseModelConfig, SyndromeSchedule, compile_projective_encoding_circuit
 from .window import WindowCommit, _project, projective_round_sizes
@@ -34,35 +33,6 @@ class _TemplateSource:
     first: np.ndarray
     last: np.ndarray
     offsets: np.ndarray
-
-
-def _reverse_decoder(decoder):
-    """Share the immutable graph and packed basis, changing only the BP search."""
-    other = copy(decoder)
-    other.chk_order = decoder._reverse_order
-    other.var_alphas = decoder._refine_gain
-    other.config = replace(decoder.config, relay_legs=0, bp_max_iter=9, bp_damping=.1,
-                           nms_alpha=.6, cycle4_damping=0., cycle4_window=0, cycle4_rebound_only=False,
-                           refine_recovery=False)
-    return other
-
-
-def _choose(decoder, reverse, syndrome):
-    """Retry expensive post-processing, comparing complete same-window solutions."""
-    _, hard, stage, *_ = decoder.decode_detailed(syndrome)
-    if reverse is None or stage != 2:
-        return hard, False, False
-    graph = decoder.dem
-    cost = graph.prior_llrs[np.flatnonzero(hard)].sum()
-    if cost < decoder._expected_cost - .5 * decoder._cost_scale:
-        return hard, False, False
-    _, candidate, *_ = reverse.decode_detailed(syndrome)
-    ids = np.flatnonzero(candidate)
-    if graph.prior_llrs[ids].sum() < cost - 1e-9:
-        check = np.bitwise_xor.reduce(graph.h_dem[:, ids], axis=1)
-        if np.array_equal(check, syndrome):
-            return candidate, True, True
-    return hard, True, False
 
 
 class ContinuousWindowDecoder:

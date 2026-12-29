@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict, replace
-from hashlib import sha256
+from functools import partial
+from importlib import import_module
 import json
 from pathlib import Path
-import platform
 
-import numba
 import numpy as np
-import scipy
-import stim
 
-from . import __version__
 from .ablation_stats import heterogeneity, holm_adjust, paired_effect
+# Keep private aliases for previous releases' benchmark scripts.
+from .archive import load_report as _load_report, open_archive as _open_archive, save_report as _save_report
 from .benchmark import wilson_ci95
 from .codes import AVAILABLE_PRESETS
 from .decoder import (
@@ -33,6 +31,7 @@ from .encoding import (
     compile_projective_encoding_circuit,
     get_universal_bb_depth7_schedules,
 )
+from .outputs import is_published, prepare_output
 
 # Freeze the BB-36 schedule from results/decoder_v020.json and the pilot control.
 # The same monomial orders can also be evaluated on the other BB presets.
@@ -214,6 +213,7 @@ def run_ablation(
     output_dir: Path, *, code: str = "bb_36", p_values=(0.002, 0.003), basis: str = "Z",
     rounds: int = 3, noise: str = "si1000", beta: float = 0.12, extra_d7: int = 5,
     seed: int = 303020, seeds: int = 4, shots_per_seed: int = 2048, workers: int = 1,
+    overwrite: bool = False,
 ) -> dict:
     """Evaluate a fixed matrix of schedules and decoder settings, without tuning."""
     if min(rounds, seeds, shots_per_seed, workers) < 1 or seed < 0:
@@ -226,11 +226,11 @@ def run_ablation(
         raise ValueError("Expected a BB code preset")
     if basis not in ("X", "Z") or noise not in ("uniform", "si1000"):
         raise ValueError("Expected X/Z basis and uniform/si1000 circuit noise")
+    output_dir = prepare_output(output_dir, ("report.json", "shots.npz"), overwrite=overwrite)
     schedules = _schedules(AVAILABLE_PRESETS[code](), extra_d7, seed)
     configs = _configs(beta)
     report = {
-        "getqldpc": __version__, "python": platform.python_version(), "stim": stim.__version__,
-        "numpy": np.__version__, "numba": numba.__version__, "scipy": scipy.__version__,
+        "study": "ablation",
         "code": code, "basis": basis, "rounds": rounds, "noise": noise,
         "beta": beta, "p_values": list(p_values), "workers": workers, "seed": seed,
         "decoder_seed": seed + 1, "permutation_seed": seed + 2, "shots_per_seed": shots_per_seed,
@@ -251,30 +251,28 @@ def run_ablation(
                 arrays[f"{index}_{key}"] = value
             report["cells"].append(cell)
     _analyze(report)
-    _save_report(output_dir, report, arrays)
+    _save_report(output_dir, report, arrays, overwrite=overwrite)
     return report
 
 
-def _save_report(output_dir, report, arrays):
-    output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    archive = output_dir / "shots.npz"
-    np.savez_compressed(archive, **arrays)
-    report["shots_sha256"] = sha256(archive.read_bytes()).hexdigest()
-    (output_dir / "report.json").write_text(
-        json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8"
-    )
+_DECODER_STUDIES = {"adaptive", "accuracy", "guarded", "posterior", "calibrated", "transfer", "memory"}
+_SPECIAL_REPLAY = {
+    "windows": "compare_windows.py",
+    "continuous": "compare_continuous.py",
+    "continuous_memory": "continuous_memory.py",
+    "finite_size": "compare_scaling.py",
+}
+_STUDIES = _DECODER_STUDIES | set(_SPECIAL_REPLAY) | {"ablation", "refined"}
 
 
-def _load_report(directory):
-    return json.loads((directory / "report.json").read_text(encoding="utf-8"))
-
-
-def _open_archive(directory, report):
-    archive = directory / "shots.npz"
-    if sha256(archive.read_bytes()).hexdigest() != report["shots_sha256"]:
-        raise ValueError("Shot archive checksum does not match report.json")
-    return np.load(archive, allow_pickle=False)
+def _study(report: dict) -> str:
+    """Recognize the original untagged v0.3 reports without guessing for other data."""
+    if "study" not in report and report.get("methods") == ["bp_osd", "bp_lsd", "off", "c4", "mean", "shuffle"]:
+        return "ablation"
+    study = report.get("study")
+    if not isinstance(study, str) or study not in _STUDIES:
+        raise ValueError(f"Unsupported study {study!r}. Check the study field and use its matching release.")
+    return study
 
 
 def _recorded_inputs(report, cell, data):
@@ -321,6 +319,11 @@ def replay(
     """
     directory = Path(output_dir)
     report = _load_report(directory)
+    study = _study(report)
+    if study in _SPECIAL_REPLAY:
+        # Use the leaf directory directly. --confirm and --followup append a subdirectory.
+        raise ValueError(f"For {study} replay, run from the source checkout: "
+                         f'python benchmarks/{_SPECIAL_REPLAY[study]} --replay --input-dir "{directory}"')
     cells, methods = report["cells"], report["methods"]
     if workers < 1:
         raise ValueError("workers must be positive")
@@ -443,15 +446,62 @@ def replay(
     return result
 
 
+def _plot_actions(report: dict, source: Path) -> dict:
+    """Collect all figures and validate companion reports before writing any image."""
+    study = _study(report)
+    if study == "finite_size":
+        from .continuous_plot import plot_followup, plot_scaling
+        plot = plot_followup if report.get("followup") else plot_scaling
+        return {"scaling.png": partial(plot, report)}
+    if study == "continuous" and all(c.get("us_per_shot") for c in report["cells"]):
+        from .continuous_plot import plot_continuous
+        return {"comparison.png": partial(plot_continuous, report)}
+    if study in ("windows", "continuous", "continuous_memory"):
+        from .study_plot import plot_record_failures
+        return {"comparison.png": partial(plot_record_failures, report)}
+    if study == "refined":
+        from .refined_plot import plot_crossings, plot_performance, plot_report
+        if "fit_sensitivity" in report:
+            return {"scaling.png": partial(plot_report, report),
+                    "comparison.png": partial(plot_performance, report)}
+        return {"comparison.png": partial(plot_crossings, report)}
+    if study == "ablation":
+        from .ablation_plot import plot_ablation
+        return {"comparison.png": partial(plot_ablation, report)}
+
+    # Only names in the decoder study allowlist can reach this branch.
+    module = import_module(f".{study}_plot", __package__)
+    actions = {"comparison.png": partial(module.plot_report, report)}
+    if study in ("memory", "transfer"):
+        paths = [source / "diagnostics.json"]
+        if study == "transfer":
+            paths.append(source / "budget.json")
+        if all(p.exists() for p in paths):
+            extra = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+            if any(d["shots_sha256"] != report["shots_sha256"] for d in extra):
+                raise ValueError("Diagnostics belong to a different set of shots")
+            if study == "memory":
+                from .memory_risk_plot import plot_risk
+                actions["risk.png"] = partial(plot_risk, *extra)
+            else:
+                actions["diagnostics.png"] = partial(module.plot_diagnostics, *extra)
+    return actions
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="getqldpc-ablation", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="Run a fixed-budget experiment and plot the results")
     check = commands.add_parser("replay", help="Re-decode failures from a recorded experiment")
-    plot = commands.add_parser("plot", help="Render comparison.png from report.json")
-    for command in (run, check, plot):
-        command.add_argument("--output-dir", type=Path, default=Path("results/my_ablation"),
-                              help="Experiment directory containing report.json and shots.npz")
+    plot = commands.add_parser("plot", help="Render figures from an archived report.json")
+    check.add_argument("--input-dir", "--output-dir", dest="output_dir", type=Path, required=True,
+                       help="Read report.json and shots.npz from this experiment directory")
+    plot.add_argument("--input-dir", type=Path,
+                      help="Read-only source. Legacy --output-dir alone reads that directory and "
+                           "plots there unless it contains published results.")
+    for command in (run, plot):
+        command.add_argument("--output-dir", type=Path, help="Output directory (default: a new runs/ directory)")
+        command.add_argument("--overwrite", action="store_true", help="Replace existing unpublished outputs")
     for command in (run, check):
         command.add_argument("--workers", type=int, default=1)
     run.add_argument("--code", choices=[k for k in AVAILABLE_PRESETS if k.startswith("bb_")],
@@ -472,54 +522,32 @@ def main(argv: list[str] | None = None) -> int:
     group.add_argument("--all-shots", action="store_true", help="Include successes too")
     args = vars(parser.parse_args(argv))
     action = args.pop("command")
-    directory = args["output_dir"]
     try:
         if action == "replay":
             print(json.dumps(replay(**args), indent=2))
+            return 0
+        dest, overwrite = args.pop("output_dir"), args.pop("overwrite")
+        if action == "run":
+            directory = prepare_output(dest, ("report.json", "shots.npz", "comparison.png"), overwrite=overwrite)
+            report = run_ablation(directory, overwrite=overwrite, **args)
+            actions = _plot_actions(report, directory)
         else:
-            from .ablation_plot import plot_ablation
-
-            report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "refined":
-                from .refined_plot import plot_study
-                plot_study(report, directory)
-            elif report.get("study") == "memory":
-                from .memory_plot import plot_report
-                plot_report(report, directory / "comparison.png")
-                diagnostics = directory / "diagnostics.json"
-                if diagnostics.exists():
-                    from .memory_risk_plot import plot_risk
-                    scores = json.loads(diagnostics.read_text(encoding="utf-8"))
-                    if scores["shots_sha256"] != report["shots_sha256"]:
-                        raise ValueError("Risk diagnostics belong to a different set of shots")
-                    plot_risk(scores, directory / "risk.png")
-            elif report.get("study") == "transfer":
-                from .transfer_plot import plot_diagnostics, plot_report
-                plot_report(report, directory / "comparison.png")
-                paths = [directory / f"{name}.json" for name in ("diagnostics", "budget")]
-                if all(p.exists() for p in paths):
-                    scores, budget = (json.loads(p.read_text(encoding="utf-8")) for p in paths)
-                    if scores["shots_sha256"] != report["shots_sha256"]:
-                        raise ValueError("Risk diagnostics belong to a different set of shots")
-                    plot_diagnostics(scores, budget, directory / "diagnostics.png")
-            elif report.get("study") == "calibrated":
-                from .calibrated_plot import plot_report
-                plot_report(report, directory / "comparison.png")
-            elif report.get("study") == "posterior":
-                from .posterior_plot import plot_report
-                plot_report(report, directory / "comparison.png")
-            elif report.get("study") == "guarded":
-                from .guarded_plot import plot_report
-                plot_report(report, directory / "comparison.png")
-            elif report.get("study") == "accuracy":
-                from .accuracy_plot import plot_report
-                plot_report(report, directory / "comparison.png")
-            elif report.get("study") == "adaptive":
-                from .adaptive_plot import plot_report
-                plot_report(report, directory / "comparison.png")
-            else:
-                plot_ablation(report, directory / "comparison.png")
-            print(f"Results in {directory.resolve()}")
+            source = args["input_dir"]
+            if source is None:
+                if dest is None:
+                    parser.error("plot requires --input-dir")
+                source = dest
+                if is_published(source):
+                    dest = None
+            elif dest and source.resolve() == dest.resolve():
+                parser.error("Choose an --output-dir distinct from the read-only --input-dir")
+            actions = _plot_actions(_load_report(source), source)
+            directory = prepare_output(dest, actions, overwrite=overwrite)
+        for name, draw in actions.items():
+            draw(directory / name)
+        print(f"Results in {directory.resolve()}")
+    except KeyError as exc:
+        parser.error(f"Missing study field or array {exc}. Check the report and its companion files.")
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     return 0
