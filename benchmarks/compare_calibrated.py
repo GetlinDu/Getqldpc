@@ -35,16 +35,17 @@ CASES = (
 def run_block(report, graph, syn, seed, baseline, index):
     """Warm both decoders on identical syndromes, then time one batch in both orders."""
     workers = report["workers"]
+    methods = report["methods"]
     arrays, decoders = {}, {}
-    times = {m: [] for m in METHODS}
+    times = {m: [] for m in methods}
     try:
-        for name, package in zip(METHODS, (baseline, current)):
+        for name, package in zip(methods, (baseline, current)):
             config = package.DecoderConfig(**report["configs"][name])
             dec = package.CoDesignedQLDPCDecoder(graph, config, seed=seed)
             decoders[name] = dec
             arrays.update({f"{name}_{k}": v for k, v in _decode(dec, syn, workers).items()})
         batch = syn[:report["shots_per_seed"]]
-        order = METHODS[::-1] if index % 2 else METHODS
+        order = methods[::-1] if index % 2 else methods
         for sequence in (order, order[::-1]):
             for name in sequence:
                 start = perf_counter_ns()
@@ -58,15 +59,15 @@ def run_block(report, graph, syn, seed, baseline, index):
     return arrays, times
 
 
-def _results(posterior, calibrated, fast, post, expanded):
+def _results(before, after, fast, post, expanded, methods=METHODS):
     """Paired comparisons on the same exits. Stage and pooled results are descriptive."""
     return dict(
-        shots=len(posterior), expanded=int(expanded.sum()),
+        shots=len(before), expanded=int(expanded.sum()),
         decoders={m: dict(failures=int(e.sum()), ler=float(e.mean()))
-                  for m, e in zip(METHODS, (posterior, calibrated))},
-        effects={"posterior": paired_effect(calibrated, posterior)},
+                  for m, e in zip(methods, (before, after))},
+        effects={methods[0]: paired_effect(after, before)},
         stage_effects={
-            name: {"posterior": paired_effect(calibrated[mask], posterior[mask])}
+            name: {methods[0]: paired_effect(after[mask], before[mask])}
             if mask.any() else None for name, mask in (("fast", fast), ("post", post))
         },
     )
@@ -74,10 +75,12 @@ def _results(posterior, calibrated, fast, post, expanded):
 
 def measure(report, cell, baseline):
     circuit, graph = _circuit(report, cell)
+    methods = report["methods"]
+    control, treatment = methods
     size = report["shots_per_seed"]
     seeds = np.split(np.asarray(cell["sampler_seeds"]), len(cell["decoder_seeds"]))
     blocks = []
-    times = {m: [] for m in METHODS}
+    times = {m: [] for m in methods}
     for i, seed in enumerate(cell["decoder_seeds"]):
         batches = [
             circuit.compile_detector_sampler(seed=int(s)).sample(shots=size, separate_observables=True)
@@ -87,19 +90,19 @@ def measure(report, cell, baseline):
         block, samples = run_block(report, graph, syn, seed, baseline, i)
         block.update(dets=np.packbits(syn, axis=1), obs=np.packbits(truth, axis=1))
         blocks.append(block)
-        for m in METHODS:
+        for m in methods:
             times[m].extend(samples[m])
         print(cell["label"], cell["p"], "Relay seed", seed, flush=True)
     arrays = {k: np.concatenate([b[k] for b in blocks]) for k in blocks[0]}
     for key in ("stage", "iterations", "damped"):
-        np.testing.assert_array_equal(arrays["posterior_" + key], arrays["calibrated_" + key])
-    stage = arrays["posterior_stage"]
-    fast = (stage == 0) & (arrays["posterior_iterations"] < 10)
-    errors = [np.any(arrays[m + "_pred"] != arrays["obs"], axis=1) for m in METHODS]
-    rows = (*errors, fast, stage == 2, arrays["calibrated_expanded"])
-    cell.update(_results(*rows), faults=graph.num_faults, detectors=graph.num_detectors,
+        np.testing.assert_array_equal(arrays[control + "_" + key], arrays[treatment + "_" + key])
+    stage = arrays[control + "_stage"]
+    fast = (stage == 0) & (arrays[control + "_iterations"] < 10)
+    errors = [np.any(arrays[m + "_pred"] != arrays["obs"], axis=1) for m in methods]
+    rows = (*errors, fast, stage == 2, arrays[treatment + "_expanded"])
+    cell.update(_results(*rows, methods=methods), faults=graph.num_faults, detectors=graph.num_detectors,
                 observables=graph.num_observables, depth=7)
-    for m, failed in zip(METHODS, errors):
+    for m, failed in zip(methods, errors):
         trace = {k.removeprefix(m + "_"): v for k, v in arrays.items() if k.startswith(m + "_")}
         summary = _summarize(trace, failed, size)
         summary.update(damped_sweeps=int(trace["damped"].sum()),
@@ -108,8 +111,8 @@ def measure(report, cell, baseline):
     return arrays, rows
 
 
-def _pool(rows):
-    return _results(*(np.concatenate(parts) for parts in zip(*rows)))
+def _pool(rows, methods=METHODS):
+    return _results(*(np.concatenate(parts) for parts in zip(*rows)), methods=methods)
 
 
 def compare(baseline, digest, output, workers, size):

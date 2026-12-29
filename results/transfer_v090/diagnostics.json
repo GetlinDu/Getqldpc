@@ -1,0 +1,1063 @@
+{
+  "shots_sha256": "ffc3cc8043545d6c34d9f90ef0e9cd6727309731753b57cb90819e64049be915",
+  "cells": [
+    {
+      "index": 0,
+      "code": "bb_36",
+      "p": 0.002,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 16,
+        "treatment_only": 2,
+        "control_only": 1,
+        "delta": 0.000244140625,
+        "ci95_low": -0.0010524246833674804,
+        "ci95_high": 0.0016132685475463053,
+        "p_value": 1.0
+      },
+      "solved": 233,
+      "wrong": 18,
+      "calibrated": {
+        "brier": 0.04474326560832692,
+        "mean": 0.11570730435572403,
+        "ece": 0.05032101009464821
+      },
+      "transfer": {
+        "brier": 0.06985526545039623,
+        "mean": 0.00553212264022536,
+        "ece": 0.07172109624389485
+      },
+      "unreachable": {
+        "shots": 0,
+        "rescued": 0,
+        "introduced": 0
+      }
+    },
+    {
+      "index": 1,
+      "code": "bb_36",
+      "p": 0.0028,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 61,
+        "treatment_only": 6,
+        "control_only": 4,
+        "delta": 0.00048828125,
+        "ci95_low": -0.0013116044044730677,
+        "ci95_high": 0.0023421883095408394,
+        "p_value": 0.75390625
+      },
+      "solved": 491,
+      "wrong": 54,
+      "calibrated": {
+        "brier": 0.0577460854568477,
+        "mean": 0.12327044782214831,
+        "ece": 0.03551898087179973
+      },
+      "transfer": {
+        "brier": 0.07994401256965569,
+        "mean": 0.029926953118083986,
+        "ece": 0.080052680283138
+      },
+      "unreachable": {
+        "shots": 0,
+        "rescued": 0,
+        "introduced": 0
+      }
+    },
+    {
+      "index": 2,
+      "code": "bb_36",
+      "p": 0.0034,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 124,
+        "treatment_only": 10,
+        "control_only": 9,
+        "delta": 0.000244140625,
+        "ci95_low": -0.0020600798013533953,
+        "ci95_high": 0.002562550057624669,
+        "p_value": 1.0
+      },
+      "solved": 739,
+      "wrong": 119,
+      "calibrated": {
+        "brier": 0.09069332754697669,
+        "mean": 0.10981242199982731,
+        "ece": 0.05391555404804023
+      },
+      "transfer": {
+        "brier": 0.11410313294536871,
+        "mean": 0.05224404847145842,
+        "ece": 0.10998340994993991
+      },
+      "unreachable": {
+        "shots": 3,
+        "rescued": 0,
+        "introduced": 0
+      }
+    },
+    {
+      "index": 3,
+      "code": "bb_36",
+      "p": 0.004,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 222,
+        "treatment_only": 11,
+        "control_only": 16,
+        "delta": -0.001220703125,
+        "ci95_low": -0.0039047464683785145,
+        "ci95_high": 0.0014209944526774048,
+        "p_value": 0.44206833839416504
+      },
+      "solved": 1021,
+      "wrong": 185,
+      "calibrated": {
+        "brier": 0.11520771449059145,
+        "mean": 0.11308257938805176,
+        "ece": 0.07888103595458301
+      },
+      "transfer": {
+        "brier": 0.11831977327659404,
+        "mean": 0.09668640560196623,
+        "ece": 0.0877652829083787
+      },
+      "unreachable": {
+        "shots": 2,
+        "rescued": 0,
+        "introduced": 1
+      }
+    },
+    {
+      "index": 4,
+      "code": "bb_36",
+      "p": 0.005,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 493,
+        "treatment_only": 26,
+        "control_only": 20,
+        "delta": 0.00146484375,
+        "ci95_low": -0.0018777975756466133,
+        "ci95_high": 0.004827601970771485,
+        "p_value": 0.4613911821367651
+      },
+      "solved": 1534,
+      "wrong": 463,
+      "calibrated": {
+        "brier": 0.18314321130709255,
+        "mean": 0.12245779141063612,
+        "ece": 0.17936750194008091
+      },
+      "transfer": {
+        "brier": 0.14628106486067063,
+        "mean": 0.2133789764190779,
+        "ece": 0.08909511971138508
+      },
+      "unreachable": {
+        "shots": 5,
+        "rescued": 1,
+        "introduced": 0
+      }
+    },
+    {
+      "index": 5,
+      "code": "bb_36",
+      "p": 0.0065,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 1011,
+        "treatment_only": 42,
+        "control_only": 52,
+        "delta": -0.00244140625,
+        "ci95_low": -0.007127952651431779,
+        "ci95_high": 0.002238199688575997,
+        "p_value": 0.3533280324715828
+      },
+      "solved": 2317,
+      "wrong": 980,
+      "calibrated": {
+        "brier": 0.2950837741020573,
+        "mean": 0.11489470433601942,
+        "ece": 0.3088338110826076
+      },
+      "transfer": {
+        "brier": 0.16897443680494126,
+        "mean": 0.4080892478998333,
+        "ece": 0.04642011688988849
+      },
+      "unreachable": {
+        "shots": 7,
+        "rescued": 0,
+        "introduced": 1
+      }
+    },
+    {
+      "index": 6,
+      "code": "bb_36",
+      "p": 0.008,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 1614,
+        "treatment_only": 54,
+        "control_only": 76,
+        "delta": -0.00537109375,
+        "ci95_low": -0.010845405695695282,
+        "ci95_high": 0.0001032520603712209,
+        "p_value": 0.06508646998863736
+      },
+      "solved": 2925,
+      "wrong": 1601,
+      "calibrated": {
+        "brier": 0.41052830946725916,
+        "mean": 0.1002857991944884,
+        "ece": 0.4470646281559381
+      },
+      "transfer": {
+        "brier": 0.16834794230032799,
+        "mean": 0.5965342024461779,
+        "ece": 0.049183775095750566
+      },
+      "unreachable": {
+        "shots": 17,
+        "rescued": 1,
+        "introduced": 4
+      }
+    },
+    {
+      "index": 7,
+      "code": "bb_36",
+      "p": 0.01,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 2457,
+        "treatment_only": 68,
+        "control_only": 80,
+        "delta": -0.0029296875,
+        "ci95_low": -0.008771615379351772,
+        "ci95_high": 0.0029117354104004275,
+        "p_value": 0.3659440738175885
+      },
+      "solved": 3474,
+      "wrong": 2442,
+      "calibrated": {
+        "brier": 0.5818854587173908,
+        "mean": 0.07637643111631907,
+        "ece": 0.6265596656021619
+      },
+      "transfer": {
+        "brier": 0.15431939165690822,
+        "mean": 0.7615280414715122,
+        "ece": 0.05859194475303212
+      },
+      "unreachable": {
+        "shots": 16,
+        "rescued": 4,
+        "introduced": 1
+      }
+    },
+    {
+      "index": 8,
+      "code": "bb_90",
+      "p": 0.002,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 4,
+        "treatment_only": 0,
+        "control_only": 0,
+        "delta": 0.0,
+        "ci95_low": -0.0010503593955209548,
+        "ci95_high": 0.0010503593955209548,
+        "p_value": 1.0
+      },
+      "solved": 533,
+      "wrong": 0,
+      "calibrated": {
+        "brier": 0.004255094370105218,
+        "mean": 0.03496411941331336,
+        "ece": 0.03496411941331334
+      },
+      "transfer": {
+        "brier": 0.00010939330643553476,
+        "mean": 0.002231131376446662,
+        "ece": 0.0022311313764466615
+      },
+      "unreachable": {
+        "shots": 5,
+        "rescued": 0,
+        "introduced": 0
+      }
+    },
+    {
+      "index": 9,
+      "code": "bb_90",
+      "p": 0.0028,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 12,
+        "treatment_only": 2,
+        "control_only": 2,
+        "delta": 0.0,
+        "ci95_low": -0.0014176515908735762,
+        "ci95_high": 0.0014176515908735762,
+        "p_value": 1.0
+      },
+      "solved": 995,
+      "wrong": 3,
+      "calibrated": {
+        "brier": 0.0037673934319240663,
+        "mean": 0.023698225387685158,
+        "ece": 0.02148801827864941
+      },
+      "transfer": {
+        "brier": 0.00248156252558714,
+        "mean": 0.009994228568844186,
+        "ece": 0.008695108450704302
+      },
+      "unreachable": {
+        "shots": 23,
+        "rescued": 2,
+        "introduced": 2
+      }
+    },
+    {
+      "index": 10,
+      "code": "bb_90",
+      "p": 0.0034,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 43,
+        "treatment_only": 5,
+        "control_only": 7,
+        "delta": -0.00048828125,
+        "ci95_low": -0.0024688970257949303,
+        "ci95_high": 0.0014344782747348888,
+        "p_value": 0.7744140625
+      },
+      "solved": 1383,
+      "wrong": 15,
+      "calibrated": {
+        "brier": 0.0072792105506566855,
+        "mean": 0.025339434262408877,
+        "ece": 0.016837499424415425
+      },
+      "transfer": {
+        "brier": 0.00975678688696855,
+        "mean": 0.03385023397255355,
+        "ece": 0.023004246987737918
+      },
+      "unreachable": {
+        "shots": 62,
+        "rescued": 6,
+        "introduced": 4
+      }
+    },
+    {
+      "index": 11,
+      "code": "bb_90",
+      "p": 0.004,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 98,
+        "treatment_only": 15,
+        "control_only": 15,
+        "delta": 0.0,
+        "ci95_low": -0.002806260957042356,
+        "ci95_high": 0.002806260957042356,
+        "p_value": 1.0
+      },
+      "solved": 1770,
+      "wrong": 35,
+      "calibrated": {
+        "brier": 0.01295776741841631,
+        "mean": 0.02343118264377153,
+        "ece": 0.012150404323979682
+      },
+      "transfer": {
+        "brier": 0.019895635694942064,
+        "mean": 0.06956494127018618,
+        "ece": 0.049790929970751144
+      },
+      "unreachable": {
+        "shots": 135,
+        "rescued": 13,
+        "introduced": 12
+      }
+    },
+    {
+      "index": 12,
+      "code": "bb_90",
+      "p": 0.005,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 357,
+        "treatment_only": 24,
+        "control_only": 29,
+        "delta": -0.001220703125,
+        "ci95_low": -0.004827061567000252,
+        "ci95_high": 0.0023649155550029685,
+        "p_value": 0.5831321542611763
+      },
+      "solved": 2230,
+      "wrong": 163,
+      "calibrated": {
+        "brier": 0.05050994134393199,
+        "mean": 0.028837323112450925,
+        "ece": 0.04518504004194147
+      },
+      "transfer": {
+        "brier": 0.044629708843900016,
+        "mean": 0.15716677642156518,
+        "ece": 0.08657585991419611
+      },
+      "unreachable": {
+        "shots": 337,
+        "rescued": 29,
+        "introduced": 17
+      }
+    },
+    {
+      "index": 13,
+      "code": "bb_90",
+      "p": 0.0065,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 1148,
+        "treatment_only": 46,
+        "control_only": 81,
+        "delta": -0.008544921875,
+        "ci95_low": -0.013969678612838031,
+        "ci95_high": -0.0031329759125400614,
+        "p_value": 0.0024175519250980992
+      },
+      "solved": 2532,
+      "wrong": 581,
+      "calibrated": {
+        "brier": 0.17334039404501947,
+        "mean": 0.04508364074551963,
+        "ece": 0.18450475530086094
+      },
+      "transfer": {
+        "brier": 0.10684679736006215,
+        "mean": 0.3745646811510603,
+        "ece": 0.14510180595358788
+      },
+      "unreachable": {
+        "shots": 821,
+        "rescued": 67,
+        "introduced": 32
+      }
+    },
+    {
+      "index": 14,
+      "code": "bb_90",
+      "p": 0.008,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 2276,
+        "treatment_only": 71,
+        "control_only": 92,
+        "delta": -0.005126953125,
+        "ci95_low": -0.011251144910003199,
+        "ci95_high": 0.000998119370511013,
+        "p_value": 0.11695440246353733
+      },
+      "solved": 2615,
+      "wrong": 1369,
+      "calibrated": {
+        "brier": 0.43535592386737243,
+        "mean": 0.056492837785615826,
+        "ece": 0.46702532665033086
+      },
+      "transfer": {
+        "brier": 0.11652194456922468,
+        "mean": 0.5924736156732954,
+        "ece": 0.07510771960795457
+      },
+      "unreachable": {
+        "shots": 1202,
+        "rescued": 67,
+        "introduced": 57
+      }
+    },
+    {
+      "index": 15,
+      "code": "bb_90",
+      "p": 0.01,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 3382,
+        "treatment_only": 39,
+        "control_only": 46,
+        "delta": -0.001708984375,
+        "ci95_low": -0.0061946709973651395,
+        "ci95_high": 0.0027644996374078506,
+        "p_value": 0.5154257318839007
+      },
+      "solved": 2756,
+      "wrong": 2238,
+      "calibrated": {
+        "brier": 0.7256740228466205,
+        "mean": 0.04884648234933944,
+        "ece": 0.7631999617725753
+      },
+      "transfer": {
+        "brier": 0.07996955736692316,
+        "mean": 0.7790560664114142,
+        "ece": 0.06531783827504246
+      },
+      "unreachable": {
+        "shots": 1282,
+        "rescued": 33,
+        "introduced": 33
+      }
+    },
+    {
+      "index": 16,
+      "code": "bb_144",
+      "p": 0.002,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 0,
+        "treatment_only": 0,
+        "control_only": 0,
+        "delta": 0.0,
+        "ci95_low": -0.0009369774073651883,
+        "ci95_high": 0.0009369774073651883,
+        "p_value": 1.0
+      },
+      "solved": 949,
+      "wrong": 0,
+      "calibrated": {
+        "brier": 0.0032229634845521676,
+        "mean": 0.02876319276835241,
+        "ece": 0.02876319276835241
+      },
+      "transfer": {
+        "brier": 0.0002967152518193053,
+        "mean": 0.0032031426225911977,
+        "ece": 0.0032031426225911934
+      },
+      "unreachable": {
+        "shots": 2,
+        "rescued": 0,
+        "introduced": 0
+      }
+    },
+    {
+      "index": 17,
+      "code": "bb_144",
+      "p": 0.0028,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 7,
+        "treatment_only": 2,
+        "control_only": 0,
+        "delta": 0.00048828125,
+        "ci95_low": -0.0006449184929611502,
+        "ci95_high": 0.001839210786304047,
+        "p_value": 0.5
+      },
+      "solved": 1691,
+      "wrong": 0,
+      "calibrated": {
+        "brier": 0.0013354876723746867,
+        "mean": 0.01988125548301288,
+        "ece": 0.019881255483012873
+      },
+      "transfer": {
+        "brier": 0.001878708015159879,
+        "mean": 0.014169004743795486,
+        "ece": 0.014169004743795476
+      },
+      "unreachable": {
+        "shots": 19,
+        "rescued": 0,
+        "introduced": 2
+      }
+    },
+    {
+      "index": 18,
+      "code": "bb_144",
+      "p": 0.0034,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 23,
+        "treatment_only": 7,
+        "control_only": 3,
+        "delta": 0.0009765625,
+        "ci95_low": -0.0007773371652495507,
+        "ci95_high": 0.0028899470716216872,
+        "p_value": 0.34375
+      },
+      "solved": 2145,
+      "wrong": 4,
+      "calibrated": {
+        "brier": 0.002301711411373394,
+        "mean": 0.017181962412360963,
+        "ece": 0.015712172940086477
+      },
+      "transfer": {
+        "brier": 0.007166827093004711,
+        "mean": 0.035842939585756455,
+        "ece": 0.03397813772095459
+      },
+      "unreachable": {
+        "shots": 65,
+        "rescued": 3,
+        "introduced": 7
+      }
+    },
+    {
+      "index": 19,
+      "code": "bb_144",
+      "p": 0.004,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 72,
+        "treatment_only": 11,
+        "control_only": 9,
+        "delta": 0.00048828125,
+        "ci95_low": -0.001862795327736532,
+        "ci95_high": 0.0028752616282392666,
+        "p_value": 0.8238029479980469
+      },
+      "solved": 2580,
+      "wrong": 11,
+      "calibrated": {
+        "brier": 0.003402899650019819,
+        "mean": 0.014730121554656493,
+        "ece": 0.012046821741343075
+      },
+      "transfer": {
+        "brier": 0.017465966598357766,
+        "mean": 0.06947819662440692,
+        "ece": 0.06521463073293404
+      },
+      "unreachable": {
+        "shots": 183,
+        "rescued": 9,
+        "introduced": 10
+      }
+    },
+    {
+      "index": 20,
+      "code": "bb_144",
+      "p": 0.005,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 276,
+        "treatment_only": 36,
+        "control_only": 37,
+        "delta": -0.000244140625,
+        "ci95_low": -0.004436445036236372,
+        "ci95_high": 0.003944056006398945,
+        "p_value": 1.0
+      },
+      "solved": 2844,
+      "wrong": 25,
+      "calibrated": {
+        "brier": 0.007585082433158785,
+        "mean": 0.011309086046892403,
+        "ece": 0.006743564353251501
+      },
+      "transfer": {
+        "brier": 0.04894958333159994,
+        "mean": 0.14735424466919805,
+        "ece": 0.1385638086635722
+      },
+      "unreachable": {
+        "shots": 570,
+        "rescued": 35,
+        "introduced": 33
+      }
+    },
+    {
+      "index": 21,
+      "code": "bb_144",
+      "p": 0.0065,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 1277,
+        "treatment_only": 73,
+        "control_only": 110,
+        "delta": -0.009033203125,
+        "ci95_low": -0.015525020954985279,
+        "ci95_high": -0.0025464302391493224,
+        "p_value": 0.007615282152829298
+      },
+      "solved": 2052,
+      "wrong": 113,
+      "calibrated": {
+        "brier": 0.049907815407447216,
+        "mean": 0.008027955630440984,
+        "ece": 0.047040270490416695
+      },
+      "transfer": {
+        "brier": 0.09549759667866516,
+        "mean": 0.2671410797619905,
+        "ece": 0.21207285364113276
+      },
+      "unreachable": {
+        "shots": 1815,
+        "rescued": 108,
+        "introduced": 73
+      }
+    },
+    {
+      "index": 22,
+      "code": "bb_144",
+      "p": 0.008,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 2589,
+        "treatment_only": 116,
+        "control_only": 116,
+        "delta": 0.0,
+        "ci95_low": -0.007306852291134235,
+        "ci95_high": 0.007306852291134239,
+        "p_value": 1.0
+      },
+      "solved": 1065,
+      "wrong": 222,
+      "calibrated": {
+        "brier": 0.19193281127864828,
+        "mean": 0.011398295799248746,
+        "ece": 0.19705240842610333
+      },
+      "transfer": {
+        "brier": 0.11747165147779129,
+        "mean": 0.38796802807542397,
+        "ece": 0.1795173238500719
+      },
+      "unreachable": {
+        "shots": 2982,
+        "rescued": 113,
+        "introduced": 115
+      }
+    },
+    {
+      "index": 23,
+      "code": "bb_144",
+      "p": 0.01,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 3804,
+        "treatment_only": 34,
+        "control_only": 45,
+        "delta": -0.002685546875,
+        "ci95_low": -0.007065830193320436,
+        "ci95_high": 0.0016445432991079624,
+        "p_value": 0.2604255258972435
+      },
+      "solved": 419,
+      "wrong": 304,
+      "calibrated": {
+        "brier": 0.6950762260429644,
+        "mean": 0.016455252047986244,
+        "ece": 0.7090817407921092
+      },
+      "transfer": {
+        "brier": 0.0975834838035183,
+        "mean": 0.6567887154253306,
+        "ece": 0.09630574999599208
+      },
+      "unreachable": {
+        "shots": 3676,
+        "rescued": 43,
+        "introduced": 33
+      }
+    },
+    {
+      "index": 24,
+      "code": "bb_72",
+      "p": 0.003,
+      "paired": {
+        "shots": 4096,
+        "both_failed": 64,
+        "treatment_only": 2,
+        "control_only": 5,
+        "delta": -0.000732421875,
+        "ci95_low": -0.002405340848001841,
+        "ci95_high": 0.0008494176496738289,
+        "p_value": 0.453125
+      },
+      "solved": 943,
+      "wrong": 49,
+      "calibrated": {
+        "brier": 0.041569977825070444,
+        "mean": 0.046876716844982326,
+        "ece": 0.016427247071291652
+      },
+      "transfer": {
+        "brier": 0.045605978593158514,
+        "mean": 0.025675951928901368,
+        "ece": 0.035619313418278495
+      },
+      "unreachable": {
+        "shots": 3,
+        "rescued": 0,
+        "introduced": 0
+      }
+    }
+  ],
+  "pooled": {
+    "paired": {
+      "shots": 102400,
+      "both_failed": 21430,
+      "treatment_only": 702,
+      "control_only": 855,
+      "delta": -0.001494140625,
+      "ci95_low": -0.0022500294019097518,
+      "ci95_high": -0.0007385805602483739,
+      "p_value": 0.00011573987004015956
+    },
+    "solved": 42236,
+    "wrong": 10994,
+    "calibrated": {
+      "brier": 0.20875967621321448,
+      "mean": 0.0502892025428713,
+      "ece": 0.21034646978561716
+    },
+    "transfer": {
+      "brier": 0.0819100728638444,
+      "mean": 0.306750606071654,
+      "ece": 0.04645133530737707
+    },
+    "unreachable": {
+      "shots": 13232,
+      "rescued": 534,
+      "introduced": 437
+    }
+  },
+  "crossing_bootstrap": {
+    "draws": 5000,
+    "seed": 907000,
+    "pairs": [
+      {
+        "codes": [
+          "bb_36",
+          "bb_90"
+        ],
+        "bracket": [
+          0.005,
+          0.0065
+        ],
+        "retained": 4999,
+        "delta_quantiles": [
+          -3.936782120446923e-07,
+          0.00021534511812544698
+        ]
+      },
+      {
+        "codes": [
+          "bb_36",
+          "bb_144"
+        ],
+        "bracket": [
+          0.005,
+          0.0065
+        ],
+        "retained": 5000,
+        "delta_quantiles": [
+          -1.0124126965970186e-05,
+          9.791651575818006e-05
+        ]
+      },
+      {
+        "codes": [
+          "bb_90",
+          "bb_144"
+        ],
+        "bracket": [
+          0.005,
+          0.0065
+        ],
+        "retained": 4990,
+        "delta_quantiles": [
+          -0.00014331337035940005,
+          0.0001145826381341665
+        ]
+      }
+    ]
+  },
+  "windows": {
+    "low": {
+      "paired": {
+        "shots": 49152,
+        "both_failed": 682,
+        "treatment_only": 71,
+        "control_only": 66,
+        "delta": 0.00010172526041666667,
+        "ci95_low": -0.0003722354937991152,
+        "ci95_high": 0.0005767640879417299,
+        "p_value": 0.732684093591041
+      },
+      "solved": 14530,
+      "wrong": 444,
+      "calibrated": {
+        "brier": 0.019372362474853428,
+        "mean": 0.03706827404855684,
+        "ece": 0.011129681901181044
+      },
+      "transfer": {
+        "brier": 0.025862723987581385,
+        "mean": 0.04249986115974527,
+        "ece": 0.011942393850729469
+      },
+      "unreachable": {
+        "shots": 499,
+        "rescued": 33,
+        "introduced": 38
+      }
+    },
+    "high": {
+      "paired": {
+        "shots": 49152,
+        "both_failed": 20684,
+        "treatment_only": 629,
+        "control_only": 784,
+        "delta": -0.0031534830729166665,
+        "ci95_low": -0.004652629946634113,
+        "ci95_high": -0.0016542997078659906,
+        "p_value": 4.119447042942055e-05
+      },
+      "solved": 26763,
+      "wrong": 10501,
+      "calibrated": {
+        "brier": 0.31747161262536583,
+        "mean": 0.0575872657284446,
+        "ece": 0.3348407039074843
+      },
+      "transfer": {
+        "brier": 0.11361813025910497,
+        "mean": 0.4601196873565118,
+        "ece": 0.06774962420962996
+      },
+      "unreachable": {
+        "shots": 12730,
+        "rescued": 501,
+        "introduced": 399
+      }
+    }
+  },
+  "by_code": {
+    "bb_36": {
+      "paired": {
+        "shots": 32768,
+        "both_failed": 5998,
+        "treatment_only": 219,
+        "control_only": 258,
+        "delta": -0.001190185546875,
+        "ci95_low": -0.0025002998716721963,
+        "ci95_high": 0.00011887139910300953,
+        "p_value": 0.08176820275796134
+      },
+      "solved": 12734,
+      "wrong": 5862,
+      "calibrated": {
+        "brier": 0.34634397156538854,
+        "mean": 0.10183942606573548,
+        "ece": 0.3589552665134292
+      },
+      "transfer": {
+        "brier": 0.14960638544067453,
+        "mean": 0.4567759844458968,
+        "ece": 0.04283834264477206
+      },
+      "unreachable": {
+        "shots": 50,
+        "rescued": 6,
+        "introduced": 7
+      }
+    },
+    "bb_90": {
+      "paired": {
+        "shots": 32768,
+        "both_failed": 7320,
+        "treatment_only": 202,
+        "control_only": 272,
+        "delta": -0.00213623046875,
+        "ci95_low": -0.0034417450169126314,
+        "ci95_high": -0.0008320467149712388,
+        "p_value": 0.0015017104199251674
+      },
+      "solved": 14814,
+      "wrong": 4404,
+      "calibrated": {
+        "brier": 0.25171913818574376,
+        "mean": 0.03912123166228001,
+        "ece": 0.2583469943581941
+      },
+      "transfer": {
+        "brier": 0.06388535841631912,
+        "mean": 0.34942317930282274,
+        "ece": 0.054847455685981386
+      },
+      "unreachable": {
+        "shots": 3867,
+        "rescued": 217,
+        "introduced": 157
+      }
+    },
+    "bb_144": {
+      "paired": {
+        "shots": 32768,
+        "both_failed": 8048,
+        "treatment_only": 279,
+        "control_only": 320,
+        "delta": -0.001251220703125,
+        "ci95_low": -0.002717591038457168,
+        "ci95_high": 0.00021461157171787679,
+        "p_value": 0.10210443328909552
+      },
+      "solved": 13745,
+      "wrong": 679,
+      "calibrated": {
+        "brier": 0.04646502353255877,
+        "mean": 0.01480137048016022,
+        "ece": 0.034649978660903545
+      },
+      "transfer": {
+        "brier": 0.04111036652477868,
+        "mean": 0.14105244170588274,
+        "ece": 0.09165265996706866
+      },
+      "unreachable": {
+        "shots": 9312,
+        "rescued": 311,
+        "introduced": 273
+      }
+    },
+    "bb_72": {
+      "paired": {
+        "shots": 4096,
+        "both_failed": 64,
+        "treatment_only": 2,
+        "control_only": 5,
+        "delta": -0.000732421875,
+        "ci95_low": -0.002405340848001841,
+        "ci95_high": 0.0008494176496738289,
+        "p_value": 0.453125
+      },
+      "solved": 943,
+      "wrong": 49,
+      "calibrated": {
+        "brier": 0.041569977825070444,
+        "mean": 0.046876716844982326,
+        "ece": 0.016427247071291652
+      },
+      "transfer": {
+        "brier": 0.045605978593158514,
+        "mean": 0.025675951928901368,
+        "ece": 0.035619313418278495
+      },
+      "unreachable": {
+        "shots": 3,
+        "rescued": 0,
+        "introduced": 0
+      }
+    }
+  }
+}

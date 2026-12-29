@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "getqldpc"
-version = "0.8.0"
+version = "0.9.0"
 description = "Getqldpc: Joint Fault-Tolerant Encoding/Syndrome-Extraction Circuit Synthesis and Low-Complexity Degeneracy-Breaking Decoding for QLDPC Codes"
 readme = "README.md"
 license = "Apache-2.0"

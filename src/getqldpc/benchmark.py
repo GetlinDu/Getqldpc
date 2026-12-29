@@ -229,7 +229,8 @@ def evaluate_pipeline_curve(
                             dem_graph, replace(decoder_config, shortlist_size=0,
                                                review_candidates=False, fast_review_ratio=1.0,
                                                fast_posterior_threshold=0., posterior_osd=False,
-                                               calibrate_posterior=False, expansion_threshold=0.),
+                                               calibrate_posterior=False, expansion_threshold=0.,
+                                               transfer_strategy="off"),
                             seed=seed,
                         )
                         fallback._solve_localized_clusters(
@@ -267,6 +268,8 @@ def evaluate_pipeline_curve(
                       or decoder_config.review_candidates or decoder_config.shortlist_size) else None
             if diagnostics is not None and decoder_config.calibrate_posterior:
                 diagnostics["candidate_expansions"] = 0
+                if decoder_config.transfer_strategy != "off":
+                    diagnostics["budget_slots"] = 0
             stages, flags, failed = [], [], []
             decode_seconds = 0.0
 
@@ -374,10 +377,13 @@ def plot_codesign_comparison(
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
 
-    fig = Figure(figsize=(16.5, 5.2), dpi=160)
+    # Keep long method lists from obscuring the curves.
+    many = len(reports) >= 6
+    legend = dict(loc="upper center", bbox_to_anchor=(.5, -.16)) if many else dict(loc="best")
+    fig = Figure(figsize=(16.5, 6.7 if many else 5.2), dpi=160)
     axes = fig.subplots(1, 3)
-    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70", "#983e13", "#732584"]
-    markers = ["s", "^", "o", "D", "v", "P", "X", "h"]
+    colors = ["#d95f02", "#7570b3", "#1b9e77", "#e7298a", "#2466b4", "#007e70", "#983e13", "#732584", "#906900"]
+    markers = ["s", "^", "o", "D", "v", "P", "X", "h", "*"]
 
     # Panel 1: Logical Error Rate vs Physical Error Rate (log-log)
     ax0 = axes[0]
@@ -411,7 +417,8 @@ def plot_codesign_comparison(
     ax0.set_ylabel("Block Logical Error Rate (LER)")
     ax0.set_title("(a) Fault-Tolerant Logical Error Rate")
     ax0.grid(True, which="both", linestyle="--", alpha=0.35)
-    ax0.legend(fontsize=8.5, loc="best")
+    if ax0.has_data():
+        ax0.legend(fontsize=8.5, **legend)
 
     # Panel 2: Pure Message-Passing Convergence Rate & Mean Iterations
     ax1 = axes[1]
@@ -434,7 +441,7 @@ def plot_codesign_comparison(
     ax1.set_title("(b) Matrix-Inversion-Free Convergence")
     ax1.set_ylim(max(0.0, ax1.get_ylim()[0] - 2.0), 100.5)
     ax1.grid(True, which="both", linestyle="--", alpha=0.35)
-    ax1.legend(fontsize=8.5, loc="best")
+    ax1.legend(fontsize=8.5, **legend)
 
     # Panel 3: DEM 4-Cycles & Worst-Case Linear-Algebra Dimension (Tail Complexity)
     ax2 = axes[2]
@@ -476,7 +483,8 @@ def plot_codesign_comparison(
     # Combined legend for bar chart
     h1, l1 = ax2.get_legend_handles_labels()
     h2, l2 = ax2_twin.get_legend_handles_labels()
-    ax2.legend(h1 + h2, l1 + l2, fontsize=8.0, loc="upper right")
+    bar_legend = dict(loc="upper center", bbox_to_anchor=(.5, -.34)) if many else dict(loc="upper right")
+    ax2.legend(h1 + h2, l1 + l2, fontsize=8.0, **bar_legend)
 
     if title:
         fig.suptitle(title, fontsize=12.5, fontweight="bold", y=1.01)
@@ -566,17 +574,20 @@ def save_benchmark_artifacts(
                        if "candidate_expansions" in pt.adaptive_diagnostics
                        or pt.adaptive_diagnostics.get("shortlist_solved") or pt.adaptive_diagnostics.get("review_ambiguous")]
             if reviews:
+                show_budget = any("budget_slots" in pt.adaptive_diagnostics for _, pt in reviews)
                 lines.extend([
                     "", "## 4. Same-syndrome review and bounded OSD", "",
                     "Changes count revised predictions. A change can also introduce a logical error.", "",
-                    "| Pipeline | $p$ | Ambiguous | Changed | Fast changes withheld | Shortlist solved | Candidate expansions |",
-                    "|---|---:|---:|---:|---:|---:|---:|",
+                    "| Pipeline | $p$ | Ambiguous | Changed | Fast changes withheld | Shortlist solved | Candidate expansions |"
+                    + (" Budget slots |" if show_budget else ""),
+                    "|---|---:|---:|---:|---:|---:|---:|" + ("---:|" if show_budget else ""),
                 ])
                 for label, pt in reviews:
                     d = pt.adaptive_diagnostics
                     lines.append(f"| {label} | {pt.p:.4f} | {d['review_ambiguous']} | "
                                  f"{d['review_changed']} | {d['review_withheld']} | {d['shortlist_solved']} | "
-                                 f"{d.get('candidate_expansions', 0)} |")
+                                 f"{d.get('candidate_expansions', 0)} |"
+                                 + (f" {d.get('budget_slots', '—')} |" if show_budget else ""))
 
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return json_path, md_path

@@ -8,10 +8,10 @@
 
 Rather than treating fault-tolerant gate scheduling and belief-propagation decoding as isolated stages, `Getqldpc` searches over parallel CNOT schedule manifolds and sparse coherent encoding pivot spaces that strictly satisfy Heisenberg ancilla non-entanglement invariants. Using the **low-weight hook logical trap spectrum (64-bit Zobrist $W_1\text{–}W_4$ census)** and **probability-weighted 4-cycle distribution** of the spacetime Detector Error Model (DEM) hypergraph as an analytical bridge, it performs two-stage closed-loop joint optimization together with a **cycle-aware horizontally layered serial `Cycle-Relay-LSD` decoder**.
 
-**New in v0.8.0** — [Calibrated decoding](#13-calibrated-decoding-in-v080) reduced block logical errors by **2.55% versus v0.7.0** on 147,456 paired shots across four BB codes and four noise models. Decoding time fell **11.6–29.2%** in all six circuit-level cases. Two abstract noise models cost 1.4–4.1% more time. Add `--calibrated` to evaluate the preset.
+**New in v0.9.0** — [Cross-size risk and fixed-budget search](#14-cross-size-risk-and-fixed-budget-search-in-v090) reduced block failures from **22,285 to 22,132** across 102,400 paired SI1000 shots and cut weighted decoding time by **21.9%** relative to v0.8.0. Gains came from higher noise rates. The measured crossings do not establish a threshold increase. Add `--transfer` to try the new preset.
 
 <p align="center">
-  <img src="results/calibrated_v080/comparison.png" alt="Paired block logical error rates, 95% intervals for changes and decoding times across eight BB code and noise settings" width="1150" />
+  <img src="results/transfer_v090/comparison.png" alt="BB code error curves, finite-size crossings, effective distance estimates and matched timing changes from v0.8 to v0.9" width="1150" />
 </p>
 
 ---
@@ -36,6 +36,7 @@ Rather than treating fault-tolerant gate scheduling and belief-propagation decod
 11. [Fast BP Corrections and Damping in v0.6.0](#11-fast-bp-corrections-and-damping-in-v060)
 12. [Logical-Class Posteriors in v0.7.0](#12-logical-class-posteriors-in-v070)
 13. [Calibrated Decoding in v0.8.0](#13-calibrated-decoding-in-v080)
+14. [Cross-Size Risk and Fixed-Budget Search in v0.9.0](#14-cross-size-risk-and-fixed-budget-search-in-v090)
 
 ---
 
@@ -187,6 +188,9 @@ Getqldpc/
 │       ├── posterior_plot.py       # Three-version accuracy and timing comparison
 │       ├── adaptive_list.py        # Initial OSD risk and selective list expansion
 │       ├── calibrated_plot.py      # Held-out code and noise comparison
+│       ├── transfer.py             # Cross-size risk and span-preserving OSD expansion
+│       ├── scaling.py              # Finite-size crossings and effective distance fits
+│       ├── transfer_plot.py        # SI1000 curves, paired outcomes and risk diagnostics
 │       └── cli.py                  # getqldpc command-line interface entry point
 ├── tests/
 │   ├── test_ablation.py            # Sampling, decoder controls and offline replay
@@ -196,6 +200,8 @@ Getqldpc/
 │   ├── test_guarded_*.py           # Review thresholds, alternative evidence and paired controls
 │   ├── test_posterior_*.py         # Class probabilities, OSD enumeration and study checks
 │   ├── test_calibrated_*.py        # Calibration, expansion, held-out transfer and replay
+│   ├── test_transfer_*.py          # Transfer risks, sampling, budgets, replay and CLI
+│   ├── test_scaling.py             # Log-link fits, sparse data and crossing guards
 │   ├── test_serial_gain.py         # Fixed-gain and sparse residual equivalence
 │   ├── test_bp_review.py           # Alternative logical classes, prior mass and ties
 │   ├── test_shortlist.py           # Reachability, word boundaries and column selection
@@ -214,6 +220,7 @@ Getqldpc/
     ├── guarded_v060/               # Fast BP decisions, damping controls and paired shots
     ├── posterior_v070/             # Calibration, paired outcomes and probability diagnostics
     ├── calibrated_v080/            # Frozen fit, paired shots, risk diagnostics and expansion ablation
+    ├── transfer_v090/              # Cross-size sweep, equal-budget rankings and scaling estimates
     ├── decoder_v020.json
     ├── decoder_v020.png
     ├── bb_36_projective_si1000.md
@@ -272,6 +279,7 @@ Invoke the full pipeline via `uv run getqldpc` (or `getqldpc` inside an activate
 | `--guarded` | Flag | Off | Also evaluate v0.6.0 Relay-LSD and report how many fast BP changes were withheld |
 | `--posterior` | Flag | Off | Also evaluate v0.7.0 Relay-LSD using logical-class probabilities on fast BP exits and OSD lists |
 | `--calibrated` | Flag | Off | Also evaluate v0.8.0 Relay-LSD with calibrated risk estimates and selective OSD expansion |
+| `--transfer` | Flag | Off | Also evaluate v0.9.0 Relay-LSD using cross-size risk and a common OSD search budget |
 | `--workers` | Positive integer | `1` | CPU workers for batch decoding in validation and benchmarking. Batches of 64 shots or fewer run on one worker. |
 | `--val-shots` | Positive integer | `1000` | Common-random-number validation shots per Stage-2 candidate |
 | `--max-shots` | Positive integer | `4000` | Maximum Monte Carlo shots per physical error-rate point in final evaluation |
@@ -869,6 +877,10 @@ uv run python benchmarks/analyze_posterior.py --output-dir results/my_posterior
 
 ## 13. Calibrated Decoding in v0.8.0
 
+<p align="center">
+  <img src="results/calibrated_v080/comparison.png" alt="Paired block logical error rates, 95% intervals for changes and decoding times across eight BB code and noise settings" width="1150" />
+</p>
+
 ### 13.1 What changes a decision
 
 A list can assign nearly all its mass to one logical class and still miss a cheaper explanation outside the list. v0.8.0 estimates the probability that the current class is wrong **before** changing the decision. The [fit](benchmarks/calibrate_risk.py) uses only the [v0.7.0 archive](results/posterior_v070) of BB-36 and BB-72 under SI1000. We froze the [coefficients](results/calibrated_v080/calibration.json) and the 0.12 expansion cutoff before the comparison. The decoder needs only the syndrome, graph and BP state at inference time.
@@ -937,4 +949,102 @@ uv run python benchmarks/calibrate_risk.py --workers 8 --output-dir results/my_c
 uv run python benchmarks/compare_calibrated.py --v070 getqldpc-0.7.0-py3-none-any.whl --workers 8 --output-dir results/my_calibrated
 uv run python benchmarks/analyze_calibrated.py --output-dir results/my_calibrated
 uv run python benchmarks/ablate_expansion.py --workers 8 --output-dir results/my_calibrated
+```
+
+---
+
+## 14. Cross-Size Risk and Fixed-Budget Search in v0.9.0
+
+### 14.1 Paired comparison with v0.8.0
+
+The [SI1000 sweep](benchmarks/compare_transfer.py) uses 4,096 shots per setting, with the archived depth-7 schedule, projective Z preparation and three syndrome rounds. BB-36, BB-90 and BB-144 each cover physical error rates of 0.20%, 0.28%, 0.34%, 0.40%, 0.50%, 0.65%, 0.80% and 1.00%. BB-72 contributes a single check at 0.30%. We ran the [v0.8.0 wheel](https://github.com/GetlinDu/Getqldpc/tree/3a72ffedd12d2e0086c10e316e88cc981ec13cf8) and the new preset on the same shots, using two Relay seeds per setting and four independent 512-shot batches per seed. The [report](results/transfer_v090/report.json) records the wheel digest, configurations, seeds and timings.
+
+| Code | Shots | Failures v0.8 → v0.9 | Rescued / introduced | µs per shot v0.8 → v0.9 |
+|:--|--:|--:|--:|--:|
+| BB-36 | 32,768 | 6,256 → 6,217 | 258 / 219 | 135.5 → 110.3 |
+| BB-72 | 4,096 | 69 → 66 | 5 / 2 | 230.7 → 182.0 |
+| BB-90 | 32,768 | 7,592 → 7,522 | 272 / 202 | 517.7 → 421.1 |
+| BB-144 | 32,768 | 8,368 → 8,327 | 320 / 279 | 980.2 → 743.5 |
+| **All** | **102,400** | **22,285 → 22,132** | **855 / 702** | **531.9 → 415.3** |
+
+**Accuracy depends on the noise range.** For this mix of rates, block LER fell from 21.7627% to 21.6133%, a **0.69% relative reduction**. The paired difference was −0.1494 percentage points (Newcombe 95% CI −0.2250 to −0.0739, two-sided exact McNemar p = 0.000116). No individual setting reached 0.05 after Holm adjustment across 25 tests. The three swept codes had **five more** failures at or below 0.40% (748 → 753, p = 0.733) and **155 fewer** above 0.40% (21,468 → 21,313). The BB-72 check accounted for the other three rescues. All net gains came from post-processing. Fast BP decisions were identical. The high aggregate LER reflects the deliberate inclusion of rates above the observed crossings.
+
+**Speed.** Each timed batch ran in both version orders, alternating the starting version between Relay seeds. Each setting uses the median of four warm, untraced 512-shot calls to `decode_batch`. The table averages those medians by shot count. v0.9.0 used **21.9% less time overall**, with reductions of 13.2–26.7% across the 25 settings. This measures throughput on an Intel Core i9-14900KF with eight workers on logical CPUs 0, 2, …, 14. It excludes sampling, graph construction, basis selection, JIT compilation and verification. Serial BP now updates its two minima with min/max operations while retaining the first index on ties.
+
+### 14.2 Finite-size crossings and effective distance
+
+All three pairs reversed their block-LER ordering between **0.50% and 0.65%**. The [analysis](src/getqldpc/scaling.py) linearly interpolates the difference in block LER against log physical error rate within a unique sign-changing bracket. It flags ambiguity when the pointwise Wilson intervals overlap at a bracket endpoint.
+
+| Pair | Crossing v0.8 | Crossing v0.9 | Paired bootstrap range for the change, percentage points |
+|:--|--:|--:|--:|
+| BB-36 / BB-90 | 0.560% | 0.569% | [−0.00004, +0.02153] |
+| BB-36 / BB-144 | 0.553% | 0.557% | [−0.00101, +0.00979] |
+| BB-90 / BB-144 | 0.543% | 0.542% (uncertain) | [−0.01433, +0.01146] |
+
+For each cell, 5,000 paired bootstrap draws resample the four joint failure outcomes. The table shows the 2.5th and 97.5th percentiles of the crossing shift among draws that retained both crossings in the measured bracket (4,999, 5,000 and 4,990 draws respectively). **All ranges include zero.** The finite-size crossings describe this schedule, these code sizes and a fixed round count. They cannot establish an asymptotic threshold or an increase in threshold.
+
+We fit $P_{\mathrm{block}}=A p^s$ by binomial maximum likelihood on the four points through 0.40%, including zero failures. We report $d_{\mathrm{eff}}=2s$ for the even-distance presets, with 95% profile-likelihood intervals.
+
+| Code | v0.8 estimate | v0.9 estimate |
+|:--|--:|--:|
+| BB-36 | 7.45 [6.41, 8.54] | 7.19 [6.17, 8.27] |
+| BB-90 | 10.58 [8.57, 12.79] | 10.67 [8.64, 12.91] |
+| BB-144 | 14.44 [11.27, 18.06] | 13.27 [10.40, 16.52] |
+
+These are finite-window slope estimates and can exceed the nominal code distance. BB-144 had zero failures at 0.20% in both versions. Its interval is wide. The data provide no clear evidence of an effective-distance gain.
+
+### 14.3 Transfer of risk estimates
+
+The [training script](benchmarks/calibrate_transfer.py) generated 61,440 independent SI1000 shots on BB-36, BB-72 and BB-90 at five rates (0.25%, 0.40%, 0.60%, 0.80%, 1.00%). The [frozen logistic fit](results/transfer_v090/calibration.json) used the 32,131 solved initial lists. Its features are the log odds of the initial list's error mass, standardized cost, log detector count relative to 108, log expected cost per detector, and active detector count divided by the square root of detector count. We chose the search rule on separate development shots and held **BB-144 out of fitting and strategy selection**. The calibration and comparison use disjoint sampler and Relay seeds.
+
+The [diagnostics](results/transfer_v090/diagnostics.json) score both versions against the same initial logical decision, before changing candidates. Brier score is the mean squared probability error. Expected calibration error (ECE) is the count-weighted mean absolute gap between predicted and observed error rates across ten equal-width probability bins.
+
+- Across 42,236 solved first lists, Brier score fell from **0.20876 to 0.08191** and ECE from **21.03% to 4.65%**.
+- On BB-144, Brier score improved from 0.04647 to 0.04111, but ECE rose from 3.46% to 9.17%. The model predicted 14.11% mean risk against 4.94% observed. On the single BB-72 setting, both scores worsened. The new risk estimate can overstate uncertainty on an unseen code size.
+- Neither score includes the 13,232 infeasible first lists. Those shots contributed 534 rescues and 437 new errors relative to v0.8.0.
+
+<p align="center">
+  <img src="results/transfer_v090/diagnostics.png" alt="First-list probability scores and block failures under three rankings with equal per-shot OSD assignment counts" width="1150" />
+</p>
+
+### 14.4 Equal-budget candidate search
+
+The [transfer preset](src/getqldpc/transfer.py) keeps the initial 256-column list. It expands when that list cannot explain the syndrome, its estimated error risk reaches 0.35, or its cost exceeds 1.5 times the expected prior cost. The expanded set includes a cheap full-rank column basis of the detector matrix to preserve the span of every valid syndrome. With $m$ detector rows, the default width is $\max(384,m+96)$ plus $2m$ if the initial list was infeasible, capped at the number of faults. All strategies fill remaining positions by the same BP-plus-prior score.
+
+The [budget comparison](benchmarks/compare_budget.py) changes only pivot and free-column order within that set. With $f$ free columns, the zero, single, pair and triple assignments total
+
+$
+1+\min(f,240)+\binom{\min(f,80)}{2}+\binom{\min(f,32)}{3}.
+$
+
+We verified equal counts on **every shot**, for a total of **244,426,579** assignments per strategy across **29,357** expansions. This fixes the candidate budget before weight pruning. Actual CPU time can vary with elimination and pruning. The version timing comparison in Section 14.1 is a separate experiment.
+
+| Ranking | Expansion score | Block failures | Difference vs balanced |
+|:--|:--|--:|--:|
+| `bp` | BP posterior | 22,329 | +197 |
+| `balanced` | BP if the initial list solved, prior-heavy otherwise | 22,132 | 0 |
+| `prior` | BP posterior plus three times the prior LLR | 22,122 | −10 |
+
+The preset keeps the cheaper representative of the two lists. The [matched outcomes](results/transfer_v090/budget.json) favor the balanced rule over pure BP (exact paired p = 5.55 × 10⁻¹¹). Fixed prior-heavy ranking had the lowest count overall, with a small difference from balanced (p = 0.725). We retained the preset selected before the test. The version comparison combines risk calibration, list construction and ranking, so it cannot isolate the effect of calibration alone.
+
+### 14.5 Reproduce and inspect
+
+Use `--transfer` to add the preset to a normal run or call `make_transfer_relay_lsd_config(strategy="balanced")`. Existing presets remain available. With `trace=True`, `shot_probe_risk` records the risk of the original OSD solution (−1 if unavailable) and `shot_budget_slots` gives the per-shot assignment count on the expanded list. The [paired shots](results/transfer_v090/shots.npz) and [alternative predictions](results/transfer_v090/budget.npz) are archived. In BB-144 at 0.65% (cell 21), shot 6 was rescued and shot 46 was harmed.
+
+```bash
+uv run getqldpc --code bb_36 --calibrated --transfer --workers 8 --output-dir results/my_run
+uv run getqldpc-ablation replay --output-dir results/transfer_v090 --workers 8 --all-shots
+uv run getqldpc-ablation replay --output-dir results/transfer_v090 --cell 21 --shot 6
+uv run getqldpc-ablation replay --output-dir results/transfer_v090 --cell 21 --shot 46
+uv run getqldpc-ablation plot --output-dir results/transfer_v090
+```
+
+To repeat the experiment, build a trusted wheel with `uv build --wheel` in a separate [v0.8.0 checkout](https://github.com/GetlinDu/Getqldpc/tree/3a72ffedd12d2e0086c10e316e88cc981ec13cf8) and copy it here. The first command reproduces the coefficients for inspection. The decoder uses the frozen values in the package. Stim samples may differ across builds.
+
+```bash
+uv run python benchmarks/calibrate_transfer.py --workers 8 --output-dir results/my_transfer
+uv run python benchmarks/compare_transfer.py --v080 getqldpc-0.8.0-py3-none-any.whl --workers 8 --output-dir results/my_transfer
+uv run python benchmarks/analyze_transfer.py --output-dir results/my_transfer
+uv run python benchmarks/compare_budget.py --workers 8 --output-dir results/my_transfer
+uv run getqldpc-ablation plot --output-dir results/my_transfer
 ```

@@ -125,6 +125,8 @@ def _trace_arrays(pred, t):
     if getattr(t, "shot_fast_alternative", None):
         trace["alternative"] = np.asarray(t.shot_fast_alternative, dtype=float)
         trace["error_probability"] = np.asarray(t.shot_fast_error_probability, dtype=float)
+    if getattr(t, "shot_budget_slots", None):
+        trace["budget_slots"] = np.asarray(t.shot_budget_slots, dtype=np.int64)
     if getattr(t, "shot_expanded", None):
         trace["expanded"] = np.asarray(t.shot_expanded, dtype=np.bool_)
         trace["probe_label"] = np.asarray(t.shot_probe_label, dtype=np.uint64)
@@ -352,6 +354,8 @@ def replay(
                     keys.extend(("alternative", "error_probability"))
                 if report["configs"][name].get("calibrate_posterior"):
                     keys.extend(("expanded", "probe_label", "probe_raw_risk", "probe_risk"))
+                if report["configs"][name].get("transfer_strategy", "off") != "off":
+                    keys.append("budget_slots")
                 stored = {key: data[prefix + name + "_" + key] for key in keys}
                 for key, values in stored.items():
                     shape = truth.shape if key == "pred" else (cell["shots"],)
@@ -412,6 +416,8 @@ def replay(
                         ratio = float(actual["fast_ratio"][0])
                         result["decoders"][name]["fast_review_ratio"] = ratio
                         result["decoders"][name]["review_withheld"] = ratio > 0 and not bool(actual["changed"][0])
+                    if "budget_slots" in actual:
+                        result["decoders"][name]["budget_slots"] = int(actual["budget_slots"][0])
                     if "expanded" in actual:
                         for key in ("expanded", "probe_label", "probe_raw_risk", "probe_risk"):
                             result["decoders"][name][key] = actual[key][0].item()
@@ -460,7 +466,16 @@ def main(argv: list[str] | None = None) -> int:
             from .ablation_plot import plot_ablation
 
             report = run_ablation(**args) if action == "run" else _load_report(directory)
-            if report.get("study") == "calibrated":
+            if report.get("study") == "transfer":
+                from .transfer_plot import plot_diagnostics, plot_report
+                plot_report(report, directory / "comparison.png")
+                paths = [directory / f"{name}.json" for name in ("diagnostics", "budget")]
+                if all(p.exists() for p in paths):
+                    scores, budget = (json.loads(p.read_text(encoding="utf-8")) for p in paths)
+                    if scores["shots_sha256"] != report["shots_sha256"]:
+                        raise ValueError("Risk diagnostics belong to a different set of shots")
+                    plot_diagnostics(scores, budget, directory / "diagnostics.png")
+            elif report.get("study") == "calibrated":
                 from .calibrated_plot import plot_report
                 plot_report(report, directory / "comparison.png")
             elif report.get("study") == "posterior":

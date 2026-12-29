@@ -54,3 +54,27 @@ def test_serial_row_matches_direct_exclusion(clip, inputs):
         others = np.delete(clipped, idx)
         sign = 1 if np.count_nonzero(others < 0) % 2 else -1
         assert messages[idx] == .75 * sign * .75 * min(abs(others))
+
+
+@pytest.mark.parametrize("tied", [False, True])
+def test_large_row_two_minima_with_nonzero_incoming_messages(tied):
+    n = 257
+    inputs = np.linspace(-128., -2., n)
+    inputs[102] = .375
+    inputs[-2] = -.375 if tied else -.5
+    old = np.arange(n) / 16.
+    messages = old.copy()
+    post = inputs + old
+    gains = np.full(n, .85)
+    _bp_serial_nms_leg(
+        1, n, np.array([0, n]), np.arange(n), np.array([0]), gains,
+        np.array([1], np.uint8), 1, .2, 35., messages, np.empty(n), post,
+        np.empty(n, np.uint8), (gains, 2, np.zeros(2, np.int64), True),
+    )
+    expected = np.empty(n)
+    for i in range(n):
+        others = np.delete(inputs, i)
+        sign = 1 if np.count_nonzero(others < 0) % 2 else -1
+        expected[i] = sign * (.85 * np.min(np.abs(others))) * .8 + .2 * old[i]
+    np.testing.assert_array_equal(messages, expected)
+    np.testing.assert_array_equal(post, (inputs + old) + (expected - old))

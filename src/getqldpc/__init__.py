@@ -19,6 +19,7 @@ from .decoder import (
     make_guarded_relay_lsd_config,
     make_posterior_relay_lsd_config,
     make_calibrated_relay_lsd_config,
+    make_transfer_relay_lsd_config,
 )
 from .dem_analysis import DEMHypergraph, DEMTopologicalReport, analyze_dem_topology
 from .encoding import (
@@ -29,7 +30,7 @@ from .encoding import (
     synthesize_coherent_encoder,
 )
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "__version__",
@@ -56,6 +57,7 @@ __all__ = [
     "make_guarded_relay_lsd_config",
     "make_posterior_relay_lsd_config",
     "make_calibrated_relay_lsd_config",
+    "make_transfer_relay_lsd_config",
     "CoDesignConfig",
     "CoDesignResult",
     "JointCircuitDecoderOptimizer",

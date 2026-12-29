@@ -1,0 +1,1344 @@
+{
+  "shots_sha256": "ffc3cc8043545d6c34d9f90ef0e9cd6727309731753b57cb90819e64049be915",
+  "budget_sha256": "c647227dd11f62de95296f3eb251aa0bcec27cc43f2fa3ca896ad9367449450c",
+  "default": "balanced",
+  "strategies": [
+    "bp",
+    "balanced",
+    "prior"
+  ],
+  "cells": [
+    {
+      "index": 0,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.002,
+      "shots": 4096,
+      "expanded": 145,
+      "budget_slots": 1212345,
+      "decoders": {
+        "bp": {
+          "failures": 18,
+          "ler": 0.00439453125
+        },
+        "balanced": {
+          "failures": 18,
+          "ler": 0.00439453125
+        },
+        "prior": {
+          "failures": 18,
+          "ler": 0.00439453125
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 18,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.001044660913836981,
+          "ci95_high": 0.00104466091383698,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 17,
+          "treatment_only": 1,
+          "control_only": 1,
+          "delta": 0.0,
+          "ci95_low": -0.0012445179486808328,
+          "ci95_high": 0.0012445179486808328,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 1,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.0028,
+      "shots": 4096,
+      "expanded": 237,
+      "budget_slots": 1981557,
+      "decoders": {
+        "bp": {
+          "failures": 67,
+          "ler": 0.016357421875
+        },
+        "balanced": {
+          "failures": 67,
+          "ler": 0.016357421875
+        },
+        "prior": {
+          "failures": 68,
+          "ler": 0.0166015625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 67,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010247819549979548,
+          "ci95_high": 0.0010247819549979566,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 62,
+          "treatment_only": 6,
+          "control_only": 5,
+          "delta": 0.000244140625,
+          "ci95_low": -0.0016313374057011793,
+          "ci95_high": 0.002145342514721334,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 2,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.0034,
+      "shots": 4096,
+      "expanded": 290,
+      "budget_slots": 2424690,
+      "decoders": {
+        "bp": {
+          "failures": 134,
+          "ler": 0.03271484375
+        },
+        "balanced": {
+          "failures": 134,
+          "ler": 0.03271484375
+        },
+        "prior": {
+          "failures": 137,
+          "ler": 0.033447265625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 134,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.000997774734175033,
+          "ci95_high": 0.000997774734175033,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 128,
+          "treatment_only": 9,
+          "control_only": 6,
+          "delta": 0.000732421875,
+          "ci95_low": -0.0013476506001215095,
+          "ci95_high": 0.0028592914051088275,
+          "p_value": 0.6072387695312499
+        }
+      }
+    },
+    {
+      "index": 3,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.004,
+      "shots": 4096,
+      "expanded": 300,
+      "budget_slots": 2508300,
+      "decoders": {
+        "bp": {
+          "failures": 232,
+          "ler": 0.056640625
+        },
+        "balanced": {
+          "failures": 233,
+          "ler": 0.056884765625
+        },
+        "prior": {
+          "failures": 234,
+          "ler": 0.05712890625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 232,
+          "treatment_only": 0,
+          "control_only": 1,
+          "delta": -0.000244140625,
+          "ci95_low": -0.0013262717971762891,
+          "ci95_high": 0.0008159113491295843,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 225,
+          "treatment_only": 9,
+          "control_only": 8,
+          "delta": 0.000244140625,
+          "ci95_low": -0.00194301262685027,
+          "ci95_high": 0.0024417973747762685,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 4,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.005,
+      "shots": 4096,
+      "expanded": 413,
+      "budget_slots": 3453093,
+      "decoders": {
+        "bp": {
+          "failures": 519,
+          "ler": 0.126708984375
+        },
+        "balanced": {
+          "failures": 519,
+          "ler": 0.126708984375
+        },
+        "prior": {
+          "failures": 514,
+          "ler": 0.12548828125
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 518,
+          "treatment_only": 1,
+          "control_only": 1,
+          "delta": 0.0,
+          "ci95_low": -0.0010842535055998071,
+          "ci95_high": 0.0010842535055998071,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 499,
+          "treatment_only": 15,
+          "control_only": 20,
+          "delta": -0.001220703125,
+          "ci95_low": -0.004184059891038018,
+          "ci95_high": 0.0017234281247367148,
+          "p_value": 0.4995598332025112
+        }
+      }
+    },
+    {
+      "index": 5,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.0065,
+      "shots": 4096,
+      "expanded": 1164,
+      "budget_slots": 9732204,
+      "decoders": {
+        "bp": {
+          "failures": 1053,
+          "ler": 0.257080078125
+        },
+        "balanced": {
+          "failures": 1053,
+          "ler": 0.257080078125
+        },
+        "prior": {
+          "failures": 1057,
+          "ler": 0.258056640625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 1053,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0006602880959940767,
+          "ci95_high": 0.0006602880959940767,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 1000,
+          "treatment_only": 57,
+          "control_only": 53,
+          "delta": 0.0009765625,
+          "ci95_low": -0.004081544747032085,
+          "ci95_high": 0.006037194297629697,
+          "p_value": 0.7750029828306251
+        }
+      }
+    },
+    {
+      "index": 6,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.008,
+      "shots": 4096,
+      "expanded": 2186,
+      "budget_slots": 18277146,
+      "decoders": {
+        "bp": {
+          "failures": 1666,
+          "ler": 0.40673828125
+        },
+        "balanced": {
+          "failures": 1668,
+          "ler": 0.4072265625
+        },
+        "prior": {
+          "failures": 1678,
+          "ler": 0.40966796875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 1665,
+          "treatment_only": 1,
+          "control_only": 3,
+          "delta": -0.00048828125,
+          "ci95_low": -0.0015722008395575545,
+          "ci95_high": 0.0005947619041758586,
+          "p_value": 0.625
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 1593,
+          "treatment_only": 85,
+          "control_only": 75,
+          "delta": 0.00244140625,
+          "ci95_low": -0.003629368437830816,
+          "ci95_high": 0.008512012747014987,
+          "p_value": 0.47688215872526785
+        }
+      }
+    },
+    {
+      "index": 7,
+      "code": "bb_36",
+      "noise": "si1000",
+      "p": 0.01,
+      "shots": 4096,
+      "expanded": 3191,
+      "budget_slots": 26679951,
+      "decoders": {
+        "bp": {
+          "failures": 2529,
+          "ler": 0.617431640625
+        },
+        "balanced": {
+          "failures": 2525,
+          "ler": 0.616455078125
+        },
+        "prior": {
+          "failures": 2531,
+          "ler": 0.617919921875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 2525,
+          "treatment_only": 4,
+          "control_only": 0,
+          "delta": 0.0009765625,
+          "ci95_low": -0.00011331292082660395,
+          "ci95_high": 0.002069255122811901,
+          "p_value": 0.125
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 2440,
+          "treatment_only": 91,
+          "control_only": 85,
+          "delta": 0.00146484375,
+          "ci95_low": -0.004901860740705676,
+          "ci95_high": 0.007831672563575908,
+          "p_value": 0.7063708402623416
+        }
+      }
+    },
+    {
+      "index": 8,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.002,
+      "shots": 4096,
+      "expanded": 143,
+      "budget_slots": 1178787,
+      "decoders": {
+        "bp": {
+          "failures": 4,
+          "ler": 0.0009765625
+        },
+        "balanced": {
+          "failures": 4,
+          "ler": 0.0009765625
+        },
+        "prior": {
+          "failures": 4,
+          "ler": 0.0009765625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 4,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010503593955209548,
+          "ci95_high": 0.0010503593955209548,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 4,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010503593955209548,
+          "ci95_high": 0.0010503593955209548,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 9,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.0028,
+      "shots": 4096,
+      "expanded": 132,
+      "budget_slots": 1090354,
+      "decoders": {
+        "bp": {
+          "failures": 17,
+          "ler": 0.004150390625
+        },
+        "balanced": {
+          "failures": 14,
+          "ler": 0.00341796875
+        },
+        "prior": {
+          "failures": 14,
+          "ler": 0.00341796875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 14,
+          "treatment_only": 3,
+          "control_only": 0,
+          "delta": 0.000732421875,
+          "ci95_low": -0.0004804997244438928,
+          "ci95_high": 0.002175955844196483,
+          "p_value": 0.25
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 14,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010462882173313027,
+          "ci95_high": 0.0010462882173313027,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 10,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.0034,
+      "shots": 4096,
+      "expanded": 172,
+      "budget_slots": 1424672,
+      "decoders": {
+        "bp": {
+          "failures": 49,
+          "ler": 0.011962890625
+        },
+        "balanced": {
+          "failures": 48,
+          "ler": 0.01171875
+        },
+        "prior": {
+          "failures": 49,
+          "ler": 0.011962890625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 45,
+          "treatment_only": 4,
+          "control_only": 3,
+          "delta": 0.000244140625,
+          "ci95_low": -0.0013709140930698055,
+          "ci95_high": 0.0018949545921122088,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 48,
+          "treatment_only": 1,
+          "control_only": 0,
+          "delta": 0.000244140625,
+          "ci95_low": -0.0008666553264982096,
+          "ci95_high": 0.0014080422175830548,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 11,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.004,
+      "shots": 4096,
+      "expanded": 237,
+      "budget_slots": 1969113,
+      "decoders": {
+        "bp": {
+          "failures": 109,
+          "ler": 0.026611328125
+        },
+        "balanced": {
+          "failures": 113,
+          "ler": 0.027587890625
+        },
+        "prior": {
+          "failures": 112,
+          "ler": 0.02734375
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 105,
+          "treatment_only": 4,
+          "control_only": 8,
+          "delta": -0.0009765625,
+          "ci95_low": -0.0029530700320634703,
+          "ci95_high": 0.0009233801438430329,
+          "p_value": 0.3876953125
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 112,
+          "treatment_only": 0,
+          "control_only": 1,
+          "delta": -0.000244140625,
+          "ci95_low": -0.0013752721528050235,
+          "ci95_high": 0.000852985456467773,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 12,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.005,
+      "shots": 4096,
+      "expanded": 614,
+      "budget_slots": 5099860,
+      "decoders": {
+        "bp": {
+          "failures": 400,
+          "ler": 0.09765625
+        },
+        "balanced": {
+          "failures": 381,
+          "ler": 0.093017578125
+        },
+        "prior": {
+          "failures": 379,
+          "ler": 0.092529296875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 368,
+          "treatment_only": 32,
+          "control_only": 13,
+          "delta": 0.004638671875,
+          "ci95_low": 0.0013529608597844123,
+          "ci95_high": 0.0080089852877077,
+          "p_value": 0.006608822842281368
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 376,
+          "treatment_only": 3,
+          "control_only": 5,
+          "delta": -0.00048828125,
+          "ci95_low": -0.0021230803206087863,
+          "ci95_high": 0.0011270439528365678,
+          "p_value": 0.7265625
+        }
+      }
+    },
+    {
+      "index": 13,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.0065,
+      "shots": 4096,
+      "expanded": 1846,
+      "budget_slots": 15309356,
+      "decoders": {
+        "bp": {
+          "failures": 1228,
+          "ler": 0.2998046875
+        },
+        "balanced": {
+          "failures": 1194,
+          "ler": 0.29150390625
+        },
+        "prior": {
+          "failures": 1182,
+          "ler": 0.28857421875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 1169,
+          "treatment_only": 59,
+          "control_only": 25,
+          "delta": 0.00830078125,
+          "ci95_low": 0.0038903325178756597,
+          "ci95_high": 0.01272800120551457,
+          "p_value": 0.00026645108697203506
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 1175,
+          "treatment_only": 7,
+          "control_only": 19,
+          "delta": -0.0029296875,
+          "ci95_low": -0.005450454550638216,
+          "ci95_high": -0.0004213037156163106,
+          "p_value": 0.028959274291992188
+        }
+      }
+    },
+    {
+      "index": 14,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.008,
+      "shots": 4096,
+      "expanded": 3024,
+      "budget_slots": 25061380,
+      "decoders": {
+        "bp": {
+          "failures": 2376,
+          "ler": 0.580078125
+        },
+        "balanced": {
+          "failures": 2347,
+          "ler": 0.572998046875
+        },
+        "prior": {
+          "failures": 2335,
+          "ler": 0.570068359375
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 2304,
+          "treatment_only": 72,
+          "control_only": 43,
+          "delta": 0.007080078125,
+          "ci95_low": 0.0019311585678063103,
+          "ci95_high": 0.012228555711002568,
+          "p_value": 0.008735108684333172
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 2319,
+          "treatment_only": 16,
+          "control_only": 28,
+          "delta": -0.0029296875,
+          "ci95_low": -0.006139895844064852,
+          "ci95_high": 0.00028003197471457037,
+          "p_value": 0.09614175442061423
+        }
+      }
+    },
+    {
+      "index": 15,
+      "code": "bb_90",
+      "noise": "si1000",
+      "p": 0.01,
+      "shots": 4096,
+      "expanded": 3763,
+      "budget_slots": 31159761,
+      "decoders": {
+        "bp": {
+          "failures": 3431,
+          "ler": 0.837646484375
+        },
+        "balanced": {
+          "failures": 3421,
+          "ler": 0.835205078125
+        },
+        "prior": {
+          "failures": 3417,
+          "ler": 0.834228515625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 3394,
+          "treatment_only": 37,
+          "control_only": 27,
+          "delta": 0.00244140625,
+          "ci95_low": -0.00145484648745181,
+          "ci95_high": 0.006358165258620608,
+          "p_value": 0.26043547657665356
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 3404,
+          "treatment_only": 13,
+          "control_only": 17,
+          "delta": -0.0009765625,
+          "ci95_low": -0.0037182109898375947,
+          "ci95_high": 0.0017531273527306287,
+          "p_value": 0.5846647117286922
+        }
+      }
+    },
+    {
+      "index": 16,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.002,
+      "shots": 4096,
+      "expanded": 120,
+      "budget_slots": 987036,
+      "decoders": {
+        "bp": {
+          "failures": 0,
+          "ler": 0.0
+        },
+        "balanced": {
+          "failures": 0,
+          "ler": 0.0
+        },
+        "prior": {
+          "failures": 0,
+          "ler": 0.0
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 0,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0009369774073651883,
+          "ci95_high": 0.0009369774073651883,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 0,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0009369774073651883,
+          "ci95_high": 0.0009369774073651883,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 17,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.0028,
+      "shots": 4096,
+      "expanded": 92,
+      "budget_slots": 759138,
+      "decoders": {
+        "bp": {
+          "failures": 8,
+          "ler": 0.001953125
+        },
+        "balanced": {
+          "failures": 9,
+          "ler": 0.002197265625
+        },
+        "prior": {
+          "failures": 9,
+          "ler": 0.002197265625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 8,
+          "treatment_only": 0,
+          "control_only": 1,
+          "delta": -0.000244140625,
+          "ci95_low": -0.0014539420546211559,
+          "ci95_high": 0.0008473628650795891,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 9,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.001048323286916803,
+          "ci95_high": 0.001048323286916803,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 18,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.0034,
+      "shots": 4096,
+      "expanded": 106,
+      "budget_slots": 880608,
+      "decoders": {
+        "bp": {
+          "failures": 31,
+          "ler": 0.007568359375
+        },
+        "balanced": {
+          "failures": 30,
+          "ler": 0.00732421875
+        },
+        "prior": {
+          "failures": 30,
+          "ler": 0.00732421875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 28,
+          "treatment_only": 3,
+          "control_only": 2,
+          "delta": 0.000244140625,
+          "ci95_low": -0.0012223440078167167,
+          "ci95_high": 0.0017601227886194068,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 30,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010397830479042921,
+          "ci95_high": 0.001039783047904293,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 19,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.004,
+      "shots": 4096,
+      "expanded": 268,
+      "budget_slots": 2229018,
+      "decoders": {
+        "bp": {
+          "failures": 82,
+          "ler": 0.02001953125
+        },
+        "balanced": {
+          "failures": 83,
+          "ler": 0.020263671875
+        },
+        "prior": {
+          "failures": 83,
+          "ler": 0.020263671875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 75,
+          "treatment_only": 7,
+          "control_only": 8,
+          "delta": -0.000244140625,
+          "ci95_low": -0.002368237832916552,
+          "ci95_high": 0.0018595371794820682,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 83,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.0010183137065082372,
+          "ci95_high": 0.001018313706508234,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 20,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.005,
+      "shots": 4096,
+      "expanded": 892,
+      "budget_slots": 7413576,
+      "decoders": {
+        "bp": {
+          "failures": 325,
+          "ler": 0.079345703125
+        },
+        "balanced": {
+          "failures": 312,
+          "ler": 0.076171875
+        },
+        "prior": {
+          "failures": 310,
+          "ler": 0.07568359375
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 289,
+          "treatment_only": 36,
+          "control_only": 23,
+          "delta": 0.003173828125,
+          "ci95_low": -0.0005834584060102305,
+          "ci95_high": 0.006990429234774586,
+          "p_value": 0.11747735024505848
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 310,
+          "treatment_only": 0,
+          "control_only": 2,
+          "delta": -0.00048828125,
+          "ci95_low": -0.0016524917315608838,
+          "ci95_high": 0.000642983264123181,
+          "p_value": 0.5
+        }
+      }
+    },
+    {
+      "index": 21,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.0065,
+      "shots": 4096,
+      "expanded": 2351,
+      "budget_slots": 19582743,
+      "decoders": {
+        "bp": {
+          "failures": 1394,
+          "ler": 0.34033203125
+        },
+        "balanced": {
+          "failures": 1350,
+          "ler": 0.32958984375
+        },
+        "prior": {
+          "failures": 1350,
+          "ler": 0.32958984375
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 1283,
+          "treatment_only": 111,
+          "control_only": 67,
+          "delta": 0.0107421875,
+          "ci95_low": 0.004347236950385046,
+          "ci95_high": 0.017143254601141005,
+          "p_value": 0.001206009053575176
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 1349,
+          "treatment_only": 1,
+          "control_only": 1,
+          "delta": 0.0,
+          "ci95_low": -0.0008878295900036694,
+          "ci95_high": 0.0008878295900036694,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 22,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.008,
+      "shots": 4096,
+      "expanded": 3465,
+      "budget_slots": 28904211,
+      "decoders": {
+        "bp": {
+          "failures": 2728,
+          "ler": 0.666015625
+        },
+        "balanced": {
+          "failures": 2705,
+          "ler": 0.660400390625
+        },
+        "prior": {
+          "failures": 2704,
+          "ler": 0.66015625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 2611,
+          "treatment_only": 117,
+          "control_only": 94,
+          "delta": 0.005615234375,
+          "ci95_low": -0.0013520713685514427,
+          "ci95_high": 0.012584914488640696,
+          "p_value": 0.1296923596836744
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 2703,
+          "treatment_only": 1,
+          "control_only": 2,
+          "delta": -0.000244140625,
+          "ci95_low": -0.0012474728127234843,
+          "ci95_high": 0.0007576938151821221,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 23,
+      "code": "bb_144",
+      "noise": "si1000",
+      "p": 0.01,
+      "shots": 4096,
+      "expanded": 4008,
+      "budget_slots": 33465072,
+      "decoders": {
+        "bp": {
+          "failures": 3863,
+          "ler": 0.943115234375
+        },
+        "balanced": {
+          "failures": 3838,
+          "ler": 0.93701171875
+        },
+        "prior": {
+          "failures": 3838,
+          "ler": 0.93701171875
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 3805,
+          "treatment_only": 58,
+          "control_only": 33,
+          "delta": 0.006103515625,
+          "ci95_low": 0.0014999311683881683,
+          "ci95_high": 0.010813838477313424,
+          "p_value": 0.011456340539425666
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 3836,
+          "treatment_only": 2,
+          "control_only": 2,
+          "delta": 0.0,
+          "ci95_low": -0.0013470094001381764,
+          "ci95_high": 0.0013470094001381764,
+          "p_value": 1.0
+        }
+      }
+    },
+    {
+      "index": 24,
+      "code": "bb_72",
+      "noise": "si1000",
+      "p": 0.003,
+      "shots": 4096,
+      "expanded": 198,
+      "budget_slots": 1642608,
+      "decoders": {
+        "bp": {
+          "failures": 66,
+          "ler": 0.01611328125
+        },
+        "balanced": {
+          "failures": 66,
+          "ler": 0.01611328125
+        },
+        "prior": {
+          "failures": 69,
+          "ler": 0.016845703125
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 66,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.001025186600955932,
+          "ci95_high": 0.0010251866009559304,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 65,
+          "treatment_only": 4,
+          "control_only": 1,
+          "delta": 0.000732421875,
+          "ci95_low": -0.0006970785046990784,
+          "ci95_high": 0.0022629062769260514,
+          "p_value": 0.375
+        }
+      }
+    }
+  ],
+  "pooled": {
+    "shots": 102400,
+    "expanded": 29357,
+    "budget_slots": 244426579,
+    "decoders": {
+      "bp": {
+        "failures": 22329,
+        "ler": 0.218056640625
+      },
+      "balanced": {
+        "failures": 22132,
+        "ler": 0.2161328125
+      },
+      "prior": {
+        "failures": 22122,
+        "ler": 0.21603515625
+      }
+    },
+    "effects": {
+      "bp": {
+        "shots": 102400,
+        "both_failed": 21780,
+        "treatment_only": 549,
+        "control_only": 352,
+        "delta": 0.001923828125,
+        "ci95_low": 0.001349008433097846,
+        "ci95_high": 0.0024992204827074954,
+        "p_value": 5.5532944964582474e-11
+      },
+      "prior": {
+        "shots": 102400,
+        "both_failed": 21801,
+        "treatment_only": 321,
+        "control_only": 331,
+        "delta": -9.765625e-05,
+        "ci95_low": -0.0005872357169219336,
+        "ci95_high": 0.00039188836153369335,
+        "p_value": 0.7245175690648206
+      }
+    }
+  },
+  "by_code": {
+    "bb_36": {
+      "shots": 32768,
+      "expanded": 7926,
+      "budget_slots": 66269286,
+      "decoders": {
+        "bp": {
+          "failures": 6218,
+          "ler": 0.18975830078125
+        },
+        "balanced": {
+          "failures": 6217,
+          "ler": 0.189727783203125
+        },
+        "prior": {
+          "failures": 6237,
+          "ler": 0.190338134765625
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 32768,
+          "both_failed": 6212,
+          "treatment_only": 6,
+          "control_only": 5,
+          "delta": 3.0517578125e-05,
+          "ci95_low": -0.00018897957957775673,
+          "ci95_high": 0.0002501876429011477,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 32768,
+          "both_failed": 5964,
+          "treatment_only": 273,
+          "control_only": 253,
+          "delta": 0.0006103515625,
+          "ci95_low": -0.0007643206436539465,
+          "ci95_high": 0.0019855380450801933,
+          "p_value": 0.4074452273040054
+        }
+      }
+    },
+    "bb_90": {
+      "shots": 32768,
+      "expanded": 9931,
+      "budget_slots": 82293283,
+      "decoders": {
+        "bp": {
+          "failures": 7614,
+          "ler": 0.23236083984375
+        },
+        "balanced": {
+          "failures": 7522,
+          "ler": 0.22955322265625
+        },
+        "prior": {
+          "failures": 7492,
+          "ler": 0.2286376953125
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 32768,
+          "both_failed": 7403,
+          "treatment_only": 211,
+          "control_only": 119,
+          "delta": 0.0028076171875,
+          "ci95_low": 0.0017191385181841276,
+          "ci95_high": 0.003898232064665099,
+          "p_value": 4.6374698109712616e-07
+        },
+        "prior": {
+          "shots": 32768,
+          "both_failed": 7452,
+          "treatment_only": 40,
+          "control_only": 70,
+          "delta": -0.00091552734375,
+          "ci95_low": -0.001549408000195283,
+          "ci95_high": -0.00028290723974090605,
+          "p_value": 0.005447429511444476
+        }
+      }
+    },
+    "bb_144": {
+      "shots": 32768,
+      "expanded": 11302,
+      "budget_slots": 94221402,
+      "decoders": {
+        "bp": {
+          "failures": 8431,
+          "ler": 0.257293701171875
+        },
+        "balanced": {
+          "failures": 8327,
+          "ler": 0.254119873046875
+        },
+        "prior": {
+          "failures": 8324,
+          "ler": 0.2540283203125
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 32768,
+          "both_failed": 8099,
+          "treatment_only": 332,
+          "control_only": 228,
+          "delta": 0.003173828125,
+          "ci95_low": 0.0017571693271006866,
+          "ci95_high": 0.004591895361655126,
+          "p_value": 1.275236726793366e-05
+        },
+        "prior": {
+          "shots": 32768,
+          "both_failed": 8320,
+          "treatment_only": 4,
+          "control_only": 7,
+          "delta": -9.1552734375e-05,
+          "ci95_low": -0.0003067597220128127,
+          "ci95_high": 0.00012335466578489726,
+          "p_value": 0.548828125
+        }
+      }
+    },
+    "bb_72": {
+      "shots": 4096,
+      "expanded": 198,
+      "budget_slots": 1642608,
+      "decoders": {
+        "bp": {
+          "failures": 66,
+          "ler": 0.01611328125
+        },
+        "balanced": {
+          "failures": 66,
+          "ler": 0.01611328125
+        },
+        "prior": {
+          "failures": 69,
+          "ler": 0.016845703125
+        }
+      },
+      "effects": {
+        "bp": {
+          "shots": 4096,
+          "both_failed": 66,
+          "treatment_only": 0,
+          "control_only": 0,
+          "delta": 0.0,
+          "ci95_low": -0.001025186600955932,
+          "ci95_high": 0.0010251866009559304,
+          "p_value": 1.0
+        },
+        "prior": {
+          "shots": 4096,
+          "both_failed": 65,
+          "treatment_only": 4,
+          "control_only": 1,
+          "delta": 0.000732421875,
+          "ci95_low": -0.0006970785046990784,
+          "ci95_high": 0.0022629062769260514,
+          "p_value": 0.375
+        }
+      }
+    }
+  }
+}

@@ -19,7 +19,7 @@ from .codesign import CoDesignConfig, JointCircuitDecoderOptimizer
 from .decoder import (
     make_accuracy_relay_lsd_config, make_adaptive_relay_lsd_config,
     make_baseline_bplsd_config, make_baseline_bposd_config, make_calibrated_relay_lsd_config,
-    make_guarded_relay_lsd_config, make_posterior_relay_lsd_config,
+    make_guarded_relay_lsd_config, make_posterior_relay_lsd_config, make_transfer_relay_lsd_config,
 )
 
 
@@ -79,6 +79,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=6,
         help="Number of Stage-2 decoder hyperparameter trials (default: 6).",
+    )
+    parser.add_argument(
+        "--transfer", action="store_true",
+        help="Also evaluate v0.9 Relay-LSD with cross-length calibration and balanced candidate search.",
     )
     parser.add_argument(
         "--calibrated", action="store_true",
@@ -225,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.calibrated:
         pipelines.append(("Co-Designed Circuit + Calibrated Relay-LSD", cd_res.optimized_schedule,
                           cd_res.optimized_coherent_encoder, make_calibrated_relay_lsd_config()))
+    if args.transfer:
+        pipelines.append(("Co-Designed Circuit + Transfer Relay-LSD", cd_res.optimized_schedule,
+                          cd_res.optimized_coherent_encoder, make_transfer_relay_lsd_config()))
     print(f"[3/3] Benchmarking {len(pipelines)} Pipelines across p = {args.p_values} (max_shots={args.max_shots})...")
     reports = []
     for label, sched, coh_enc, dec_cfg in pipelines:

@@ -1,0 +1,418 @@
+{
+  "code": "mixed",
+  "rounds": 3,
+  "basis": "Z",
+  "noise": "si1000",
+  "shots_per_cell": 4096,
+  "features": [
+    "intercept",
+    "logit_raw",
+    "cost_z",
+    "log_size",
+    "log_cost_density",
+    "syndrome_weight_scaled"
+  ],
+  "cells": [
+    {
+      "code": "bb_36",
+      "p": 0.0025,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901000,
+      "decoder_seed": 902000,
+      "solved": 387,
+      "wrong": 24
+    },
+    {
+      "code": "bb_36",
+      "p": 0.004,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901001,
+      "decoder_seed": 902001,
+      "solved": 1017,
+      "wrong": 213
+    },
+    {
+      "code": "bb_36",
+      "p": 0.006,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901002,
+      "decoder_seed": 902002,
+      "solved": 2025,
+      "wrong": 801
+    },
+    {
+      "code": "bb_36",
+      "p": 0.008,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901003,
+      "decoder_seed": 902003,
+      "solved": 2949,
+      "wrong": 1613
+    },
+    {
+      "code": "bb_36",
+      "p": 0.01,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901004,
+      "decoder_seed": 902004,
+      "solved": 3448,
+      "wrong": 2431
+    },
+    {
+      "code": "bb_72",
+      "p": 0.0025,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901005,
+      "decoder_seed": 902005,
+      "solved": 656,
+      "wrong": 7
+    },
+    {
+      "code": "bb_72",
+      "p": 0.004,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901006,
+      "decoder_seed": 902006,
+      "solved": 1462,
+      "wrong": 186
+    },
+    {
+      "code": "bb_72",
+      "p": 0.006,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901007,
+      "decoder_seed": 902007,
+      "solved": 2614,
+      "wrong": 985
+    },
+    {
+      "code": "bb_72",
+      "p": 0.008,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901008,
+      "decoder_seed": 902008,
+      "solved": 3385,
+      "wrong": 2261
+    },
+    {
+      "code": "bb_72",
+      "p": 0.01,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901009,
+      "decoder_seed": 902009,
+      "solved": 3679,
+      "wrong": 3232
+    },
+    {
+      "code": "bb_90",
+      "p": 0.0025,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901010,
+      "decoder_seed": 902010,
+      "solved": 822,
+      "wrong": 2
+    },
+    {
+      "code": "bb_90",
+      "p": 0.004,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901011,
+      "decoder_seed": 902011,
+      "solved": 1828,
+      "wrong": 53
+    },
+    {
+      "code": "bb_90",
+      "p": 0.006,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901012,
+      "decoder_seed": 902012,
+      "solved": 2436,
+      "wrong": 438
+    },
+    {
+      "code": "bb_90",
+      "p": 0.008,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901013,
+      "decoder_seed": 902013,
+      "solved": 2655,
+      "wrong": 1371
+    },
+    {
+      "code": "bb_90",
+      "p": 0.01,
+      "params": {
+        "tx": [
+          5,
+          1,
+          2,
+          6,
+          3,
+          0
+        ],
+        "tz": [
+          0,
+          3,
+          6,
+          1,
+          4,
+          5
+        ]
+      },
+      "sampler_seed": 901014,
+      "decoder_seed": 902014,
+      "solved": 2768,
+      "wrong": 2293
+    }
+  ],
+  "coefficients": [
+    8.537802,
+    0.161488,
+    1.739917,
+    1.534589,
+    9.447063,
+    -0.225536
+  ],
+  "solved": 32131,
+  "wrong": 15910,
+  "fitted_brier": 0.11052175632396437
+}
